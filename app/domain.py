@@ -1,0 +1,319 @@
+"""Authoritative event operations. Amounts are integer millions of units."""
+import random
+import time
+import uuid
+from app.catalog import CATALOG, CLUBS, public_player
+from app.formations import FORMATIONS
+
+
+class RuleError(ValueError):
+    pass
+
+
+def need(condition, message):
+    if not condition:
+        raise RuleError(message)
+
+
+def now(): return time.time()
+
+def note(s, message, kind='info'):
+    s['activity'].append({'id': uuid.uuid4().hex, 'at': now(), 'text': message, 'kind': kind})
+    s['activity'] = s['activity'][-200:]
+
+
+def manager(s, uid):
+    m = s['managers'].get(str(uid))
+    need(m is not None, 'You are not registered for this event.')
+    return m
+
+
+def register(s, uid, name):
+    uid = str(uid)
+    need(uid not in s['managers'], 'Manager is already registered.')
+    need(len(s['managers']) < 32, 'The event already has 32 managers.')
+    name = str(name).strip()[:80]
+    need(bool(name), 'A name is required.')
+    s['managers'][uid] = {'id': uid, 'name': name, 'club': '', 'budget': s['settings']['budget'], 'players': [], 'formation': '4-3-3', 'lineup': [], 'tactics': {'style': 'balanced', 'press': 'balanced', 'width': 'balanced'}, 'watchlist': []}
+    note(s, f'{name} joined the event.')
+
+
+def draw(s, all_at_once=True):
+    unassigned = [m for m in s['managers'].values() if not m['club']]
+    used = {m['club'] for m in s['managers'].values()}
+    clubs = [c for c in CLUBS if c not in used]
+    need(unassigned and len(clubs) >= len(unassigned), 'No undrawn managers or not enough clubs.')
+    random.SystemRandom().shuffle(clubs)
+    for m in (unassigned if all_at_once else unassigned[:1]):
+        m['club'] = clubs.pop()
+        note(s, f"{m['name']} drew {m['club']}.", 'draw')
+
+
+def is_gk(pid): return CATALOG[pid].get('position') == 'GK'
+
+def reserve_check(s, m, pid, amount):
+    owned = m['players']
+    need(len(owned) < 16, 'Your squad is already full.')
+    remaining = 15 - len(owned)
+    gks = sum(is_gk(x) for x in owned) + int(is_gk(pid))
+    need(max(0, 2 - gks) <= remaining, 'You must leave enough squad slots for two goalkeepers.')
+    max_bid = m['budget'] - remaining * s['settings']['opening']
+    need(amount <= max_bid, f'Your maximum safe bid is {max(0, max_bid)}M, reserving funds for the rest of your squad.')
+
+
+def nominate(s, pid):
+    need(pid in CATALOG, 'Player not found.')
+    need(not s['lot'] or s['lot']['status'] in ('sold', 'unsold'), 'Finish the current player first.')
+    need(not any(x['player_id'] == pid for x in s['sold']), 'Player has already been sold.')
+    s['unsold'] = [x for x in s['unsold'] if x != pid]
+    s['queue'] = [x for x in s['queue'] if x != pid]
+    s['lot'] = {'id': uuid.uuid4().hex, 'player_id': pid, 'price': s['settings']['opening'], 'leader': None, 'status': 'live', 'deadline': now() + s['settings']['duration'], 'remaining': None, 'bids': []}
+    note(s, f"{CATALOG[pid]['name']} is up for auction.", 'lot')
+
+
+def settle(s, force_unsold=False):
+    lot = s['lot']
+    need(lot and lot['status'] in ('live', 'paused'), 'No active lot.')
+    pid = lot['player_id']
+    if lot['leader'] and not force_unsold:
+        m = manager(s, lot['leader'])
+        reserve_check(s, m, pid, lot['price'])
+        need(not any(x['player_id'] == pid for x in s['sold']), 'This player was already sold.')
+        m['budget'] -= lot['price']
+        m['players'].append(pid)
+        s['sold'].append({'player_id': pid, 'manager_id': m['id'], 'price': lot['price'], 'at': now(), 'lot_id': lot['id']})
+        lot['status'] = 'sold'
+        note(s, f"{CATALOG[pid]['name']} sold to {m['club'] or m['name']} for {lot['price']}M.", 'sold')
+    else:
+        lot['status'] = 'unsold'
+        if pid not in s['unsold']: s['unsold'].append(pid)
+        note(s, f"{CATALOG[pid]['name']} is unsold.", 'unsold')
+    lot['deadline'] = None
+    lot['remaining'] = None
+
+
+def bid(s, uid, amount, lot_id, key):
+    need(isinstance(key, str) and 8 <= len(key) <= 128, 'A bid request ID is required.')
+    m = manager(s, uid)
+    seen = s.setdefault('bid_receipts', {})
+    receipt_key = str(uid) + ':' + key
+    if receipt_key in seen:
+        receipt = seen[receipt_key]
+        need(receipt['amount'] == amount and receipt['lot_id'] == lot_id, 'Bid request ID was already used.')
+        return receipt
+    lot = s['lot']
+    need(lot and lot['id'] == lot_id and lot['status'] == 'live', 'This auction is no longer accepting bids.')
+    need(now() < lot['deadline'], 'The auction has closed.')
+    need(m['club'], 'You need a team from the draw before bidding.')
+    need(type(amount) is int, 'Enter a whole number of millions.')
+    need(lot['leader'] != str(uid), 'You are already leading.')
+    minimum = lot['price'] + 1 if lot['leader'] else s['settings']['opening']
+    need(amount >= minimum, f'The minimum bid is {minimum}M.')
+    reserve_check(s, m, lot['player_id'], amount)
+    lot.update({'price': amount, 'leader': str(uid), 'deadline': now() + s['settings']['duration']})
+    lot['bids'].append({'manager_id': str(uid), 'price': amount, 'at': now()})
+    note(s, f"{m['club']} bids {amount}M on {CATALOG[lot['player_id']]['name']}.", 'bid')
+    receipt = {'amount': amount, 'lot_id': lot_id}
+    seen[receipt_key] = receipt
+    # Retain recent receipts across pauses and restarts; bounded for free hosting.
+    if len(seen) > 20000:
+        del seen[next(iter(seen))]
+    return receipt
+
+
+def pause_lot(s):
+    lot = s['lot']; need(lot and lot['status'] == 'live', 'No live lot to pause.')
+    need(lot['deadline'] > now(), 'The auction has already reached its deadline.')
+    lot['remaining'] = max(0, lot['deadline'] - now()); lot['deadline'] = None; lot['status'] = 'paused'
+    note(s, 'Auction paused by an organizer.', 'pause')
+
+
+def resume_lot(s):
+    lot = s['lot']; need(lot and lot['status'] == 'paused', 'No paused lot to resume.')
+    lot['deadline'] = now() + lot['remaining']; lot['remaining'] = None; lot['status'] = 'live'
+    note(s, 'Auction resumed.', 'pause')
+
+
+def undo_sale(s, lot_id):
+    sale = next((x for x in s['sold'] if x['lot_id'] == lot_id), None)
+    need(sale is not None, 'Sale not found.')
+    need(not s['match'] and not any(f.get('status') == 'finished' for f in s['fixtures']), 'Cannot undo a sale after matches have started.')
+    m = manager(s, sale['manager_id']); pid = sale['player_id']
+    need(pid in m['players'], 'Player is no longer in the original squad; undo the transfer first.')
+    m['players'].remove(pid); m['budget'] += sale['price']; m['lineup'] = [x for x in m['lineup'] if x != pid]
+    s['sold'].remove(sale)
+    if pid not in s['unsold']: s['unsold'].append(pid)
+    note(s, f"Sale of {CATALOG[pid]['name']} was reversed and refunded.", 'correction')
+
+
+def save_lineup(s, uid, formation, lineup, tactics):
+    m = manager(s, uid)
+    need(not s.get('match') or s['match']['status'] == 'finished', 'Lineups and tactics are locked while a match is in progress.')
+    need(formation in FORMATIONS, 'Unknown formation.')
+    need(isinstance(lineup, list) and len(lineup) == 11 and len(set(lineup)) == 11, 'Choose exactly 11 different starters.')
+    need(all(p in m['players'] for p in lineup), 'All starters must belong to your team.')
+    need(is_gk(lineup[0]), 'The first lineup slot must be a goalkeeper.')
+    need(isinstance(tactics, dict), 'Invalid tactics.')
+    for k, valid in {'style': ['balanced','possession','counter'], 'press': ['low','balanced','high'], 'width': ['narrow','balanced','wide']}.items():
+        need(tactics.get(k) in valid, f'Invalid {k} tactic.')
+    m['lineup'] = lineup[:]; m['formation'] = formation; m['tactics'] = {k: tactics[k] for k in ('style','press','width')}
+    note(s, f"{m['club']} saved their lineup.")
+
+
+def league_fixtures(s, mode):
+    need(not s['fixtures'], 'Fixtures already exist; reset them explicitly before creating new ones.')
+    teams = [m['id'] for m in s['managers'].values() if m['club']]
+    need(len(teams) >= 2, 'At least two drawn teams are needed.')
+    need(mode in ('league', 'double', 'knockout', 'groups', 'playoffs'), 'Unknown competition format.')
+    s['format'] = mode
+    def fixture(a,b,round_no, stage='League', group=None):
+        return {'id': uuid.uuid4().hex, 'home':a, 'away':b, 'round': round_no, 'stage':stage, 'group':group, 'status':'scheduled','home_goals':None,'away_goals':None}
+    def roundrobin(ids, stage, group=None, offset=0):
+        ids = ids[:]
+        if len(ids)%2: ids.append(None)
+        fixtures=[]
+        for r in range(len(ids)-1):
+            for i in range(len(ids)//2):
+                a,b = ids[i],ids[-1-i]
+                if a and b: fixtures.append(fixture(a,b,offset+r+1,stage,group))
+            ids = [ids[0], ids[-1], *ids[1:-1]]
+        return fixtures
+    if mode in ('league','double','playoffs'):
+        if mode == 'playoffs': need(len(teams) >= 4, 'Playoffs require at least four teams.')
+        fs = roundrobin(teams, 'League')
+        if mode == 'double':
+            offset = max(x['round'] for x in fs)
+            fs += [fixture(x['away'],x['home'],x['round']+offset,'League') for x in list(fs)]
+    elif mode == 'knockout':
+        random.SystemRandom().shuffle(teams)
+        need(len(teams) & (len(teams)-1) == 0, 'Knockout currently requires 2, 4, 8, 16 or 32 teams.')
+        fs = [fixture(teams[i],teams[i+1],1,'Knockout') for i in range(0,len(teams),2)]
+    else:
+        need(len(teams) in (4,8,16,32), 'Groups currently require 4, 8, 16 or 32 teams.')
+        random.SystemRandom().shuffle(teams)
+        fs = []
+        for i in range(0,len(teams),4): fs.extend(roundrobin(teams[i:i+4], 'Group', chr(65+i//4)))
+    s['fixtures'] = fs
+    note(s, f'{mode.title()} fixtures created.')
+
+
+def standings(s, group=None):
+    ids = {x['id'] for x in s['managers'].values() if x['club']}
+    if group:
+        ids = {f[x] for f in s['fixtures'] if f['group'] == group for x in ('home','away')}
+    table = {i:{'manager_id':i,'played':0,'wins':0,'draws':0,'losses':0,'gf':0,'ga':0,'points':0} for i in ids}
+    for f in s['fixtures']:
+        if f['status'] != 'finished' or f['stage'] not in ('League','Group') or (group and f['group'] != group): continue
+        if f['home'] not in table or f['away'] not in table: continue
+        a,b = table[f['home']],table[f['away']]; x,y = f['home_goals'],f['away_goals']
+        a['played']+=1; b['played']+=1; a['gf']+=x; a['ga']+=y; b['gf']+=y; b['ga']+=x
+        if x == y: a['draws']+=1; b['draws']+=1; a['points']+=1; b['points']+=1
+        else:
+            winner,loser = (a,b) if x>y else (b,a); winner['wins']+=1; winner['points']+=3; loser['losses']+=1
+    return sorted(table.values(),key=lambda x:(-x['points'], -(x['gf']-x['ga']),-x['gf'], manager(s,x['manager_id'])['club']))
+
+
+def advance(s):
+    need(s['fixtures'] and all(f['status'] == 'finished' for f in s['fixtures']), 'Complete all scheduled fixtures before advancing.')
+    if s['format'] == 'playoffs' and not any(f['stage']=='Knockout' for f in s['fixtures']):
+        winners = [r['manager_id'] for r in standings(s)[:4]]
+        need(len(winners) == 4, 'Playoffs require at least four teams.')
+        winners = [winners[0],winners[3],winners[1],winners[2]]
+        round_no = max(f['round'] for f in s['fixtures'])+1
+    elif s['format'] == 'groups' and not any(f['stage']=='Knockout' for f in s['fixtures']):
+        groups=sorted({f['group'] for f in s['fixtures'] if f['group']})
+        winners = [row['manager_id'] for group in groups for row in standings(s,group)[:2]]
+        need(len(winners)>=2 and len(winners)&(len(winners)-1)==0, 'The number of qualifiers must be a power of two.')
+        random.SystemRandom().shuffle(winners)
+        round_no = max(f['round'] for f in s['fixtures'])+1
+    else:
+        last = max((f['round'] for f in s['fixtures'] if f['stage']=='Knockout'), default=0)
+        need(last > 0, 'This format has no knockout stage to advance.')
+        winners = [f['winner'] for f in s['fixtures'] if f['stage']=='Knockout' and f['round']==last]
+        need(all(winners), 'A knockout result has no winner.')
+        if len(winners) == 1:
+            note(s, f"{manager(s,winners[0])['club']} are champions!", 'champion'); return
+        round_no=last+1
+    for i in range(0,len(winners),2):
+        s['fixtures'].append({'id':uuid.uuid4().hex,'home':winners[i],'away':winners[i+1],'round':round_no,'stage':'Knockout','group':None,'status':'scheduled','home_goals':None,'away_goals':None})
+    note(s, 'The next knockout round is ready.', 'match')
+
+
+def fill_plan(s):
+    need(not s['lot'] or s['lot']['status'] in ('sold','unsold'), 'Finish the current lot before force-filling squads.')
+    need(not s.get('match') or s['match']['status'] == 'finished', 'Cannot fill squads during a match.')
+    used={x['player_id'] for x in s['sold']}
+    if s['lot'] and s['lot']['status'] == 'paused': used.add(s['lot']['player_id'])
+    available=sorted((p for p in CATALOG.values() if p['id'] not in used and int(p.get('ovr') or 0) <= 70), key=lambda p:(int(p.get('ovr') or 0),p['name']))
+    plans=[]
+    for m in s['managers'].values():
+        need(m['club'], f"Draw a club for {m['name']} before filling squads.")
+        count=16-len(m['players']); gks=max(0,2-sum(is_gk(p) for p in m['players']))
+        need(count>=gks, f"{m['club']} does not have enough slots left for two goalkeepers.")
+        need(m['budget'] >= count*s['settings']['opening'], f"{m['club']} cannot afford the fill at {s['settings']['opening']}M per player.")
+        chosen=[]
+        for required_gk in [True]*gks+[False]*(count-gks):
+            p=next((p for p in available if not required_gk or is_gk(p['id'])),None)
+            need(p is not None,'Not enough eligible low-rated players to fill squads.')
+            available.remove(p); chosen.append(p['id'])
+        if chosen: plans.append({'manager_id':m['id'],'players':chosen,'cost':count*s['settings']['opening']})
+    return plans
+
+
+def fill_apply(s, expected_version):
+    need(type(expected_version) is int and expected_version==s['version'], 'The event changed since the preview. Generate a new preview.')
+    plan=fill_plan(s); need(plan,'All squads are already full.')
+    fill_id=uuid.uuid4().hex
+    for item in plan:
+        m=manager(s,item['manager_id']); m['budget']-=item['cost']; m['players'].extend(item['players'])
+        for pid in item['players']:
+            s['sold'].append({'player_id':pid,'manager_id':m['id'],'price':s['settings']['opening'],'at':now(),'lot_id':'fill-'+fill_id+'-'+pid,'fill_id':fill_id})
+    s.setdefault('fills',[]).append({'id':fill_id,'plan':plan,'undone':False})
+    note(s, f"Organizer filled {sum(len(x['players']) for x in plan)} squad slots at {s['settings']['opening']}M each.", 'correction')
+    return {'ok':True,'fill_id':fill_id}
+
+
+def fill_undo(s, fill_id):
+    fill=next((x for x in s.get('fills',[]) if x['id']==fill_id and not x['undone']),None)
+    need(fill is not None, 'Fill not found or already undone.')
+    need(not s.get('match') and not any(f['status']=='finished' for f in s['fixtures']), 'Cannot undo a fill after matches have started.')
+    for item in fill['plan']:
+        m=manager(s,item['manager_id'])
+        need(all(pid in m['players'] for pid in item['players']), 'A filled player has left their original squad; undo the transfer first.')
+    for item in fill['plan']:
+        m=manager(s,item['manager_id'])
+        for pid in item['players']: m['players'].remove(pid)
+        m['lineup']=[pid for pid in m['lineup'] if pid not in item['players']]; m['budget']+=item['cost']
+    s['sold']=[sale for sale in s['sold'] if sale.get('fill_id') != fill_id]
+    fill['undone']=True
+    note(s, 'Organizer reversed a squad fill and refunded its cost.', 'correction')
+
+
+def offer_trade(s, uid, other, give, receive):
+    need(s['trades_enabled'], 'Trading is currently disabled.')
+    need(not s.get('match') or s['match']['status']=='finished', 'Trading is locked during a match.')
+    a=manager(s,uid); b=manager(s,other)
+    need(a['id'] != b['id'], 'Choose another manager.')
+    need(give in a['players'] and receive in b['players'], 'Each player must be owned by the offering team.')
+    need(give != receive, 'Choose different players.')
+    trade={'id':uuid.uuid4().hex[:12], 'from':a['id'], 'to':b['id'], 'give':give, 'receive':receive, 'status':'pending'}
+    s['trades'].append(trade)
+    note(s, f"{a['club']} offered a trade to {b['club']}.", 'trade')
+    return trade
+
+
+def resolve_trade(s, uid, trade_id, accept):
+    need(s['trades_enabled'], 'Trading is currently disabled.')
+    need(not s.get('match') or s['match']['status']=='finished', 'Trading is locked during a match.')
+    t=next((t for t in s['trades'] if t['id']==trade_id),None)
+    need(t and t['status']=='pending' and t['to']==str(uid), 'Pending trade not found for you.')
+    a,b=manager(s,t['from']),manager(s,t['to'])
+    need(t['give'] in a['players'] and t['receive'] in b['players'], 'The players are no longer available.')
+    if accept:
+        pa,pb=t['give'],t['receive']
+        ag=sum(is_gk(x) for x in a['players'])-int(is_gk(pa))+int(is_gk(pb)); bg=sum(is_gk(x) for x in b['players'])-int(is_gk(pb))+int(is_gk(pa))
+        need(ag+16-len(a['players'])>=2 and bg+16-len(b['players'])>=2, 'Trade would make the two-goalkeeper requirement impossible.')
+        a['players'].remove(pa); a['players'].append(pb); b['players'].remove(pb); b['players'].append(pa)
+        a['lineup']=[x for x in a['lineup'] if x != pa]; b['lineup']=[x for x in b['lineup'] if x != pb]
+    t['status']='accepted' if accept else 'rejected'
+    note(s, f"Trade between {a['club']} and {b['club']} {t['status']}.", 'trade')

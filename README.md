@@ -1,1 +1,81 @@
-# Auction-Bot
+# AuctionBot · Matchday
+
+A fresh, Discord-connected football auction prototype for one community: the auction and match centre run on the website; Discord provides registration, team draw, lookup and competition commands. It uses the prior [football-auction-bot](https://github.com/mup-2388/football-auction-bot) as a reference and does not connect to or migrate its database.
+
+> **Status: functional first implementation, not yet ready for a real event.** It has not been tested against a real Discord application, a hosted PostgreSQL instance, Indian networks, real phones or a full event. The match engine is an early original model, not FL26. See [Known gaps](#known-gaps-and-event-readiness) before relying on it.
+
+## Included
+
+- One event, up to 32 Discord-registered managers, one club per manager from the old 32-club draw; slash-command or reaction registration and draw-next/draw-all.
+- A website auction: 25M opening, 20 seconds reset after each accepted bid, +1/+5/+10M or at 80M +5/+10/+20M, whole-million custom totals, server-side balance and two-goalkeeper slot reserves. The 80M threshold and whole-million rule were proposed defaults. Amounts are stored in **millions**; 1,000M = 1 billion.
+- Atomic sale, replay-safe bid request IDs, server-authoritative deadlines, serialized updates, pause/resume including multi-day breaks, unsold/re-auction, queue, sale undo, and preview/confirm/undo for low-OVR force-fill. Force-fill currently uses available players rated 70 or below at 25M, and only works between lots. This policy is a provisional default.
+- Discord login, server-side organizer ID allowlist, current guild membership check (cached up to five minutes), anonymous read-only viewing, server-side sessions/CSRF checks and a shared-secret bot bridge.
+- Mobile-friendly web screens for auction, player search/details, squad and fixed formation/tactics selections, teams, fixtures, standings and match centre. A simplified animated 2D pitch is **illustrative**, not physical player tracking; the event feed is authoritative. Lineup order is goalkeeper first, followed by the formation slots from defence to attack.
+- League, double league, knockout, groups → knockout and league → playoffs. Matches run sequentially. Knockout currently requires a power-of-two team count; groups currently support 4, 8, 16 or 32 teams. Standings tiebreakers are points, goal difference, goals scored, then club name. Penalty shootouts use a simple random winner, not kick-by-kick simulation.
+- Incremental seeded matches (90 ticks, roughly 3 minutes at 1×), team attributes, position fit, selected tactics, shots/saves/goals, simple possession/restarts, and up to 3 manager-requested substitutions at stoppages. Organizers can pause/resume/change speed; no match-skip button. Completed event logs and scores are stored for match reports. Fatigue and chemistry are off.
+- Bot commands `/register_manager`, `/signup_reactions`, `/draw`, `/balance`, `/squad`, `/player`, `/fixtures`, `/table`, `/auction_pause`, `/auction_resume`, `/watch`, `/trade`, `/trades`, `/accepttrade`, `/rejecttrade`. Trading is disabled by default; an organizer can enable it on the website. Bot squad, fixture and table graphics use mplsoccer/Matplotlib or Pillow.
+
+## Local setup
+
+Requires Python 3.11+. SQLite is used **only for local development**. Commands below run from the repository root.
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+# Edit .env, at minimum set SESSION_SECRET and COOKIE_SECURE=false for local HTTP.
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+The website starts without Discord configured, but login and manager actions require a Discord application. To see **fictional throwaway data** locally, use a separate database and demo mode:
+
+```sh
+DEMO_MODE=true DATABASE_URL=sqlite:///./preview.db python -m scripts.seed_demo
+DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./preview.db \
+  uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+The `DEMO LOGIN` button logs in as a fictional organizer. **Never set `DEMO_MODE=true` on a public/production deployment.** The seed script erases the database selected by `DATABASE_URL`; do not point it at event data.
+
+## Discord configuration
+
+1. Create a Discord application and bot. Add the bot to the event guild with the required application-command and messaging permissions. Enable the privileged **Server Members Intent** for reaction registration and membership features in the Discord developer portal.
+2. Add the exact website callback URL to the application's OAuth2 redirect list. Set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI`, `DISCORD_GUILD_ID`, `DISCORD_TOKEN`, and comma-separated `ADMIN_IDS` in the website's private environment. The token is needed for current membership verification; roles do not grant organizer access. Never commit tokens or share them in chat.
+3. Set independent random `SESSION_SECRET` and `INTERNAL_SECRET` values (at least 32 characters each). Use HTTPS and `COOKIE_SECURE=true` outside local development. Production startup requires these values and durable PostgreSQL.
+4. Run the bot separately with `pip install -r requirements-bot.txt`, then `python bot.py`. Set the same `DISCORD_TOKEN`, `DISCORD_GUILD_ID`, `ADMIN_IDS` and `INTERNAL_SECRET`, plus `API_BASE_URL` pointing to the **public HTTPS URL of the backend**, not localhost if deployed separately. Optionally set `DISCORD_ANNOUNCEMENT_CHANNEL_ID`. The bridge secret is server-side only.
+5. Use `/register_manager` or `/signup_reactions`, then `/draw`. Managers log in on the website, nominate through organizer controls, bid, and save an XI before matches. Player IDs for trades/watchlists are shown on the player detail page and `/player`.
+
+The bot's announcement polling is **best effort**; it does not yet have a durable delivery outbox, so events missed while it is offline may not be announced. Website state does not rely on a successful Discord announcement.
+
+## Deployment and backups
+
+- Run **one web worker / one application instance**, for example the included Procfile. WebSocket broadcasts are process-local; multiple workers are not supported. PostgreSQL row locks serialize writes, but do not make broadcasts cross-process.
+- Set `ENVIRONMENT=production`, a durable PostgreSQL `DATABASE_URL`, all Discord values, HTTPS cookies and strong secrets. Production refuses SQLite, demo mode and missing/weak session configuration. Voroa Mumbai is a candidate, **not a verified deployment**. Confirm its current free capacity and terms. Its free website and database share 750 running hours/month, so running both continuously can exhaust the quota halfway through a month. Render free can also sleep. Review [hosting research](planning/Hosting-and-Data.md); no always-on promise or paid service is assumed.
+- The entire event is currently stored as a versioned JSON snapshot in one database row. Back up and restore the database externally, practice restoration before an event, and check disk/bandwidth quotas. Local SQLite files on a free host are not durable. A planned pause preserves the clock; storage recovery pauses if the process observes a storage interruption, but process death during a database outage has not been fully validated.
+- Use one fresh database for the event. Do not expose the internal secret or use a development database for a live event. Request, membership, backup, rollback and hosting policies should be reviewed before public use.
+
+## Tests
+
+```sh
+python -m pytest -q
+node --check static/app.js
+```
+
+The tests cover auction reserve/idempotency/pause/undo, simultaneous same-price bids, goalkeeper slots, 32-team fixture counts, substitutions and repeatability, force-fill undo, and CSRF/authorization basics. A **local-only**, demo-data-mutating WebSocket/bid smoke test is available with `python -m scripts.load_test` after starting the demo on `127.0.0.1:8000`. One run in the development sandbox connected 42 local sockets and sent 32 concurrent bids with 0 HTTP server errors; p95 was about 1.0s. This is **not** an India latency, hosted-capacity or endurance test and does not prove event readiness.
+
+## Player data and sources
+
+The catalog and badges are copied from the old reference project at commit `08da030e2c5d1ead406f179181af57648aaa0bc9`; the owner confirmed permission to use those assets. The catalog is a historical FL26 snapshot, **not a verified current-transfer feed**. Club names, ratings and face mappings may be stale or unavailable. Data from new sources has not been imported; check source permissions, freshness and identity matches before adding it. See [research](planning/Hosting-and-Data.md).
+
+## Known gaps and event readiness
+
+This is not the complete planned platform yet. In particular:
+
+- The simulation is an early simplified model, not a calibrated detailed football engine. It does not currently implement injuries, cards, set pieces, assists, full detailed tactic/attribute effects, commentary audio, realistic penalties or true event-driven player movement. The pitch motion is cosmetic. Speeding up reduces the real-world time a manager has to submit a substitution.
+- Live Discord/OAuth, hosted Postgres, network partitions, provider quotas, backup restoration, full-season workflows, real-device accessibility and production security need verification. The local concurrency smoke test is not a 32-manager production load test.
+- Notifications/watchlist alerts are not durable and watchlist notifications are not yet delivered. Trading is a basic player swap, not the old project's full trade suite. Fixture/bracket/player-card bot functionality and event administration are not yet at legacy parity; no advanced matchday statistics or media library is provided.
+- Multi-stage formats have the constraints above, no arbitrary byes/extra-time configuration, and playoff/group progression currently requires an organizer to advance after all scheduled fixtures finish. Historical tactics and lineups are not fully isolated from every possible administrative change.
+- The UI is vanilla JavaScript/CSS and Canvas 2D. The requested shadcn/ui and Three.js libraries are not integrated; Three.js is not required for this 2D renderer. The requested design guidance is included under `.agents/skills/`, and mplsoccer is used by the bot; this is not a claim that every requested skill workflow or real-device visual audit has been completed.
+
+Do not hold a real event until these gaps have been addressed and rehearsed. The more comprehensive product intent remains in [Project.md](Project.md).
