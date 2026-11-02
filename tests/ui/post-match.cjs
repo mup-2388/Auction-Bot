@@ -62,6 +62,11 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(stadium.querySelector('.north.home')&&stadium.querySelector('.west.home')&&stadium.querySelector('.south.home')&&stadium.querySelector('.east.away'));
   assert.equal(stadium.querySelectorAll('.dugout').length,2);assert.equal(stadium.querySelectorAll('.touchline-manager').length,2);
   assert(stadium.querySelector('.technical-areas').getAttribute('aria-label').includes('manager'));
+  const apron=stadium.querySelector('.technical-areas'),pitch=stadium.querySelector('.pitch'),south=stadium.querySelector('.south');
+  assert.equal(apron.parentElement,pitch.parentElement,'touchline apron belongs next to the pitch');
+  assert.equal(pitch.nextElementSibling,apron,'apron follows the field, not the south stand');
+  assert(!south.contains(apron),'benches and managers are outside the stands');
+  assert.equal(south.previousElementSibling.className,'stadium-middle','stands remain connected around the pitch and apron');
   assert.equal(stadium.querySelectorAll('.home-dugout .occupied').length,5);
   assert.equal(stadium.querySelectorAll('.away-dugout .occupied').length,3);
   assert.equal(stadium.querySelector('.home-dugout b'),null,'no HOME label on the bench');
