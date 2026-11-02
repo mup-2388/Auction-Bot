@@ -104,7 +104,8 @@ function matchStats(m){
  return `<div class="match-stats"><h3>TEAM STATS</h3>${rows.map(([label,x,y])=>`<div class="match-stat"><b>${x}</b><span>${label}</span><b>${y}</b></div>`).join('')}<p class="hint">${m.world?'Experimental model: possession counts time on the ball; xG uses shot position and defenders.':'Model estimates: possession counts action minutes; xG is the model’s shot probability.'} ${m.world?'xA credits shot xG to a teammate’s completed pass within 12 simulated seconds, unless interrupted by a logged turnover or restart.':'xA credits shots immediately following a teammate’s pass.'} These are not real-world statistics.</p></div>`;
 }
 function matchPresentation(m){
- const p=m.presentation;if(!p||p.kind==='setup')return '';
+ const p=m.presentation;if(!p||['setup','goal_pending','restart_pending'].includes(p.kind))return '';
+ if(p.kind==='restart'){const label={throw_in:'THROW-IN',goal_kick:'GOAL KICK',corner:'CORNER',free_kick:'FREE KICK',penalty:'PENALTY'}[p.restart]||'RESTART';return `<div class="restart-banner" role="status">${label} <span>· ${esc(name(p.team))}</span></div>`}
  if(p.kind==='halftime')return `<div class="match-moment halftime-moment" role="status" aria-live="polite"><div class="moment-kicker">MATCHDAY · BREAK</div><strong class="ht-mark">HT</strong><div class="moment-label">HALF TIME</div><div class="moment-score">${esc(name(m.home))} <b>${m.score[0]} – ${m.score[1]}</b> ${esc(name(m.away))}</div></div>`;
  if(p.kind==='goal'){const scorer=player(p.player),score=p.score||m.score;return `<div class="match-moment goal-moment" role="status" aria-live="polite"><div class="goal-card"><div class="goal-copy"><div class="moment-kicker">MATCHDAY · GOAL</div><div class="goal-word">GOAL<span>!</span></div><strong class="goal-name">${esc(scorer.name)}</strong><div class="goal-team">${esc(name(p.team))}</div><div class="goal-score">${esc(name(m.home))} <b>${score[0]} – ${score[1]}</b> ${esc(name(m.away))}</div></div>${img(scorer.face,'goal-face')}</div></div>`}
  return '';
@@ -122,7 +123,7 @@ function patchMatchPage(){
   const old=app.querySelector(selector),fresh=tmp.querySelector(selector);
   if(old&&fresh&&old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh);
  }
- const old=app.querySelector('.match-moment'),fresh=tmp.querySelector('.match-moment');
+ const old=app.querySelector('.match-moment, .restart-banner'),fresh=tmp.querySelector('.match-moment, .restart-banner');
  if(old&&fresh){if(old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh)}
  else if(old)old.remove();else if(fresh)app.querySelector('.pitch')?.append(fresh);
 }

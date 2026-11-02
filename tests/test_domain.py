@@ -51,7 +51,7 @@ def test_simulation_substitution_and_determinism():
     sim.request_sub(s,uid,off,on); sim.apply_subs(m)
     assert m['subs'][uid]==1 and on in m['lineups'][uid] and off not in m['lineups'][uid]
     a=copy.deepcopy(s); b=copy.deepcopy(s)
-    for _ in range(120):
+    for _ in range(220):
         sim.step(a);sim.step(b)
         if a['match']['status']=='finished':break
     assert a['match']['score']==b['match']['score'] and a['match']['events']==b['match']['events']
