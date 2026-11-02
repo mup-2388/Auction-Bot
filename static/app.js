@@ -178,7 +178,7 @@ function teamDugout(m,side){
  return `<span class="dugout ${side}-dugout" data-bench="${side}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><span class="dugout-seats">${Array.from({length:5},(_,i)=>`<i class="dugout-seat ${i<available?'occupied':''}">${i<available?'<span class="bench-player-figure"></span>':''}</i>`).join('')}</span></span>`;
 }
 function matchStadium(m){
- return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch-zone"><div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div><div class="technical-areas" role="group" aria-label="Illustrative team benches and managers beside the touchline">${teamDugout(m,'home')}<div class="technical-managers">${touchlineManager(m,'home')}${touchlineManager(m,'away')}</div>${teamDugout(m,'away')}</div></div>${crowdStand(m,'away','east',12)}</div>${crowdStand(m,'home','south',32)}</div><div class="stadium-key"><span><i class="home-key"></i> HOME SUPPORT · ${esc(name(m.home))}</span><span><i class="away-key"></i> AWAY SUPPORT · ${esc(name(m.away))}</span></div></div>`;
+ return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch-zone"><div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. Player numbers are lineup slots, not shirt numbers. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div><div class="technical-areas" role="group" aria-label="Illustrative team benches and managers beside the touchline">${teamDugout(m,'home')}<div class="technical-managers">${touchlineManager(m,'home')}${touchlineManager(m,'away')}</div>${teamDugout(m,'away')}</div></div>${crowdStand(m,'away','east',12)}</div>${crowdStand(m,'home','south',32)}</div><div class="stadium-key"><span><i class="home-key"></i> HOME SUPPORT · ${esc(name(m.home))}</span><span><i class="away-key"></i> AWAY SUPPORT · ${esc(name(m.away))}</span></div></div>`;
 }
 function matchPage(){
  const m=state.match;if(!m||(m.status==='finished'&&fulltimeMatchId!==m.id))return title('MATCHDAY','MATCH CENTRE','The pitch comes alive when the organizer starts a fixture.')+'<div class="panel content-panel empty">No match is being played. Browse fixtures for the schedule.</div>';
@@ -230,7 +230,7 @@ function startPitch(){
     const i=Math.floor(progress), f=progress-i, one=frames[i], two=frames[Math.min(i+1,frames.length-1)];
     players={};for(const uid of [m.home,m.away])players[uid]=(one.players[uid]||[]).map((p,j)=>{const q=two.players[uid]?.[j];if(!p||!q)return q||null;return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]});
     ball=[one.ball[0]+(two.ball[0]-one.ball[0])*f,one.ball[1]+(two.ball[1]-one.ball[1])*f];
-    const caption=document.querySelector('#visual-caption');if(caption)caption.textContent='Spatial simulation · movement and events share the same server state';
+    const caption=document.querySelector('#visual-caption');if(caption)caption.textContent='Spatial simulation · numbers are lineup slots, not shirt numbers';
   }else{
   if(matchId!==m.id){matchId=m.id;const last=m.events.filter(e=>e.visual).at(-1);seen=m.events.at(-1)?.id||0;queue=last?[last]:[];current=null;players={};ball=[.5,.5]}
   for(const e of m.events){if(e.id>seen){seen=e.id;if(e.visual)queue.push(e)}}
@@ -253,11 +253,14 @@ function startPitch(){
   // Goal frames and a light net beyond each end line.
   const goalTop=.5-7.32/68/2,goalBottom=.5+7.32/68/2;
   for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(goalTop),9,Y(goalBottom)-Y(goalTop));c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(goalTop)+5;y<Y(goalBottom);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(goalTop));c.lineTo(x+4,Y(goalBottom));c.stroke()}
+  const labels=[];
   for(const [side,uid] of [m.home,m.away].entries()){
    const positions=players[uid]||formationSlots(m.formations[uid]).map((slot,i)=>[i===0?(side ? .955 : .045):(side ? .955-(1-slot.y)*.42 : .045+(1-slot.y)*.42),.5+(slot.x-.5)*.84]);
-   positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();if(pw>440){c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]))}});
+   positions.forEach((p,i)=>{if(!p)return;const x=X(p[0]),y=Y(p[1]),radius=Math.max(6.5,Math.min(10,pw/30));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(x,y,radius,0,Math.PI*2);c.fill();c.stroke();labels.push({number:i+1,x,y,radius})});
   }
   c.beginPath();c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=1;c.arc(X(ball[0]),Y(ball[1]),4,0,Math.PI*2);c.fill();c.stroke();
+  // Labels stay legible even at mobile sizes and when the ball overlaps a player.
+  c.fillStyle='#182019';c.textAlign='center';c.textBaseline='middle';for(const label of labels){c.font=`bold ${label.number>=10?Math.max(6.5,label.radius):Math.max(7.5,label.radius+1)}px sans-serif`;c.fillText(String(label.number),label.x,label.y)}
   requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }
