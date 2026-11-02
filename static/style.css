@@ -151,10 +151,9 @@ body.post-match-open{overflow:hidden}
 .stadium-roof span{width:14%;height:3px;background:#c7d0ad;box-shadow:0 0 8px #d2d8ac88}
 .stadium-middle{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:stretch}
 .stadium .pitch{border-radius:2px;min-width:0;box-shadow:0 0 14px #0009;z-index:1}
-.stadium-south{display:flex}.stadium-south .south-home{width:70%}.stadium-south .south-away{width:30%;border-left:2px solid #77735a}
 .stadium-stand{position:relative;overflow:hidden;--support:#d8aa4c;--support-alt:#997638;background:repeating-linear-gradient(0deg,#303638 0 7px,#454848 7px 9px,#242b2c 9px 13px)}
 .stadium-stand.away{--support:#85a9dc;--support-alt:#536f98}
-.stadium-stand.north,.stadium-stand.south-home,.stadium-stand.south-away{height:60px}
+.stadium-stand.north,.stadium-stand.south{height:60px}
 .crowd-seats{position:absolute;inset:3px 2px 12px;opacity:.9;background-image:radial-gradient(circle at 3px 3px,var(--support) 0 2px,transparent 2.5px),radial-gradient(circle at 8px 7px,#c8b49b 0 1.5px,transparent 2px),radial-gradient(circle at 10px 3px,var(--support-alt) 0 2px,transparent 2.5px);background-size:14px 11px}
 .crowd-fans{position:absolute;left:2px;right:2px;bottom:7px;display:flex;justify-content:space-around;align-items:end;height:20px}
 .crowd-fans i{position:relative;display:block;width:7px;height:10px;flex:none;background:var(--support);border-radius:3px 3px 1px 1px;transform-origin:bottom center;box-shadow:0 1px 1px #0008}
@@ -171,14 +170,14 @@ body.post-match-open{overflow:hidden}
 .stadium[data-paused=true] .crowd-fans i{animation-play-state:paused!important}
 .stadium-key{display:flex;justify-content:space-between;gap:8px;background:#15191c;padding:8px 12px;color:#c9c8bd;font:9px JetBrains,monospace;letter-spacing:.04em}
 .stadium-key span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stadium-key i{display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%;background:#d8aa4c}.stadium-key .away-key{background:#85a9dc}
-@media(max-width:760px){.stadium-middle{grid-template-columns:20px minmax(0,1fr) 20px}.stadium-stand.north,.stadium-stand.south-home,.stadium-stand.south-away{height:43px}.stadium-roof{height:10px}.crowd-fans i:nth-child(even){display:none}.stadium-key{font-size:8px;padding:7px}.stadium-stand.west .crowd-fans,.stadium-stand.east .crowd-fans{right:2px}.stadium-stand.east .crowd-fans{left:2px;right:auto}}
+@media(max-width:760px){.stadium-middle{grid-template-columns:20px minmax(0,1fr) 20px}.stadium-stand.north,.stadium-stand.south{height:43px}.stadium-roof{height:10px}.crowd-fans i:nth-child(even){display:none}.stadium-key{font-size:8px;padding:7px}.stadium-stand.west .crowd-fans,.stadium-stand.east .crowd-fans{right:2px}.stadium-stand.east .crowd-fans{left:2px;right:auto}}
 @media(prefers-reduced-motion:reduce){.stadium .crowd-fans i{animation:none!important}}
 
-/* Compact oval stands frame the pitch without taking space from the action. */
+/* Compact rectangular stands frame the pitch without taking space from the action. */
 .stadium{width:max-content;max-width:100%;margin-inline:auto;border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none}
-.stadium-bowl{overflow:hidden;border:2px solid #646a60;border-radius:25% / 7%;background:#252e2a;box-shadow:0 10px 24px #0007}
+.stadium-bowl{overflow:hidden;border:2px solid #646a60;border-radius:2px;background:#252e2a;position:relative;box-shadow:0 10px 24px #0007}
 .stadium-roof{height:8px}
-.stadium-stand.north,.stadium-stand.south-home,.stadium-stand.south-away{height:32px}
+.stadium-stand.north{height:32px}.stadium-stand.south{height:32px}
 .stadium-key{background:transparent;padding:6px 8px 0}
 .match-centre .stadium-middle{display:flex}
 .match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex:0 0 32px;min-width:0}
@@ -208,8 +207,8 @@ body.post-match-open{overflow:hidden}
  .match-centre .page-top p{font-size:12px}
  .match-centre .match-layout{grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr)}
  .match-centre .scoreboard{position:absolute;z-index:2;top:10px;left:clamp(270px,23vw,320px);right:120px;width:auto}
- .match-centre .stadium .pitch{height:clamp(230px,calc(100dvh - 340px),520px)}
- .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(230px,calc(100dvh - 386px),520px)}
+ .match-centre .stadium .pitch{height:clamp(230px,calc(100dvh - 372px),520px)}
+ .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(230px,calc(100dvh - 418px),520px)}
  .match-centre .match-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
  .match-centre .match-controls .match-changes{display:flex;align-items:center;gap:8px;flex:1 1 300px;min-width:0;margin:0}
  .match-centre .match-controls .match-changes .btn{flex:none}
@@ -223,8 +222,8 @@ body.post-match-open{overflow:hidden}
  .match-centre .match-aside .match-stat{padding:3px 0}
 }
 @media(min-width:901px) and (max-width:1150px){
- .match-centre .stadium .pitch{height:clamp(210px,calc(100dvh - 396px),520px)}
- .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 446px),520px)}
+ .match-centre .stadium .pitch{height:clamp(210px,calc(100dvh - 428px),520px)}
+ .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 478px),520px)}
  .match-centre .match-aside{max-height:calc(100dvh - 250px)}
 }
 @media(max-width:900px){
@@ -235,7 +234,7 @@ body.post-match-open{overflow:hidden}
  .match-centre .content-panel{padding:10px}
  .match-centre .stadium{width:100%}
  .match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex-basis:22px}
- .match-centre .stadium-stand.north,.match-centre .stadium-stand.south-home,.match-centre .stadium-stand.south-away{height:30px}
+ .match-centre .stadium-stand.north{height:30px}.match-centre .stadium-stand.south{height:30px}
  .match-centre .stadium .pitch{height:auto;width:calc(100% - 44px);max-width:none;aspect-ratio:1.6}
  .match-centre #pitch-canvas{height:auto;aspect-ratio:1.6}
  .match-centre .stadium-key{font-size:8px}
@@ -254,5 +253,18 @@ body.post-match-open{overflow:hidden}
 }
 /* At the narrow desktop breakpoint the control row wraps above the fixed nav. */
 @media(min-width:901px) and (max-width:980px){
- .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 466px),520px)}
+ .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 498px),520px)}
 }
+/* A small decorative technical area, outside the playing surface. */
+.technical-areas{position:relative;z-index:3;height:32px;padding:0 8% 2px;display:flex;align-items:flex-end;justify-content:space-around;gap:12px;pointer-events:none;background:#39443e;border-top:1px solid #98a298;border-bottom:1px solid #131c1a}
+.technical-area{display:flex;align-items:flex-end;gap:8px;--technical:#f6c966}
+.technical-area.away-technical{--technical:#99bdf2}
+.dugout{position:relative;display:flex;align-items:flex-end;justify-content:center;width:92px;height:23px;padding:3px 5px 2px;border:1px solid #a8b4b0;border-bottom:3px solid #8b8f82;border-radius:8px 8px 2px 2px;background:linear-gradient(#405052ed,#172424f5);box-shadow:0 2px 6px #0009}
+.dugout b{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:8px JetBrains,monospace;letter-spacing:.1em;color:var(--technical);white-space:nowrap;text-shadow:0 1px 3px #000}
+.dugout-seats{display:flex;align-items:end;justify-content:center;gap:3px}.dugout-seats i{width:10px;height:9px;background:#737f7c;border:1px solid #c2c7b8;border-radius:4px 4px 1px 1px;box-shadow:inset 0 -2px #485652}
+.touchline-manager{position:relative;display:block;width:13px;height:31px;flex:none;filter:drop-shadow(0 1px 1px #000a)}
+.manager-head{position:absolute;left:3px;top:1px;width:7px;height:7px;background:#d7b59a;border-radius:50%}
+.manager-body{position:absolute;left:2px;top:8px;width:9px;height:13px;background:#232833;border-radius:3px 3px 2px 2px;border-top:2px solid var(--technical)}
+.manager-body:before,.manager-body:after{content:'';position:absolute;top:2px;width:3px;height:11px;border-radius:2px;background:#303744}.manager-body:before{left:-2px;transform:rotate(12deg)}.manager-body:after{right:-2px;transform:rotate(-12deg)}
+.manager-legs{position:absolute;top:20px;left:3px;width:7px;height:9px;border-left:3px solid #242833;border-right:3px solid #242833}
+@media(max-width:600px){.technical-areas{padding-inline:5%;gap:5px}.technical-area{gap:4px}.dugout{width:68px}.dugout-seats{gap:2px}.dugout-seats i{width:8px}.dugout b{font-size:7px}}
