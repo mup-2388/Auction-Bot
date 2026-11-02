@@ -173,3 +173,77 @@ body.post-match-open{overflow:hidden}
 .stadium-key span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stadium-key i{display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%;background:#d8aa4c}.stadium-key .away-key{background:#85a9dc}
 @media(max-width:760px){.stadium-middle{grid-template-columns:20px minmax(0,1fr) 20px}.stadium-stand.north,.stadium-stand.south-home,.stadium-stand.south-away{height:43px}.stadium-roof{height:10px}.crowd-fans i:nth-child(even){display:none}.stadium-key{font-size:8px;padding:7px}.stadium-stand.west .crowd-fans,.stadium-stand.east .crowd-fans{right:2px}.stadium-stand.east .crowd-fans{left:2px;right:auto}}
 @media(prefers-reduced-motion:reduce){.stadium .crowd-fans i{animation:none!important}}
+
+/* Oval stadium and denser matchday layout; other pages keep their own spacing. */
+.stadium{border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none}
+.stadium-bowl{overflow:hidden;border:2px solid #646a60;border-radius:46% / 24%;background:#252e2a;box-shadow:0 10px 24px #0007}
+.stadium-roof{height:11px}
+.stadium-stand.north,.stadium-stand.south-home,.stadium-stand.south-away{height:46px}
+.stadium-key{background:transparent;padding:6px 8px 0}
+.match-centre .stadium-middle{display:flex}
+.match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex:1;min-width:40px}
+.match-centre .stadium .pitch{flex:0 1 auto;min-height:0;height:clamp(230px,calc(100dvh - 435px),400px);aspect-ratio:1.5;width:auto;max-width:calc(100% - 80px)}
+.match-centre #pitch-canvas{height:100%}
+.match-centre .match-layout{gap:14px}
+.match-centre .content-panel{padding:12px}
+.match-centre .scoreboard{padding:2px 8px 8px}
+.match-centre .scoreboard strong{font-size:32px}
+.match-centre #visual-caption{margin:8px 2px 0;font-size:11px}
+.match-centre .speed-controls,.match-centre .match-changes{margin-top:8px}
+.match-centre .match-changes p{margin:5px 0}
+/* Keep incident and goal details legible even on a compact live pitch. */
+.match-centre .match-moment{padding:8px}
+.match-centre .goal-card{min-height:0}
+.match-centre .goal-copy{padding:12px 16px}
+.match-centre .goal-word{font-size:clamp(30px,5vh,50px)}
+.match-centre .goal-name{font-size:clamp(15px,2.5vh,20px);margin-top:4px}
+.match-centre .goal-score{margin-top:8px}
+.match-centre .incident-card{padding:14px;gap:14px}
+.match-centre .incident-symbol{width:58px;height:82px}
+.match-centre .incident-symbol.flag{width:64px;height:64px}
+@media(min-width:901px){
+ .shell main.match-centre{position:relative;max-width:none;padding:14px clamp(14px,2vw,28px) 24px}
+ .match-centre .page-top{margin-bottom:12px}
+ .match-centre .page-top h1{font-size:32px;margin:3px 0}
+ .match-centre .page-top p{font-size:12px}
+ .match-centre .match-layout{grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr)}
+ .match-centre .scoreboard{position:absolute;z-index:2;top:10px;left:clamp(270px,23vw,320px);right:120px;width:auto}
+ .match-centre .stadium .pitch{height:clamp(230px,calc(100dvh - 370px),400px)}
+ .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 478px),400px)}
+ .match-centre .match-aside{max-height:calc(100dvh - 186px);display:flex;flex-direction:column;overflow:hidden}
+ .match-centre .match-aside .panel-head{padding:11px 16px}
+ .match-centre .event-log{height:auto;min-height:95px;flex:1 1 170px;overflow:auto}
+ .match-centre .match-aside .match-stats{padding:10px 16px;overflow:auto;min-height:0;flex:0 1 auto}
+ .match-centre .match-aside .match-stats h3{margin-bottom:6px}
+ .match-centre .match-aside .match-stat{padding:3px 0}
+}
+@media(min-width:901px) and (max-width:1150px){
+ .match-centre .stadium .pitch{height:clamp(210px,calc(100dvh - 430px),400px)}
+ .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(180px,calc(100dvh - 540px),400px)}
+ .match-centre .match-aside{max-height:calc(100dvh - 250px)}
+}
+@media(max-width:900px){
+ .shell main.match-centre{padding:14px 10px calc(82px + env(safe-area-inset-bottom))}
+ .match-centre .page-top{margin-bottom:10px}
+ .match-centre .page-top h1{font-size:30px;margin:3px 0}
+ .match-centre .match-layout{gap:14px}
+ .match-centre .content-panel{padding:10px}
+ .match-centre .stadium-stand.west,.match-centre .stadium-stand.east{min-width:30px}
+ .match-centre .stadium-stand.north,.match-centre .stadium-stand.south-home,.match-centre .stadium-stand.south-away{height:36px}
+ .match-centre .stadium-roof{height:8px}
+ .match-centre .stadium .pitch{height:auto;width:calc(100% - 60px);max-width:none;aspect-ratio:1.6}
+ .match-centre #pitch-canvas{height:auto;aspect-ratio:1.6}
+ .match-centre .stadium-key{font-size:8px}
+ .match-centre .ht-mark{font-size:56px}
+}
+@media(max-width:600px){
+ .match-centre .page-top h1{font-size:clamp(23px,7.2vw,30px)}
+ .match-centre .pitch{overflow:visible}
+ .match-centre .match-moment{inset:-32px -24px;padding:8px}
+ .match-centre .goal-copy{padding:8px 10px}
+ .match-centre .goal-word{font-size:30px}
+ .match-centre .goal-score{margin-top:6px}
+ .match-centre .incident-card{padding:10px;gap:10px}
+ .match-centre .incident-symbol{width:40px;height:58px}
+ .match-centre .incident-symbol.flag{width:48px;height:48px}
+}
