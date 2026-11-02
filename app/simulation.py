@@ -163,7 +163,7 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
-    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9'):
+    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10'):
         from app import spatial
         return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)

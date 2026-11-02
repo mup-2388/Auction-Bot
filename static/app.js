@@ -15,7 +15,7 @@ const alertUser=(msg)=>{const el=document.querySelector('#toast');el.textContent
 async function api(path,opts={}){const r=await fetch(path,opts);let data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||data.detail||'Something went wrong.');return data}
 async function action(a,data={}){try{const result=await api('/api/action/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':me.csrf||''},body:JSON.stringify(data)});if(a==='substitute')alertUser('Substitution requested for the next stoppage.');return result}catch(e){alertUser(e.message);return null}}
 async function loadPlayers(ids){let missing=[...new Set(ids.filter(Boolean))].filter(id=>!cache.has(id));for(let i=0;i<missing.length;i+=100){try{let batch=await api('/api/players/batch?ids='+encodeURIComponent(missing.slice(i,i+100).join(',')));batch.forEach(p=>cache.set(p.id,p))}catch(e){console.error(e)}}}
-async function hydrate(){if(!state)return;let ids=[state.lot?.player_id,...state.sold.map(x=>x.player_id),...state.unsold,...state.queue,...Object.values(state.managers).flatMap(m=>m.players),...(state.match?.events||[]).map(e=>e.player)];await loadPlayers(ids);}
+async function hydrate(){if(!state)return;let ids=[state.lot?.player_id,...state.sold.map(x=>x.player_id),...state.unsold,...state.queue,...Object.values(state.managers).flatMap(m=>m.players),...(state.match?.events||[]).flatMap(e=>[e.player,e.assist]),state.match?.presentation?.assist];await loadPlayers(ids);}
 function scheduleRender(){if(document.activeElement && ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){renderPending=true;return}render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(renderPending&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){renderPending=false;render()}},150));
 async function receive(s){
@@ -25,7 +25,7 @@ async function receive(s){
   if(s.type==='match_patch' && state){state.match=s.match;state.version=s.version;state.server_time=s.server_time;state.receivedAt=Date.now()/1000}
   else{delete s.type;s.receivedAt=Date.now()/1000;state=s}
   const finished=previousMatch && previousMatch.id===state.match?.id && ['live','paused'].includes(previousMatch.status) && state.match.status==='finished' ? state.match : null;
-  if(s.type==='match_patch'&&state){await loadPlayers((state.match?.events||[]).map(e=>e.player))}else await hydrate();
+  if(s.type==='match_patch'&&state){await loadPlayers([...(state.match?.events||[]).flatMap(e=>[e.player,e.assist]),state.match?.presentation?.assist])}else await hydrate();
   if(finished&&matchDraft)closeMatchEditor();
   if(finished)fulltimeMatchId=finished.id;
   if(s.type==='match_patch'&&page==='match'&&document.querySelector('#pitch-canvas'))patchMatchPage();else scheduleRender();
@@ -143,7 +143,7 @@ function matchPresentation(m){
  if(p.kind==='restart'){const label={throw_in:'THROW-IN',goal_kick:'GOAL KICK',corner:'CORNER',free_kick:'FREE KICK',penalty:'PENALTY'}[p.restart]||'RESTART';return `<div class="restart-banner" role="status">${label} <span>· ${esc(name(p.team))}</span></div>`}
  if(p.kind==='incident'){const info=p.notice||{},who=player(info.player),offside=info.type==='offside',red=info.type==='red_card',label=offside?'OFFSIDE':red?'RED CARD':'YELLOW CARD';return `<div class="match-moment incident-moment" role="status" aria-live="polite"><div class="incident-card"><div class="incident-symbol ${offside?'flag':red?'red':'yellow'}" aria-hidden="true">${offside?'⚑':''}</div><div class="incident-copy"><div class="moment-kicker">MATCHDAY · REFEREE</div><strong>${label}</strong><span>${esc(who.name)}</span><small>${offside?'Indirect free kick awarded':esc(name(info.team))}</small></div></div></div>`}
  if(p.kind==='halftime')return `<div class="match-moment halftime-moment" role="status" aria-live="polite"><div class="moment-kicker">MATCHDAY · BREAK</div><strong class="ht-mark">HT</strong><div class="moment-label">HALF TIME</div><div class="moment-score">${esc(name(m.home))} <b>${m.score[0]} – ${m.score[1]}</b> ${esc(name(m.away))}</div></div>`;
- if(p.kind==='goal'){const scorer=player(p.player),score=p.score||m.score;return `<div class="match-moment goal-moment" role="status" aria-live="polite"><div class="goal-card"><div class="goal-copy"><div class="moment-kicker">MATCHDAY · GOAL</div><div class="goal-word">GOAL<span>!</span></div><strong class="goal-name">${esc(scorer.name)}</strong><div class="goal-team">${esc(name(p.team))}</div><div class="goal-score">${esc(name(m.home))} <b>${score[0]} – ${score[1]}</b> ${esc(name(m.away))}</div></div>${img(scorer.face,'goal-face')}</div></div>`}
+ if(p.kind==='goal'){const scorer=player(p.player),score=p.score||m.score;return `<div class="match-moment goal-moment" role="status" aria-live="polite"><div class="goal-card"><div class="goal-copy"><div class="moment-kicker">MATCHDAY · GOAL</div><div class="goal-word">GOAL<span>!</span></div><strong class="goal-name">${esc(scorer.name)}</strong><div class="goal-team">${esc(name(p.team))}</div>${p.assist?`<div class="goal-assist">ASSIST · ${esc(player(p.assist).name)}</div>`:''}<div class="goal-score">${esc(name(m.home))} <b>${score[0]} – ${score[1]}</b> ${esc(name(m.away))}</div></div>${img(scorer.face,'goal-face')}</div></div>`}
  return '';
 }
 function matchPage(){
