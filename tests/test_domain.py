@@ -187,6 +187,8 @@ def test_match_events_drive_stats_and_visuals():
     for i,uid in enumerate(['1','2']):
         m=s['managers'][uid];m['players']=[gks[i],gks[i+2]]+field[i*14:i*14+14];m['lineup']=[gks[i]]+field[i*14:i*14+10]
     d.league_fixtures(s,'league');sim.start(s,s['fixtures'][0]['id']);kinds=set();penalty=False
+    # Historical event-first matches must remain resumable after deployment.
+    s['match']['engine_version']='0.2'
     for seed in range(30):
         sample=copy.deepcopy(s);sample['match']['seed']=seed
         for _ in range(91):
@@ -282,8 +284,10 @@ def test_pending_matchday_changes_do_not_leak_lineups():
 @pytest.mark.parametrize('stage', ['League', 'Knockout'])
 def test_fulltime_saves_result_once_and_preserves_draw_or_shootout(stage):
     s=make_match_for_changes();m=s['match'];f=next(x for x in s['fixtures'] if x['id']==m['fixture_id'])
-    f['stage']=stage;m['minute']=89;m['tick']=89;m['score']=[2,2]
-    m['phase']={'team':m['home'],'carrier':m['lineups'][m['home']][0], 'ball':[.1,.5], 'restart':'goal_kick','last_passer':None}
+    from app import spatial
+    f['stage']=stage;m['minute']=89;m['spatial_private']['steps']=2*spatial.STEPS_PER_HALF-1
+    m['spatial_private']['score']=[2,2];m['score']=[2,2]
+    m['spatial_private']['state']['mode']='dead';m['spatial_private']['state']['dead_kind']='throw_in';m['spatial_private']['state']['pause_until']=99999
     assert sim.step(s) and m['status']=='finished'
     assert f['status']=='finished' and (f['home_goals'],f['away_goals'])==(2,2)
     if stage=='League':assert f['winner'] is None

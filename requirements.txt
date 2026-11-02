@@ -7,3 +7,5 @@ itsdangerous>=2.2
 discord.py>=2.4,<3
 pillow>=10,<13
 python-dotenv>=1,<2
+
+numpy>=1.26,<3
