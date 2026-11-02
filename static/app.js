@@ -164,7 +164,8 @@ function startPitch(){
   c.strokeStyle='rgba(224,244,225,.68)';c.lineWidth=1;c.strokeRect(l,top,pw,ph);c.beginPath();c.moveTo(X(.5),top);c.lineTo(X(.5),bottom);c.stroke();c.beginPath();c.arc(X(.5),Y(.5),Math.min(pw,ph)*.12,0,Math.PI*2);c.stroke();
   c.strokeRect(l,Y(.29),pw*.13,ph*.42);c.strokeRect(r-pw*.13,Y(.29),pw*.13,ph*.42);c.strokeRect(l,Y(.39),pw*.045,ph*.22);c.strokeRect(r-pw*.045,Y(.39),pw*.045,ph*.22);
   // Goal frames and a light net beyond each end line.
-  for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(.43),9,ph*.14);c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(.43)+5;y<Y(.57);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(.43));c.lineTo(x+4,Y(.57));c.stroke()}
+  const goalTop=.5-7.32/68/2,goalBottom=.5+7.32/68/2;
+  for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(goalTop),9,Y(goalBottom)-Y(goalTop));c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(goalTop)+5;y<Y(goalBottom);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(goalTop));c.lineTo(x+4,Y(goalBottom));c.stroke()}
   for(const [side,uid] of [m.home,m.away].entries()){
    const positions=players[uid]||formationSlots(m.formations[uid]).map((slot,i)=>[i===0?(side ? .955 : .045):(side ? .955-(1-slot.y)*.42 : .045+(1-slot.y)*.42),.5+(slot.x-.5)*.84]);
    positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();if(pw>440){c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]))}});
