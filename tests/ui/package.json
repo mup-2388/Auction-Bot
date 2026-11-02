@@ -1,0 +1,6 @@
+{
+  "name": "auction-bot-ui-tests",
+  "private": true,
+  "scripts": {"test": "node post-match.cjs"},
+  "devDependencies": {"jsdom": "22.1.0"}
+}

@@ -52,6 +52,8 @@ def public_match(match):
     if result['status'] != 'finished': result.pop('tactics',None)
     result.pop('spatial_private',None)
     result.pop('spatial_last_pass',None)
+    result.pop('spatial_shot_assist',None)
+    if result['status'] != 'finished':result.pop('performance',None)
     result.pop('_match_transition',None)
     result['events'] = result.get('events', [])[-20:]
     # Indicate a pending change without exposing an opponent's planned XI.
@@ -119,7 +121,7 @@ async def scheduler():
                     if match and match['status'] == 'live':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8'):
+                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)
@@ -296,7 +298,7 @@ async def player(pid: str):
 async def match_report(fixture_id: str):
     s=store.read(); match=next((m for m in s.get('match_history',[]) if m['fixture_id']==fixture_id),None)
     if not match: raise HTTPException(404,'No completed match report.')
-    return {k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass')}
+    return {k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass','spatial_shot_assist')}
 
 @app.get('/api/scorers')
 async def scorers():
