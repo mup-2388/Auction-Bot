@@ -44,6 +44,7 @@ def start(s, fixture_id):
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
     from app.tactics import from_saved
     s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: from_saved(home['tactics']), away['id']: from_saved(away['tactics'])}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
+    s['match']['performance']={uid:{pid:{'starter':True} for pid in s['match']['lineups'][uid]} for uid in (home['id'],away['id'])}
     f['status'] = 'live'
     from app import spatial
     spatial.initialize(s['match'])
@@ -103,6 +104,8 @@ def apply_subs(m):
             m['lineups'][uid]=change['lineup'][:]
             m['bench'][uid]=[pid for pid in m['bench'][uid] if pid not in incoming]
             m['subs'][uid]+=len(incoming)
+            for pid in incoming:
+                if 'performance' in m:m['performance'][uid].setdefault(pid,{'starter':False})
             if len(incoming)==1:
                 add(m,'substitution',f"{CATALOG[incoming[0]]['name']} replaces {CATALOG[outgoing[0]]['name']}.",uid,incoming[0])
             elif incoming:
@@ -160,7 +163,7 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
-    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8'):
+    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9'):
         from app import spatial
         return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)
@@ -251,8 +254,33 @@ def step(s):
     return True
 
 
+
+def record_performance(m,uid,pid,key):
+    """Only record observed events for a known participant; legacy matches lack this data."""
+    row=m.get('performance',{}).get(uid,{}).get(pid)
+    if row is not None:row[key]=row.get(key,0)+1
+
+
+def player_ratings(m):
+    """Transparent game estimate; not an objective real-world match rating."""
+    ratings={}
+    for uid,players in m.get('performance',{}).items():
+        ratings[uid]=[]
+        for pid,counts in players.items():
+            value=(6.0 + .8*counts.get('goals',0) + .55*counts.get('assists',0)
+                   + min(.6,.015*counts.get('completed_passes',0))
+                   + min(.7,.12*counts.get('tackles_won',0)+.10*counts.get('interceptions',0)+.08*counts.get('blocks',0))
+                   + min(.9,.18*counts.get('saves',0))
+                   - .08*counts.get('fouls',0) - .15*counts.get('yellow_cards',0)
+                   - .7*counts.get('red_cards',0) - .04*counts.get('offsides',0))
+            ratings[uid].append({'player':pid,'starter':counts.get('starter',False),
+                                 'rating':round(_clamp(value,3.,10.),1),'events':dict(counts)})
+    return ratings
+
 def finish_match(s,m,seed,rng=None):
     m['pending']={};m['status']='finished'
+    if 'performance' in m:m['ratings']=player_ratings(m)
+    m.pop('spatial_shot_assist',None)
     f=next(f for f in s['fixtures'] if f['id']==m['fixture_id'])
     if f['stage']=='Knockout' and m['score'][0]==m['score'][1]:
         winner=m['home'] if (rng or random.Random(seed)).random()<.5 else m['away']
