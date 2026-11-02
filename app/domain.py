@@ -76,6 +76,7 @@ def settle(s, force_unsold=False):
     lot = s['lot']
     need(lot and lot['status'] in ('live', 'paused'), 'No active lot.')
     pid = lot['player_id']
+    was_paused = lot['status'] == 'paused'
     if lot['leader'] and not force_unsold:
         m = manager(s, lot['leader'])
         reserve_check(s, m, pid, lot['price'])
@@ -91,15 +92,49 @@ def settle(s, force_unsold=False):
         note(s, f"{CATALOG[pid]['name']} is unsold.", 'unsold')
     lot['deadline'] = None
     lot['remaining'] = None
-    # Only explicitly queued players advance automatically; never select from the catalog at random.
-    s['next_at'] = now() + 8 if s['queue'] and not s.get('queue_paused', False) else None
-    s['queue_remaining'] = 8 if s['queue'] and s.get('queue_paused', False) else None
+    # Queue first, then the remaining catalog; never repeat sold or unsold lots automatically.
+    has_next = bool(s['queue']) or s['settings'].get('auto_pool', True)
+    if was_paused: s['queue_paused'] = True
+    s['next_at'] = now() + 3 if has_next and not s.get('queue_paused', False) else None
+    s['queue_remaining'] = 3 if has_next and s.get('queue_paused', False) else None
+
+
+def eligible_auto_player(s):
+    """Choose the next unsold, not-yet-offered player who someone can afford.
+
+    The deterministic catalog order avoids repeat auctions and is inspectable. Queued
+    players take priority; unsold players are only retried by explicit nomination.
+    """
+    sold = {x['player_id'] for x in s['sold']}
+    excluded = sold | set(s['unsold']) | {pid for m in s['managers'].values() for pid in m['players']}
+    if s.get('lot'): excluded.add(s['lot']['player_id'])
+    managers = [m for m in s['managers'].values() if m['club'] and len(m['players']) < 16 and m['budget'] >= s['settings']['opening']*(16-len(m['players']))]
+    if not managers: return None
+    for pid in CATALOG:
+        if pid in excluded: continue
+        for m in managers:
+            try:
+                reserve_check(s, m, pid, s['settings']['opening'])
+                return pid
+            except RuleError:
+                pass
+    return None
 
 
 def advance_queue(s):
-    if not s.get('queue') or s.get('queue_paused') or not s.get('next_at') or s['next_at'] > now(): return False
+    if s.get('queue_paused') or not s.get('next_at') or s['next_at'] > now(): return False
     need(not s['lot'] or s['lot']['status'] in ('sold','unsold'), 'A lot is still running.')
-    nominate(s, s['queue'][0])
+    sold={x['player_id'] for x in s['sold']}
+    while s['queue'] and (s['queue'][0] not in CATALOG or s['queue'][0] in sold):
+        s['queue'].pop(0)
+    pid=s['queue'][0] if s['queue'] else eligible_auto_player(s) if s['settings'].get('auto_pool', True) else None
+    if pid is None:
+        s['next_at']=None
+        s['auction_end_reason']='No eligible unoffered players or no manager can afford an eligible player.' if s['settings'].get('auto_pool', True) else 'Queue empty.'
+        note(s, 'Auction stopped: '+s['auction_end_reason'], 'pause')
+        return False
+    s['auction_end_reason']=None
+    nominate(s, pid)
     return True
 
 
@@ -148,9 +183,11 @@ def resume_lot(s):
     lot = s['lot']
     if lot and lot['status'] == 'paused':
         lot['deadline'] = now() + lot['remaining']; lot['remaining'] = None; lot['status'] = 'live'
-    elif s.get('queue_paused') and s.get('queue'):
+    elif s.get('queue_paused') and (s.get('queue') or s['settings'].get('auto_pool', True)):
         s['next_at'] = now() + (s.get('queue_remaining') if s.get('queue_remaining') is not None else 8)
         s['queue_remaining'] = None; s['queue_paused'] = False
+    elif lot and lot['status'] in ('sold','unsold') and not s.get('next_at') and s['settings'].get('auto_pool', True):
+        s['next_at']=now()+3; s['queue_paused']=False; s['auction_end_reason']=None
     else:
         raise RuleError('No paused lot or queued transition to resume.')
     note(s, 'Auction resumed.', 'pause')
@@ -170,7 +207,7 @@ def undo_sale(s, lot_id):
 
 def save_lineup(s, uid, formation, lineup, tactics):
     m = manager(s, uid)
-    need(not s.get('match') or s['match']['status'] == 'finished', 'Lineups and tactics are locked while a match is in progress.')
+    need(not s.get('match') or s['match']['status'] == 'finished' or str(uid) not in (s['match']['home'],s['match']['away']), 'Your lineup and tactics are locked during your active match.')
     need(formation in FORMATIONS, 'Unknown formation.')
     need(isinstance(lineup, list) and len(lineup) == 11 and len(set(lineup)) == 11, 'Choose exactly 11 different starters.')
     need(all(p in m['players'] for p in lineup), 'All starters must belong to your team.')
@@ -223,15 +260,17 @@ def standings(s, group=None):
     ids = {x['id'] for x in s['managers'].values() if x['club']}
     if group:
         ids = {f[x] for f in s['fixtures'] if f['group'] == group for x in ('home','away')}
-    table = {i:{'manager_id':i,'played':0,'wins':0,'draws':0,'losses':0,'gf':0,'ga':0,'points':0} for i in ids}
+    table = {i:{'manager_id':i,'played':0,'wins':0,'draws':0,'losses':0,'gf':0,'ga':0,'points':0,'form':[]} for i in ids}
     for f in s['fixtures']:
         if f['status'] != 'finished' or f['stage'] not in ('League','Group') or (group and f['group'] != group): continue
         if f['home'] not in table or f['away'] not in table: continue
         a,b = table[f['home']],table[f['away']]; x,y = f['home_goals'],f['away_goals']
         a['played']+=1; b['played']+=1; a['gf']+=x; a['ga']+=y; b['gf']+=y; b['ga']+=x
-        if x == y: a['draws']+=1; b['draws']+=1; a['points']+=1; b['points']+=1
+        if x == y:
+            a['draws']+=1; b['draws']+=1; a['points']+=1; b['points']+=1; a['form'].append('D'); b['form'].append('D')
         else:
-            winner,loser = (a,b) if x>y else (b,a); winner['wins']+=1; winner['points']+=3; loser['losses']+=1
+            winner,loser = (a,b) if x>y else (b,a); winner['wins']+=1; winner['points']+=3; loser['losses']+=1; winner['form'].append('W'); loser['form'].append('L')
+    for row in table.values(): row['form']=row['form'][-5:]
     return sorted(table.values(),key=lambda x:(-x['points'], -(x['gf']-x['ga']),-x['gf'], manager(s,x['manager_id'])['club']))
 
 

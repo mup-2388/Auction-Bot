@@ -37,18 +37,21 @@ def start(s, fixture_id):
     need(not s.get('match') or s['match']['status'] == 'finished', 'Another match is in progress.')
     f = next((f for f in s['fixtures'] if f['id'] == fixture_id), None)
     need(f and f['status'] == 'scheduled', 'Fixture is not available.')
+    need(not any(x['round'] < f['round'] and x['status'] != 'finished' for x in s['fixtures']), 'Complete the previous matchday before starting this fixture.')
     home, away = manager(s,f['home']), manager(s,f['away'])
     for m in (home,away):
         need(len(m['players']) == 16 and sum(is_gk(p) for p in m['players']) >= 2, f"{m['club']} needs 16 players including two goalkeepers.")
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
-    s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: home['tactics'].copy(), away['id']: away['tactics'].copy()}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.1', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
+    s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: home['tactics'].copy(), away['id']: away['tactics'].copy()}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
     f['status'] = 'live'
-    add(s['match'], 'kickoff', 'Kick-off. The match is underway.')
+    initial_ball=[.5,.5]
+    add(s['match'], 'kickoff', 'Kick-off. The match is underway.', visual={'from':initial_ball,'to':initial_ball,'players':_visual_positions(s['match'],home['id'],initial_ball),'kind':'kickoff'})
     note(s, f"{home['club']} vs {away['club']} has kicked off.", 'match')
 
 
-def add(match, kind, text, team=None, player=None):
-    match['events'].append({'id': len(match['events'])+1, 'minute': match['minute'], 'type': kind, 'text': text, 'team': team, 'player': player})
+def add(match, kind, text, team=None, player=None, **extra):
+    event={'id': len(match['events'])+1, 'minute': match['minute'], 'type': kind, 'text': text, 'team': team, 'player': player}
+    event.update(extra); match['events'].append(event)
 
 
 def request_sub(s, uid, off, on):
@@ -70,60 +73,145 @@ def apply_subs(m):
         del m['pending'][uid]
 
 
+def _clamp(value, low, high): return max(low, min(high, value))
+
+
+def _visual_positions(m, team, ball, actor=None, receiver=None, target=None, celebrate=False):
+    """Formation/tactic-shaped positions for the current event, not a physics solver."""
+    result={}
+    for uid in (m['home'],m['away']):
+        home=uid==m['home']; rows=sorted(FORMATIONS[m['formations'][uid]]['rows'],key=lambda x:x['y'],reverse=True)
+        slots=[(slot,row['y']) for row in rows for slot in row['slots']]
+        tactic=m['tactics'][uid]; width={'narrow':.80,'balanced':1.,'wide':1.15}.get(tactic['width'],1.)
+        press={'low':.07,'balanced':.13,'high':.20}.get(tactic['press'],.13)
+        positions=[]
+        for i, (slot,y) in enumerate(slots):
+            x=(.045 if home else .955) if i==0 else ((.045 + (1-y)*.42) if home else (.955-(1-y)*.42))
+            cross=.5+(slot['x']-.5)*width*.84
+            if i:
+                x+=(ball[0]-.5)*(press if uid!=team else .24)
+                cross+=(ball[1]-.5)*(.13 if uid!=team else .09)
+            positions.append([round(_clamp(x,.035,.965),3),round(_clamp(cross,.06,.94),3)])
+        if uid==team and actor in m['lineups'][uid]:
+            positions[m['lineups'][uid].index(actor)]=list(ball)
+        if uid==team and receiver in m['lineups'][uid] and target:
+            positions[m['lineups'][uid].index(receiver)]=list(target)
+        if celebrate and uid==team and actor in m['lineups'][uid]:
+            x,y=ball
+            for i in range(1,len(positions)):
+                if i!=m['lineups'][uid].index(actor):
+                    positions[i]=[round(_clamp(x-.035*(1+i%3)*(1 if home else -1),.04,.96),3),round(_clamp(y+(i%4-1.5)*.035,.06,.94),3)]
+        result[uid]=positions
+    return result
+
+
+def _emit(m, kind, text, team, actor, origin, destination, receiver=None, celebrate=False, **extra):
+    origin=[round(float(x),3) for x in origin]; destination=[round(float(x),3) for x in destination]
+    visual={'from':origin,'to':destination,'players':_visual_positions(m,team,origin,actor,receiver,destination,celebrate),'kind':kind}
+    add(m,kind,text,team,actor,visual=visual,**extra)
+
+
+def _stat_defaults(m):
+    for uid in (m['home'],m['away']):
+        stats=m['stats'][uid]
+        for key in ('possession_ticks','passes','completed_passes','tackles','fouls','corners','throw_ins','saves','xg','xa'):
+            stats.setdefault(key,0)
+
+
 def step(s):
-    m = s.get('match')
-    if not m or m['status'] != 'live': return False
-    m['tick'] += 1; m['minute'] += 1
-    rng = random.Random(m['seed'] + m['tick'] * 104729)
-    home,away = m['home'],m['away']
-    roles_home=formation_slots(m['formations'][home]); roles_away=formation_slots(m['formations'][away])
-    mid_home = strength(m['lineups'][home][1:], 'midfield',roles_home[1:]); mid_away = strength(m['lineups'][away][1:], 'midfield',roles_away[1:])
-    if m['tactics'][home]['style'] == 'possession': mid_home += 3
-    if m['tactics'][away]['style'] == 'possession': mid_away += 3
-    possession = max(.3,min(.7,.5+(mid_home-mid_away)/180))
-    attacking = home if rng.random() < possession else away
-    defending = away if attacking == home else home
-    attackers = m['lineups'][attacking][1:]; defenders = m['lineups'][defending][1:]
-    attacking_team = manager(s,attacking)['club']; defending_team = manager(s,defending)['club']
-    attack_roles=roles_home[1:] if attacking == home else roles_away[1:]
-    defence_roles=roles_away[1:] if defending == away else roles_home[1:]
-    attack = strength(attackers, 'attack',attack_roles); defence = strength(defenders,'defence',defence_roles)
-    if m['tactics'][attacking]['width'] != m['tactics'][defending]['width'] and m['tactics'][attacking]['width'] != 'balanced': attack += 1.5
-    if m['tactics'][defending]['press'] == 'low': defence -= 1
-    if m['tactics'][attacking]['style'] == 'counter': attack += 2
-    if m['tactics'][defending]['press'] == 'high': defence += 2
-    # Goals come from individual shots; a stronger side has better odds, not certainty.
-    chance = max(.08,min(.34,.20 + (attack-defence)/250))
-    if rng.random() < chance:
-        shooter = rng.choice(attackers[-6:] or attackers)
-        p = CATALOG[shooter]; finishing = (p.get('all_stats') or {}).get('Finishing',p.get('ovr',60))
-        m['stats'][attacking]['shots'] += 1
-        on_target = rng.random() < max(.22,min(.75,.37+(finishing-65)/180))
-        if on_target:
-            m['stats'][attacking]['on_target'] += 1
-            keeper = strength([m['lineups'][defending][0]], 'keeper')
-            goal = rng.random() < max(.08,min(.5,.26+(finishing-keeper)/160))
-            if goal:
-                m['score'][0 if attacking == home else 1] += 1; m['stats'][attacking]['goals'] += 1
-                add(m,'goal',f"GOAL! {p['name']} scores for {attacking_team}.",attacking,shooter)
-            else: add(m,'save',f"{p['name']} tests the goalkeeper, who makes the save.",attacking,shooter)
-        else: add(m,'shot',f"{p['name']} shoots wide for {attacking_team}.",attacking,shooter)
+    m=s.get('match')
+    if not m or m['status']!='live': return False
+    m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)
+    _stat_defaults(m)
+    if 'phase' not in m:
+        uid=m['home']; m['phase']={'team':uid,'carrier':m['lineups'][uid][-1],'ball':[.50,.50],'restart':'kickoff','last_passer':None}
+    phase=m['phase']; uid=phase['team']; other=m['away'] if uid==m['home'] else m['home']
+    home=uid==m['home']; direction=1 if home else -1; team=manager(s,uid)['club']; opponent=manager(s,other)['club']
+    if phase.get('carrier') not in m['lineups'][uid]: phase['carrier']=m['lineups'][uid][1]
+    carrier=phase['carrier']; p=CATALOG[carrier]; start=phase['ball']; ball=list(start); stat=m['stats'][uid]
+    stat['possession_ticks']+=1
+    def change_possession(at, restart=None, keeper=False):
+        target=m['lineups'][other][0] if keeper else rng.choice(m['lineups'][other][1:])
+        m['phase']={'team':other,'carrier':target,'ball':at,'restart':restart,'last_passer':None}
+    restart=phase.get('restart'); phase['restart']=None
+    progress=ball[0] if home else 1-ball[0]
+    # Shots are modelled as probabilities: xG is the exact pre-shot scoring chance.
+    if restart=='penalty' or (progress>.62 and rng.random()<.38):
+        goal_x=1.0 if home else 0.0
+        role=formation_slots(m['formations'][uid])[m['lineups'][uid].index(carrier)]
+        finishing=float((p.get('all_stats') or {}).get('Finishing',p.get('ovr',60)))*fit(carrier,role)
+        keeper=strength([m['lineups'][other][0]],'keeper')
+        xg=.76 if restart=='penalty' else _clamp(.055+(progress-.62)*.55+(finishing-keeper)/500,.04,.42)
+        on_prob=max(xg+.01,_clamp(.42+(finishing-65)/200,.30,.75))
+        on_target=rng.random()<on_prob
+        goal=on_target and rng.random()<min(.99,xg/on_prob)
+        if restart=='penalty':
+            # Penalties have a high target probability; conditional scoring keeps xG meaningful.
+            on_target=True; goal=rng.random()<xg
+        stat['shots']+=1;stat['xg']=round(stat['xg']+xg,4)
+        assister=phase.get('last_passer')
+        if assister and assister!=carrier: stat['xa']=round(stat['xa']+xg,4)
+        if on_target: stat['on_target']+=1
+        if goal:
+            stat['goals']+=1; m['score'][0 if home else 1]+=1
+            dest=[1.012 if home else -.012,.5];_emit(m,'goal',f"GOAL! {p['name']} scores {'from the spot ' if restart=='penalty' else ''}for {team}.",uid,carrier,start,dest,celebrate=True,xg=round(xg,4),assist=assister,set_piece=restart)
+            m['phase']={'team':other,'carrier':m['lineups'][other][-1],'ball':[.5,.5],'restart':'kickoff','last_passer':None}
+        elif on_target:
+            dest=[.95 if home else .05,.5];m['stats'][other]['saves']+=1
+            corner=rng.random()<.32
+            _emit(m,'save' if corner else 'catch',f"{p['name']} shoots — the {opponent} goalkeeper {'pushes it behind for a corner' if corner else 'catches it'}!",uid,carrier,start,dest,xg=round(xg,4),assist=assister,set_piece=restart)
+            if corner:
+                stat['corners']+=1;phase.update({'ball':[.98 if home else .02,.05 if rng.random()<.5 else .95],'restart':'corner','last_passer':None})
+            else: change_possession(dest,keeper=True)
+        else:
+            dest=[goal_x,.24 if rng.random()<.5 else .76];_emit(m,'shot',f"{p['name']} shoots wide for {team}.",uid,carrier,start,dest,xg=round(xg,4),assist=assister,set_piece=restart)
+            if rng.random()<.18:
+                stat['corners']+=1;phase.update({'ball':[.98 if home else .02,.05 if rng.random()<.5 else .95],'restart':'corner','last_passer':None})
+            else: change_possession([.95 if home else .05,.5],restart='goal_kick',keeper=True)
         apply_subs(m)
-    elif rng.random() < .12:
-        add(m,'stoppage',f'{defending_team} wins possession. Play stops for a restart.',defending)
+    elif not restart and rng.random()<.08:
+        defender=rng.choice(m['lineups'][other][1:]);m['stats'][other]['fouls']+=1
+        penalty=progress>.78 and .25<ball[1]<.75 and rng.random()<.32
+        phase['restart']='penalty' if penalty else 'free_kick';phase['last_passer']=None
+        _emit(m,'foul',f"Foul on {p['name']}! {'Penalty to' if penalty else 'Free kick to'} {team}.",uid,carrier,start,start,defender=defender)
         apply_subs(m)
-    elif m['minute'] % 10 == 0:
-        add(m,'play',f'{attacking_team} builds an attack through midfield.',attacking)
-    if m['minute'] >= 90:
-        m['pending'] = {}; m['status'] = 'finished'
-        f = next(f for f in s['fixtures'] if f['id'] == m['fixture_id'])
-        if f['stage'] == 'Knockout' and m['score'][0] == m['score'][1]:
-            winner = home if rng.random() < .5 else away
-            f['winner'] = winner
-            add(m,'penalties',f"{manager(s,winner)['club']} wins the penalty shootout.",winner)
-        else: f['winner'] = home if m['score'][0] > m['score'][1] else away if m['score'][1] > m['score'][0] else None
+    elif not restart and rng.random()<_clamp(.10 + (strength(m['lineups'][other][1:],'defence',formation_slots(m['formations'][other])[1:])-65)/500 + {'low':-.02,'balanced':0,'high':.03}.get(m['tactics'][other]['press'],0),.04,.20):
+        defender=rng.choice(m['lineups'][other][1:]);m['stats'][other]['tackles']+=1
+        _emit(m,'tackle',f"{CATALOG[defender]['name']} wins the ball from {p['name']}.",other,defender,start,start)
+        change_possession(start);m['phase']['carrier']=defender
+    elif not restart and rng.random()<.06:
+        m['stats'][other]['throw_ins']+=1;dest=[ball[0],.04 if ball[1]<.5 else .96]
+        _emit(m,'out',f"The ball goes out. Throw-in for {opponent}.",other,None,start,dest)
+        change_possession(dest,restart='throw_in');apply_subs(m)
+    else:
+        candidates=[x for x in m['lineups'][uid][1:] if x!=carrier]
+        recipient=rng.choice(candidates) if candidates else carrier
+        tactic=m['tactics'][uid]; advance=.18 if tactic['style']=='counter' else .14
+        if restart in ('corner','free_kick'): advance=.13
+        spread={'narrow':.15,'balanced':.23,'wide':.30}.get(tactic['width'],.23)
+        dest=[_clamp(ball[0]+direction*rng.uniform(-.045,advance),.08,.92),_clamp(ball[1]+rng.uniform(-spread,spread),.08,.92)]
+        if restart=='kickoff': dest=[.46 if home else .54,.5]
+        role=formation_slots(m['formations'][uid])[m['lineups'][uid].index(carrier)]
+        pass_quality=float((p.get('all_stats') or {}).get('LowPass',p.get('ovr',60)))*fit(carrier,role);chance=_clamp(.68+(pass_quality-60)/200+(.025 if tactic['style']=='possession' else 0),.60,.94)
+        stat['passes']+=1
+        names={'corner':'Corner','free_kick':'Free kick','throw_in':'Throw-in','goal_kick':'Goal kick','kickoff':'Kick-off'}
+        if rng.random()<chance or restart:
+            stat['completed_passes']+=1
+            text=f"{names[restart]}: {p['name']} finds {CATALOG[recipient]['name']}." if restart in names else f"{p['name']} passes to {CATALOG[recipient]['name']} for {team}."
+            _emit(m,restart or 'pass',text,uid,carrier,start,dest,recipient)
+            phase.update({'carrier':recipient,'ball':dest,'last_passer':carrier})
+        else:
+            defender=rng.choice(m['lineups'][other][1:]);_emit(m,'interception',f"{CATALOG[defender]['name']} intercepts {p['name']}'s pass.",other,defender,start,dest)
+            change_possession(dest);m['phase']['carrier']=defender
+    # A penalty awarded at the end of regulation is taken before full time.
+    if m['minute']>=90 and m['phase'].get('restart')!='penalty':
+        m['pending']={};m['status']='finished'
+        f=next(f for f in s['fixtures'] if f['id']==m['fixture_id'])
+        if f['stage']=='Knockout' and m['score'][0]==m['score'][1]:
+            winner=m['home'] if rng.random()<.5 else m['away']
+            f['winner']=winner;add(m,'penalties',f"{manager(s,winner)['club']} wins the penalty shootout.",winner)
+        else: f['winner']=m['home'] if m['score'][0]>m['score'][1] else m['away'] if m['score'][1]>m['score'][0] else None
         f.update({'status':'finished','home_goals':m['score'][0],'away_goals':m['score'][1]})
-        add(m,'fulltime','Full time.')
-        s.setdefault('match_history', []).append(m)
-        note(s, f"Full time: {manager(s,home)['club']} {m['score'][0]}–{m['score'][1]} {manager(s,away)['club']}.", 'match')
+        add(m,'fulltime','Full time.');s.setdefault('match_history',[]).append(m)
+        note(s,f"Full time: {manager(s,m['home'])['club']} {m['score'][0]}–{m['score'][1]} {manager(s,m['away'])['club']}.",'match')
     return True
