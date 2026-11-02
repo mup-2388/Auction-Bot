@@ -70,6 +70,8 @@ def request_lineup_change(s, uid, lineup, expected):
     incoming=[pid for pid in lineup if pid not in current]
     need(len(outgoing)==len(incoming), 'Each substitution needs one player off and one player on.')
     need(len(incoming)<=3-m['subs'][uid], 'This would exceed your three-substitution limit.')
+    dismissed=set(m.get('dismissed',{}).get(uid,[]))
+    need(all(pid in lineup and lineup.index(pid)==current.index(pid) for pid in dismissed if pid in current), 'A sent-off player cannot be replaced or moved.')
     need(lineup!=current, 'There are no lineup changes to submit.')
     m['pending'][uid]={'lineup':lineup[:], 'expected':current[:], 'off':outgoing, 'on':incoming}
 
@@ -93,7 +95,9 @@ def apply_subs(m):
             lineup=current[:];lineup[lineup.index(off)]=on
             change={'lineup':lineup,'expected':current[:],'off':[off],'on':[on]}
         current=m['lineups'][uid];incoming=change['on'];outgoing=change['off']
-        if current==change['expected'] and all(pid in m['bench'][uid] for pid in incoming) and m['subs'][uid]+len(incoming)<=3:
+        dismissed=set(m.get('dismissed',{}).get(uid,[]))
+        red_slot_unchanged=all(pid in change['lineup'] and change['lineup'].index(pid)==current.index(pid) for pid in dismissed if pid in current)
+        if current==change['expected'] and red_slot_unchanged and all(pid in m['bench'][uid] for pid in incoming) and m['subs'][uid]+len(incoming)<=3:
             m['lineups'][uid]=change['lineup'][:]
             m['bench'][uid]=[pid for pid in m['bench'][uid] if pid not in incoming]
             m['subs'][uid]+=len(incoming)
@@ -154,7 +158,7 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
-    if m.get('engine_version') in ('spatial-1','spatial-2'):
+    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3'):
         from app import spatial
         return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)

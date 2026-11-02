@@ -109,11 +109,12 @@ class AttackingSpatialEngine(SpatialEngine):
             P,self.mates(i),opp,self.att(s.ball,team)[0],i)
         options=[]
         distance=float(pitch.distance_to_goal(me)[0])
-        if distance<30 and not dead and not self.is_gk[i]:
+        shot_range=33 if isinstance(self,MatchdayEngine) else 30
+        if distance<shot_range and not dead and not self.is_gk[i]:
             q=xg_model(me,P[opp[~self.is_gk[opp]]],header=self.is_header())
             # In a compressed match, players take plausible sights of goal sooner
             # instead of endlessly recycling the ball at the edge of the area.
-            shot=.35+max(0.,30-distance)*.05+q*1.5 + .06*self.a('finishing',i)
+            shot=(.43 if isinstance(self,MatchdayEngine) else .35)+max(0.,30-distance)*.055+q*1.5 + .06*self.a('finishing',i)
             if abs(me[1]-34)>20:shot-=.15
             options.append((shot,'shot',None,None))
         for j in self.mates(i):
@@ -172,6 +173,105 @@ class AttackingSpatialEngine(SpatialEngine):
         self.launch(i,None,aim,False,ev,kind='shot')
 
 
+
+class MatchdayEngine(AttackingSpatialEngine):
+    """Matchday pacing, basic referee decisions and physically resolved restarts."""
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.dismissed_ids=set();self.bookings={};self.kickoff_until=0.;self.kickoff_anchors=None
+
+    def mates(self,i):
+        return [j for j in super().mates(i) if self.ids[j] not in self.dismissed_ids]
+
+    def opps(self,team):
+        return np.array([j for j in super().opps(team) if self.ids[j] not in self.dismissed_ids],dtype=int)
+
+    def _park_dismissed(self):
+        for i,pid in enumerate(self.ids):
+            if pid in self.dismissed_ids:
+                self.pos[i]=[-100.,-100.];self.vel[i]=0
+
+    def kickoff(self,team):
+        # The upstream kickoff selects from all slots. Ensure dismissed players
+        # cannot be the taker or participate in later phases.
+        super().kickoff(team)
+        if self.ids[self.s.owner] in self.dismissed_ids:
+            striker=max((i for i in range(self.n) if self.team[i]==team and not self.is_gk[i] and self.ids[i] not in self.dismissed_ids),key=lambda i:self.base[i,0])
+            self.pos[striker]=pitch.CENTER+np.array([-.6*self.attack_dir[team],0]);self.gain(striker,quiet=True)
+            self.events[-1]['player']=striker;self.events[-1]['pid']=self.ids[striker]
+        self._park_dismissed();self.s.decide_at=self.s.t+2.0
+        self.kickoff_until=self.s.t+5.;self.kickoff_anchors=self.pos.copy()
+
+    def team_targets(self,team):
+        if self.kickoff_anchors is not None and self.s.t<self.kickoff_until:
+            idx=np.where(self.team==team)[0];target=self.kickoff_anchors[idx].copy();cap=np.full(len(idx),1.8)
+            if self.s.mode=='owned' and self.s.owner in idx:
+                k=int(np.where(idx==self.s.owner)[0][0]);target[k]=self.pos[self.s.owner]
+        else:
+            idx,target,cap=super().team_targets(team)
+            if self.s.mode=='owned' and self.s.poss_team==team:
+                opponents=self.opps(team);P=self.att(self.pos,team)
+                line=max(float(np.sort(P[opponents,0])[-2]),float(self.att(self.s.ball,team)[0]),52.5)
+                T=self.att(target,team)
+                for k,i in enumerate(idx):
+                    if i in self.s.runs:T[k,0]=min(T[k,0],line-1.)
+                target=self.raw(T,team)
+        for k,i in enumerate(idx):
+            if self.ids[i] in self.dismissed_ids:target[k]=self.pos[i];cap[k]=0.
+        return idx,target,cap
+
+    def move_players(self):
+        super().move_players();self._park_dismissed()
+
+    def go_dead(self,kind,team,spot):
+        super().go_dead(kind,team,spot)
+        if self.ids[self.s.dead_taker] in self.dismissed_ids:
+            choices=[i for i in range(self.n) if self.team[i]==team and self.ids[i] not in self.dismissed_ids and (kind=='goal_kick' or not self.is_gk[i])]
+            self.s.dead_taker=min(choices,key=lambda i:np.linalg.norm(self.pos[i]-spot))
+
+    def check_pressure_and_tackles(self):
+        s=self.s;i=s.owner
+        if i is not None and s.mode=='owned':
+            for j in self.opps(self.team[i]):
+                if self.is_gk[j] or np.linalg.norm(self.pos[j]-self.pos[i])>1.25:continue
+                attack=int(self.team[i]);p=self.att(self.pos[i],attack)
+                penalty=p[0]>88.5 and 13.85<p[1]<54.15
+                if self.rng.random()<(.035 if penalty else .0075):
+                    spot=self.raw(np.array([94.,34.]),attack) if penalty else self.pos[i].copy()
+                    self.log('foul',int(j),on=int(i),penalty=penalty,start=self.pos[i].round(2).tolist())
+                    # Cards are heuristic; an actual dismissal removes the slot.
+                    r=self.rng.random();pid=self.ids[j]
+                    if r<.003:
+                        self.dismissed_ids.add(pid);self.log('red_card',int(j),reason='serious foul')
+                    elif r<.20:
+                        self.bookings[pid]=self.bookings.get(pid,0)+1;self.log('yellow_card',int(j))
+                        if self.bookings[pid]>=2:
+                            self.dismissed_ids.add(pid);self.log('red_card',int(j),reason='second yellow')
+                    self._park_dismissed();self.go_dead('penalty' if penalty else 'free_kick',attack,spot);return
+        # Skip SpatialEngine's older foul draw while keeping its tackle logic.
+        MatchEngine.check_pressure_and_tackles(self)
+
+    def pass_ball(self,i,j,target,offside=False):
+        # Riskier passes near the touchline can run out; the boundary, not
+        # an event lottery, determines the resulting throw-in.
+        if min(target[1],pitch.WIDTH-target[1])<18 and self.rng.random()<.32:
+            target=target.copy();target[1]+=self.rng.uniform(5,15)*(-1 if target[1]<34 else 1)
+        super().pass_ball(i,j,target,offside)
+
+    def take(self,i):
+        s=self.s;f=s.flight
+        if f is not None and f.kind=='shot' and f.event.get('outcome')=='saved' and self.rng.random()<.5:
+            # Keeper parries away from goal. If the ball crosses the goal line,
+            # ball_out awards a corner based on the defender's last touch.
+            s.flight=None;s.mode='loose';s.owner=None;s.last_touch=int(self.team[i]);s.ball_z=0
+            attack=1-int(self.team[i]);side=-1 if self.rng.random()<.5 else 1
+            target=self.raw(np.array([105.5,34.+side*6.]),attack)
+            direction=target-s.ball;direction/=np.linalg.norm(direction)+1e-9
+            s.ball_v=direction*self.rng.uniform(7.,11.);s.no_touch={int(i):s.t+1.5}
+            return
+        super().take(i)
+
+
 def _timing(m):
     return (6,12) if m.get('engine_version')=='spatial-1' else (SIM_PER_REAL,SIM_SECONDS_PER_MINUTE)
 
@@ -197,6 +297,7 @@ def _configure(engine,m):
     for team,uid in enumerate(engine.uids):
         tactic=m['tactics'][uid];engine.teams[team]['press']={'low':.25,'balanced':.5,'high':.8}.get(tactic.get('press'),.5)
         width={'narrow':.8,'balanced':1.,'wide':1.15}.get(tactic.get('width'),1.)
+        if isinstance(engine,MatchdayEngine):width*=1.18
         for slot_i,(slot,row) in enumerate(_slots(m['formations'][uid])):
             pid=m['lineups'][uid][slot_i];role=slot['pos'];group=row['group'];base=[6. if slot_i==0 else 30.+(1.-row['y'])*44.,34.+(slot['x']-.5)*58.*width]
             engine.ids.append(pid);bases.append(base)
@@ -221,11 +322,13 @@ def _serialize(e,steps):
         s['flight']=asdict(e.s.flight);s['flight']['target']=e.s.flight.target.tolist();s['flight']['start']=e.s.flight.start.tolist()
         # Upstream IDs are local to an in-memory batch; they do not affect physics.
         s['flight']['event'].pop('id',None);s['flight']['event'].pop('freeze_frame',None)
-    return _plain({'steps':steps,'rng':e.rng.bit_generator.state,'pos':e.pos,'vel':e.vel,'noise':e.noise,'face':e.face,'attack_dir':e.attack_dir,'state':s,'score':e.score})
+    extras={}
+    if isinstance(e,MatchdayEngine):extras={'dismissed_ids':sorted(e.dismissed_ids),'bookings':e.bookings,'kickoff_until':e.kickoff_until,'kickoff_anchors':e.kickoff_anchors}
+    return _plain({**extras,'steps':steps,'rng':e.rng.bit_generator.state,'pos':e.pos,'vel':e.vel,'noise':e.noise,'face':e.face,'attack_dir':e.attack_dir,'state':s,'score':e.score})
 
 
 def _restore(m):
-    raw=m['spatial_private'];cls=SpatialEngine if m.get('engine_version')=='spatial-1' else AttackingSpatialEngine
+    raw=m['spatial_private'];cls={'spatial-1':SpatialEngine,'spatial-2':AttackingSpatialEngine}.get(m.get('engine_version'),MatchdayEngine)
     e=cls(seed=m['seed']);_configure(e,m)
     e.rng.bit_generator.state=raw['rng'];e.pos=np.array(raw['pos'],float);e.vel=np.array(raw['vel'],float);e.noise=np.array(raw['noise'],float);e.face=np.array(raw['face'],float);e.attack_dir=raw['attack_dir'];e.score=list(raw['score'])
     data=dict(raw['state']);data['ball']=np.array(data['ball'],float);data['ball_v']=np.array(data['ball_v'],float)
@@ -234,17 +337,21 @@ def _restore(m):
     if flight:
         flight=dict(flight);flight['target']=np.array(flight['target'],float);flight['start']=np.array(flight['start'],float);data['flight']=Flight(**flight)
     e.s=State(**data);e.events=[];e.frames=[]
+    if isinstance(e,MatchdayEngine):
+        e.dismissed_ids=set(raw.get('dismissed_ids',[]));e.bookings=dict(raw.get('bookings',{}));e.kickoff_until=raw.get('kickoff_until',0.)
+        anchors=raw.get('kickoff_anchors');e.kickoff_anchors=np.array(anchors,float) if anchors is not None else None
+        e._park_dismissed()
     return e
 
 
 def _frame(e):
-    return {'players':{uid:[[round(float(x)/105,4),round(float(y)/68,4)] for x,y in e.pos[t*11:t*11+11]] for t,uid in enumerate(e.uids)},
+    return {'players':{uid:[None if isinstance(e,MatchdayEngine) and e.ids[t*11+i] in e.dismissed_ids else [round(float(x)/105,4),round(float(y)/68,4)] for i,(x,y) in enumerate(e.pos[t*11:t*11+11])] for t,uid in enumerate(e.uids)},
             'ball':[round(float(e.s.ball[0])/105,4),round(float(e.s.ball[1])/68,4)], 'height':round(float(e.s.ball_z),2), 'mode':e.s.mode}
 
 
 def initialize(m):
-    e=AttackingSpatialEngine(seed=m['seed']);_configure(e,m);e.kickoff(0)
-    m['spatial_private']=_serialize(e,0);m['world']={'frames':[_frame(e)],'duration':0,'sequence':0};m['engine_version']='spatial-2'
+    e=MatchdayEngine(seed=m['seed']);_configure(e,m);e.kickoff(0)
+    m['spatial_private']=_serialize(e,0);m['world']={'frames':[_frame(e)],'duration':0,'sequence':0};m['engine_version']='spatial-3'
 
 
 def _translate_events(m, events, previous_pass=None):
@@ -281,6 +388,8 @@ def _translate_events(m, events, previous_pass=None):
             if ev.get('won'):m.get('spatial_last_pass',{}).clear()
             st['tackles']+=1;text=f'{pname} challenges for the ball.'
         elif kind=='interception':m.get('spatial_last_pass',{}).clear();text=f'{pname} intercepts the pass.'
+        elif kind=='yellow_card':st['yellow_cards']=st.get('yellow_cards',0)+1;text=f'Yellow card for {pname}.'
+        elif kind=='red_card':st['red_cards']=st.get('red_cards',0)+1;text=f"Red card for {pname} ({ev.get('reason','foul')})."
         elif kind=='offside':text=f'{pname} is caught offside.'
         elif kind=='foul':m.get('spatial_last_pass',{}).clear();st['fouls']+=1;text=f"Foul by {pname}. {'Penalty awarded!' if ev.get('penalty') else 'Free kick awarded.'}"
         elif kind in ('throw_in','corner','goal_kick','free_kick','penalty'):
@@ -291,13 +400,75 @@ def _translate_events(m, events, previous_pass=None):
         elif kind=='kickoff':m.get('spatial_last_pass',{}).clear();text='Kick-off.'
         if text:
             sim.add(m,kind,text,uid,pid,**extra)
-            m['events'][-1]['minute']=min(90,int(ev.get('t',0)/_timing(m)[1]))
+            seconds=ev.get('t',0)
+            if m.get('engine_version')=='spatial-3':
+                if ev.get('period',1)==1:seconds=min(seconds,45*_timing(m)[1])
+                else:seconds=max(0,seconds-m.get('half_extra_steps',0)*DT)
+            m['events'][-1]['minute']=min(90,int(seconds/_timing(m)[1]))
 
+
+
+def _set_discipline(m,e):
+    if isinstance(e,MatchdayEngine):
+        m['dismissed']={uid:[pid for pid in m['lineups'][uid] if pid in e.dismissed_ids] for uid in e.uids}
+
+
+def _blend_frame(a,b,f):
+    def point(p,q):
+        if p is None or q is None:return q
+        return [round(p[i]+(q[i]-p[i])*f,4) for i in range(2)]
+    return {'players':{uid:[point(p,q) for p,q in zip(points,b['players'][uid])] for uid,points in a['players'].items()},
+            'ball':point(a['ball'],b['ball']),'height':0,'mode':'setup'}
+
+
+def _world(m,frames,duration):
+    seq=m.get('world',{}).get('sequence',0)+1
+    m['world']={'frames':frames,'duration':max(.05,round(duration,3)),'sequence':seq}
+
+
+def _presentation_tick(s,wall_seconds):
+    """Stop the clock for the announcement, then visibly reset for kick-off."""
+    from app import simulation as sim
+    m=s['match'];p=m['presentation'];real=max(0.,wall_seconds)/max(1,m['speed'])
+    previous=p['remaining'];p['remaining']=max(0.,previous-real)
+    if p['kind']=='setup':
+        tr=m['_match_transition'];duration=tr['duration']
+        a=1-previous/duration;b=1-p['remaining']/duration
+        _world(m,[_blend_frame(tr['from'],tr['to'],a),_blend_frame(tr['from'],tr['to'],b)],real)
+        if p['remaining']<=0:
+            m.pop('presentation',None);m.pop('_match_transition',None)
+        return True
+    # Keep the last on-field positions frozen while the banner is displayed.
+    _world(m,[m['world']['frames'][-1]],real)
+    if p['remaining']>0:return True
+    steps=m['spatial_private']['steps'];rate,spm=_timing(m);half=int(45*spm/DT)
+    clock_steps=steps-m.get('half_extra_steps',0)
+    if p['kind']=='goal' and clock_steps>=2*half:
+        m.pop('presentation',None);sim.finish_match(s,m,int(m['seed'])+steps);return True
+    e=_restore(m);before=_frame(e)
+    if p['kind']=='goal' and e.s.period==1 and clock_steps>=half:
+        sim.add(m,'halftime','Half-time. Teams change ends.')
+        m['presentation']={'kind':'halftime','remaining':3.0};return True
+    if m['pending']:
+        sim.apply_subs(m);_configure(e,m)
+    if p['kind']=='halftime':
+        e.s.period=2;e.attack_dir=[-1,1];e.s.no_touch={};e.s.runs={};e.s.stunned={}
+        team=1
+    else:team=int(e.s.poss_team)
+    e.kickoff(team);_translate_events(m,e.events);e.events=[]
+    after=_frame(e);m['spatial_private']=_serialize(e,steps)
+    m['_match_transition']={'from':before,'to':after,'duration':2.5}
+    m['presentation']={'kind':'setup','remaining':2.5}
+    _world(m,[before],real)
+    return True
 
 def advance(s, wall_seconds):
     """Advance by scaled wall seconds; snapshots, events and score come from one world."""
     from app import simulation as sim
-    m=s['match'];e=_restore(m);steps=m['spatial_private']['steps']
+    m=s['match']
+    if m.get('engine_version')=='spatial-3' and m.get('presentation'):
+        return _presentation_tick(s,wall_seconds)
+    e=_restore(m);steps=m['spatial_private']['steps']
     rate,seconds_per_minute=_timing(m);half_steps=int(45*seconds_per_minute/DT)
     physical=max(0.,wall_seconds)*rate+m['spatial_private'].get('remainder',0.)
     total=int((physical+1e-9)/DT);remainder=max(0.,physical-total*DT);sample=max(1,total//5)
@@ -305,21 +476,41 @@ def advance(s, wall_seconds):
     sim._stat_defaults(m)
     penalty_in_progress=e.s.dead_kind=='penalty' or (e.s.flight is not None and e.s.flight.kind=='shot' and e.s.flight.event.get('set_piece')=='penalty')
     for n in range(total):
-        if steps==half_steps:
-            e.s.period=2;e.attack_dir=[-1,1];e.s.no_touch={};e.s.runs={};e.s.stunned={};e.kickoff(1)
-            sim.add(m,'halftime','Half-time. Teams change ends.')
-        e.move_players();e.step_ball();steps+=1;e.s.t=steps*DT;m['minute']=min(90,int(steps*DT/seconds_per_minute))
+        clock_steps=steps-m.get('half_extra_steps',0) if m.get('engine_version')=='spatial-3' else steps
+        in_half_extension=m.get('engine_version')=='spatial-3' and e.s.period==1 and clock_steps>=half_steps and penalty_in_progress
+        if clock_steps==half_steps and not in_half_extension:
+            if m.get('engine_version')=='spatial-3' and e.s.period==1:
+                sim.add(m,'halftime','Half-time. Teams change ends.')
+                frames.append(_frame(e))
+                m['presentation']={'kind':'halftime','remaining':3.0}
+                break
+            if e.s.period==1:
+                e.s.period=2;e.attack_dir=[-1,1];e.s.no_touch={};e.s.runs={};e.s.stunned={};e.kickoff(1)
+                sim.add(m,'halftime','Half-time. Teams change ends.')
+        e.move_players();e.step_ball();steps+=1
+        if in_half_extension:m['half_extra_steps']=m.get('half_extra_steps',0)+1
+        clock_steps=steps-m.get('half_extra_steps',0) if m.get('engine_version')=='spatial-3' else steps
+        e.s.t=steps*DT;m['minute']=min(90,int(clock_steps*DT/seconds_per_minute))
         if e.s.mode=='owned' and e.s.owner is not None:m['stats'][e.uids[int(e.team[e.s.owner])]]['possession_ticks']+=DT
+        goal_event=next((ev for ev in reversed(e.events) if ev['type']=='goal'),None) if e.s.mode=='pause' else None
+        _set_discipline(m,e)
         if m['pending'] and e.s.mode in ('dead','pause'):
             # Apply once the world is dead; slot profiles change for the next play.
             _translate_events(m,e.events,old_event);e.events=[];old_event=None
             sim.apply_subs(m);_configure(e,m)
         if (n+1)%sample==0 or n==total-1:frames.append(_frame(e))
+        if m.get('engine_version')=='spatial-3' and e.s.mode=='pause':
+            if goal_event:
+                frames.append(_frame(e));m['presentation']={'kind':'goal','remaining':3.5,'player':goal_event.get('pid'),'team':goal_event.get('uid'),'score':list(e.score)}
+                break
         penalty_in_progress=e.s.dead_kind=='penalty' or (e.s.flight is not None and e.s.flight.kind=='shot' and e.s.flight.event.get('set_piece')=='penalty')
-        if steps>=2*half_steps and not penalty_in_progress:break
+        if clock_steps>=2*half_steps and not penalty_in_progress:break
     _translate_events(m,e.events,old_event)
-    m['score']=list(e.score);m['minute']=min(90,int(steps*DT/seconds_per_minute));m['tick']=m['minute']
-    m['spatial_private']=_serialize(e,steps);m['spatial_private']['remainder']=remainder;m['world']={'frames':frames,'duration':round(wall_seconds/max(m['speed'],1),3),'sequence':steps}
-    if steps>=2*half_steps and not penalty_in_progress:
+    clock_steps=steps-m.get('half_extra_steps',0) if m.get('engine_version')=='spatial-3' else steps
+    m['score']=list(e.score);m['minute']=min(90,int(clock_steps*DT/seconds_per_minute));m['tick']=m['minute']
+    m['spatial_private']=_serialize(e,steps);m['spatial_private']['remainder']=remainder
+    if m.get('engine_version')=='spatial-3':_world(m,frames,wall_seconds/max(m['speed'],1))
+    else:m['world']={'frames':frames,'duration':round(wall_seconds/max(m['speed'],1),3),'sequence':steps}
+    if clock_steps>=2*half_steps and not penalty_in_progress and not m.get('presentation'):
         sim.finish_match(s,m, int(m['seed'])+steps)
     return True
