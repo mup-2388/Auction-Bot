@@ -38,6 +38,10 @@ DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./preview.
 
 The demo seed now includes a saved XI, two substitutes and three open squad places per manager, plus seven queued lots. If you already have an old demo database, re-run the seed command above to see this new setup; **re-seeding deletes that demo database’s existing event data**. The `DEMO LOGIN` button logs in as a fictional organizer. **Never set `DEMO_MODE=true` on a public/production deployment.** The seed script erases the database selected by `DATABASE_URL`; do not point it at event data.
 
+## If the layout looks broken after updating
+
+A browser or proxy can sometimes combine an older CSS/JavaScript file with newer HTML. Restart the web server after pulling changes and hard-refresh the page (Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS). The site now serves fingerprinted asset URLs and prevents HTML from being cached to reduce this problem. A hard refresh or server restart does **not** reset your event or require changing `.env`. Re-seeding the demo is separate and deletes its demo data.
+
 ## Discord configuration
 
 1. Create a Discord application and bot. Add the bot to the event guild with the required application-command and messaging permissions. Enable the privileged **Server Members Intent** for reaction registration and membership features in the Discord developer portal.
