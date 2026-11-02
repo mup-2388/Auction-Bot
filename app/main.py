@@ -1,9 +1,11 @@
 """Web API and real-time event server. Run exactly one web worker."""
 import asyncio
+import hashlib
 import os
 import secrets
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx
@@ -11,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from dotenv import load_dotenv
 load_dotenv()
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Response, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -144,13 +146,31 @@ async def lifespan(app):
 app = FastAPI(lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=SECRET, https_only=os.getenv('COOKIE_SECURE','true').lower() == 'true', same_site='lax', max_age=86400)
 app.mount('/assets', StaticFiles(directory='static/assets'), name='assets')
-app.mount('/static', StaticFiles(directory='static'), name='static')
+class RevalidatedStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # Bare legacy URLs must revalidate too, so old HTML cannot hold onto
+        # a stale CSS/JS file indefinitely after a deployment.
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
+
+app.mount('/static', RevalidatedStaticFiles(directory='static'), name='static')
 
 @app.exception_handler(d.RuleError)
 async def rules_error(request, exc): return JSONResponse({'error':str(exc)}, status_code=400)
 
 @app.get('/')
-async def index(): return FileResponse('static/index.html')
+async def index():
+    # Fingerprint each file from its actual bytes: an old cached stylesheet or
+    # script cannot be reused with new HTML after an update. HTML itself must
+    # not be cached, so each visit receives the current fingerprints.
+    static_dir = Path(__file__).resolve().parent.parent / 'static'
+    html = (static_dir / 'index.html').read_text(encoding='utf-8')
+    for name in ('style.css', 'dot-field.js', 'rework.js', 'app.js'):
+        token = '__ASSET_' + name.replace('.', '_').replace('-', '_').upper() + '__'
+        version = hashlib.sha256((static_dir / name).read_bytes()).hexdigest()[:16]
+        html = html.replace(token, version)
+    return HTMLResponse(html, headers={'Cache-Control': 'no-store'})
 
 @app.get('/api/state')
 async def state(): return snapshot(store.read())
