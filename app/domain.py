@@ -213,9 +213,10 @@ def save_lineup(s, uid, formation, lineup, tactics):
     need(all(p in m['players'] for p in lineup), 'All starters must belong to your team.')
     need(is_gk(lineup[0]), 'The first lineup slot must be a goalkeeper.')
     need(isinstance(tactics, dict), 'Invalid tactics.')
-    for k, valid in {'style': ['balanced','possession','counter'], 'press': ['low','balanced','high'], 'width': ['narrow','balanced','wide']}.items():
-        need(tactics.get(k) in valid, f'Invalid {k} tactic.')
-    m['lineup'] = lineup[:]; m['formation'] = formation; m['tactics'] = {k: tactics[k] for k in ('style','press','width')}
+    from app import tactics as tactic_config
+    try: validated=tactic_config.validate(tactics)
+    except (ValueError, TypeError): raise RuleError('Invalid tactics.')
+    m['lineup'] = lineup[:]; m['formation'] = formation; m['tactics'] = validated
     note(s, f"{m['club']} saved their lineup.")
 
 

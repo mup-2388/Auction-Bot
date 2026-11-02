@@ -11,7 +11,7 @@ from test_domain import make_match_for_changes
 
 
 def make_new():
-    s=make_match_for_changes();s['match']['seed']=17;spatial.initialize(s['match'])
+    s=make_match_for_changes();s['match']['seed']=17;spatial.initialize(s['match'],version='spatial-6')
     return s,spatial._restore(s['match'])
 
 

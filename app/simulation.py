@@ -42,7 +42,8 @@ def start(s, fixture_id):
     for m in (home,away):
         need(len(m['players']) == 16 and sum(is_gk(p) for p in m['players']) >= 2, f"{m['club']} needs 16 players including two goalkeepers.")
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
-    s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: home['tactics'].copy(), away['id']: away['tactics'].copy()}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
+    from app.tactics import from_saved
+    s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: from_saved(home['tactics']), away['id']: from_saved(away['tactics'])}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
     f['status'] = 'live'
     from app import spatial
     spatial.initialize(s['match'])
@@ -52,6 +53,7 @@ def start(s, fixture_id):
 
 def add(match, kind, text, team=None, player=None, **extra):
     event={'id': len(match['events'])+1, 'minute': match['minute'], 'type': kind, 'text': text, 'team': team, 'player': player}
+    if match.get('clock_label') is not None:event['minute_label']=match['clock_label']
     event.update(extra); match['events'].append(event)
 
 
@@ -158,7 +160,7 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
-    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6'):
+    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7'):
         from app import spatial
         return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)

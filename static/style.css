@@ -111,3 +111,10 @@ body{font-family:var(--body);background:#0c0c10;color:#f4f4f8}
 @media(max-width:760px){.goal-copy{padding:16px}.goal-card{min-height:160px}.goal-face{width:30%}.goal-score{font-size:10px}.moment-score{font-size:11px}}
 .halftime-moment{flex-direction:column}
 .restart-banner{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;max-width:90%;padding:8px 14px;background:#14141beF;border:1px solid #9d814a;border-radius:5px;color:#ffce60;font:12px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.restart-banner span{color:#eee;font:11px var(--body)}
+
+.tactics-panel>h3{margin:18px 20px 0;color:#ffce60;font:14px var(--display)}
+.tactics-controls label small{font-size:11px;line-height:1.45;font-weight:400}
+.tactics-controls input[type=range]{width:100%;accent-color:#d4aa55}
+.fulltime-card .sale-big{font-size:clamp(25px,5vw,38px);overflow-wrap:anywhere}
+#fulltime-notice.visible{pointer-events:none}
+.fulltime-card{margin:auto}

@@ -287,7 +287,10 @@ def test_pending_matchday_changes_do_not_leak_lineups():
 def test_fulltime_saves_result_once_and_preserves_draw_or_shootout(stage):
     s=make_match_for_changes();m=s['match'];f=next(x for x in s['fixtures'] if x['id']==m['fixture_id'])
     from app import spatial
-    f['stage']=stage;m['minute']=89;m['spatial_private']['steps']=2*spatial.STEPS_PER_HALF-1
+    f['stage']=stage;m['minute']=89
+    half=int(46*spatial._timing(m)[1]/spatial.DT)
+    m['spatial_private']['steps']=2*half-1
+    m['clock']={'half':2,'start':half,'lost':0.,'announced':1,'deadline':2*half-1};m['spatial_private']['state']['period']=2
     m['spatial_private']['score']=[2,2];m['score']=[2,2]
     m['spatial_private']['state']['mode']='dead';m['spatial_private']['state']['dead_kind']='throw_in';m['spatial_private']['state']['pause_until']=99999
     assert sim.step(s) and m['status']=='finished'
