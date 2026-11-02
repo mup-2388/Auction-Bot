@@ -28,3 +28,25 @@ def test_catalog_batch_limit_and_snapshots():
         assert 'all_stats' not in r.json()[0]
         assert c.get('/api/players/current-0').json()['all_stats']
         assert c.get('/api/players/batch',params={'ids':','.join(['current-0']*101)}).status_code==400
+
+
+def test_face_endpoint_returns_safe_fallback(monkeypatch):
+    from app import faces
+    async def unavailable(_): return None
+    monkeypatch.setattr(faces,'get_face',unavailable)
+    with TestClient(app) as c:
+        r=c.get('/api/faces/current-0')
+        assert r.status_code==200 and r.headers['content-type']=='image/png'
+        assert r.content.startswith(b'\x89PNG')
+        assert c.get('/api/faces/unknown').status_code==404
+
+
+def test_demo_seed_has_lineups_and_a_queue(tmp_path):
+    import json, sqlite3, subprocess, sys
+    db=tmp_path/'demo.db'
+    env={**os.environ, 'DATABASE_URL':f'sqlite:///{db}', 'DEMO_MODE':'true'}
+    subprocess.run([sys.executable,'-m','scripts.seed_demo'],env=env,check=True,capture_output=True)
+    with sqlite3.connect(db) as connection:
+        s=json.loads(connection.execute('select data from event_state where id=1').fetchone()[0])
+    assert s['lot']['status']=='paused' and len(s['queue'])==7
+    assert all(len(m['players'])==13 and len(m['lineup'])==11 for m in s['managers'].values())

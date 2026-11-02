@@ -89,3 +89,60 @@ def test_private_tactics_are_hidden_during_live_match():
     public=snapshot(s)
     assert 'tactics' not in public['match']
     assert all('tactics' not in m for m in public['managers'].values())
+
+
+def test_queued_lot_advances_once_and_transition_can_pause(monkeypatch):
+    clock=[1000.0]
+    monkeypatch.setattr(d,'now',lambda:clock[0])
+    s=make_event(); ids=list(CATALOG); s['queue']=[ids[1],ids[2]]
+    d.nominate(s,ids[0]); d.bid(s,'1',25,s['lot']['id'],'queued-request')
+    first=s['lot']['id']; d.settle(s)
+    assert s['next_at']==1008 and s['lot']['status']=='sold'
+    clock[0]=1003; d.pause_lot(s)
+    assert s['queue_paused'] and s['next_at'] is None and s['queue_remaining']==5
+    clock[0]=1100; assert not d.advance_queue(s)
+    d.resume_lot(s); assert s['next_at']==1105
+    clock[0]=1105; assert d.advance_queue(s)
+    assert s['lot']['player_id']==ids[1] and s['lot']['id']!=first
+    assert s['queue']==[ids[2]] and not d.advance_queue(s)
+    assert len(s['sold'])==1
+
+
+def test_empty_queue_does_not_pick_random_next_player():
+    s=make_event(); pid=next(iter(CATALOG)); d.nominate(s,pid); d.settle(s)
+    assert s['next_at'] is None and not d.advance_queue(s)
+    assert s['lot']['player_id']==pid and s['lot']['status']=='unsold'
+
+
+def test_force_fill_never_assigns_players_waiting_in_queue():
+    s=make_event(); low=next(p['id'] for p in CATALOG.values() if p['ovr']<=70)
+    s['queue']=[low]
+    assert all(low not in item['players'] for item in d.fill_plan(s))
+
+
+def test_face_proxy_only_uses_trusted_catalog_urls(monkeypatch):
+    from app import faces
+    pid=next(pid for pid,p in CATALOG.items() if p.get('face'))
+    urls=faces.face_urls(pid)
+    assert urls and all(url.startswith('https://cdn.sofifa.net/players/') for url in urls)
+    monkeypatch.setitem(CATALOG[pid], 'face', 'https://example.com/image.png')
+    assert faces.face_urls(pid)==[]
+
+
+@pytest.mark.asyncio
+async def test_face_proxy_falls_back_and_caches(monkeypatch):
+    import httpx
+    from app import faces
+    pid=next(pid for pid,p in CATALOG.items() if p.get('face'))
+    faces._cache.clear(); requested=[]
+    def handle(request):
+        requested.append(str(request.url))
+        if len(requested)==1:return httpx.Response(404)
+        return httpx.Response(200,content=b'\x89PNG\r\n\x1a\nmock-image')
+    original=httpx.AsyncClient
+    monkeypatch.setattr(faces.httpx,'AsyncClient',lambda **kw: original(transport=httpx.MockTransport(handle),**kw))
+    assert await faces.get_face(pid)==b'\x89PNG\r\n\x1a\nmock-image'
+    assert len(requested)==2
+    assert await faces.get_face(pid)==b'\x89PNG\r\n\x1a\nmock-image'
+    assert len(requested)==2
+    faces._cache.clear()

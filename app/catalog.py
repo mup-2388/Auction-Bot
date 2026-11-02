@@ -37,6 +37,7 @@ def logo(club):
 def public_player(pid):
     p = CATALOG.get(pid)
     if not p: return None
-    result = {k: p.get(k) for k in ('id','name','position','club','country','ovr','face','era','stats','all_stats','alt_positions','position_ratings','playing_style','skills','data_note')}
+    result = {k: p.get(k) for k in ('id','name','position','club','country','ovr','face','era','stats','all_stats','alt_positions','position_ratings','playing_style','skills','age','height','weight','foot','weak_foot','weak_foot_acc','data_note')}
+    result['face'] = f'/api/faces/{pid}' if p.get('face') else ''
     result['club_logo'] = logo(p.get('club',''))
     return result
