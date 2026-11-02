@@ -119,7 +119,7 @@ async def scheduler():
                     if match and match['status'] == 'live':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6'):
+                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)
@@ -306,6 +306,11 @@ async def scorers():
             if event['type']=='goal' and event.get('player'):
                 key=(event['player'],event['team']); totals[key]=totals.get(key,0)+1
     return [{'player_id':pid,'manager_id':uid,'goals':count} for (pid,uid),count in sorted(totals.items(),key=lambda x:(-x[1],x[0]))]
+
+@app.get('/api/tactics-config')
+async def tactics_config():
+    from app.tactics import config
+    return config()
 
 @app.get('/api/formations')
 async def formations(): return FORMATIONS

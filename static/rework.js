@@ -5,9 +5,25 @@ function formationSlots(formation) {
   return (window.formations?.[formation]?.rows || []).slice().sort((a,b)=>b.y-a.y)
     .flatMap(row=>row.slots.map(slot=>({...slot,y:row.y})));
 }
+function normalizeTactics(raw={}) {
+  const t={...window.tacticsConfig.defaults,...raw};
+  if(!raw.defensive_style&&raw.press==='low')t.defensive_style='all_out_defence';
+  if(!raw.compactness&&raw.width==='narrow')t.compactness=7;
+  if(!raw.attacking_style&&raw.style)t.attacking_style=raw.style==='possession'?'possession_game':'counter_attack';
+  if(!raw.attacking_area&&raw.width)t.attacking_area=raw.width==='wide'?'wide':'center';
+  if(!raw.pressuring&&raw.press)t.pressuring=raw.press==='high'?'aggressive':'conservative';
+  if(!raw.defensive_line&&raw.press)t.defensive_line={low:3,balanced:5,high:7}[raw.press]||5;
+  return t;
+}
+function tacticsEditor(t) {
+  const cfg=window.tacticsConfig;
+  const select=(label,key)=>`<label>${label}<select name="${key}" class="input">${Object.entries(cfg.choices[key]).map(([value,o])=>`<option value="${esc(value)}" ${t[key]===value?'selected':''}>${esc(o.label)}</option>`).join('')}</select><small class="hint">${esc(cfg.choices[key][t[key]]?.desc||'')}</small></label>`;
+  const slider=(key)=>{const c=cfg.sliders[key], val=t[key];return `<label>${esc(c.label)} · <b>${key==='defensive_line'?val*10:val}</b><input type="range" name="${key}" min="1" max="10" value="${val}"><small class="hint">${esc(c.desc)}${key==='defensive_line'?' Displayed on a 10–100 scale; FL26 uses 1–10.':''}</small></label>`};
+  return `<h3>ATTACKING</h3><div class="tactics-controls">${select('Attacking style','attacking_style')}${select('Build-up','build_up')}${select('Attacking area','attacking_area')}${select('Positioning','positioning')}${slider('support_range')}</div><h3>DEFENSIVE</h3><div class="tactics-controls">${select('Defensive style','defensive_style')}${select('Containment area','containment_area')}${select('Pressuring','pressuring')}${slider('defensive_line')}${slider('compactness')}</div><h3>ADVANCED INSTRUCTIONS</h3><div class="tactics-controls">${select('Attack 1','adv_attack_1')}${select('Attack 2','adv_attack_2')}${select('Defence 1','adv_defence_1')}${select('Defence 2','adv_defence_2')}</div>`;
+}
 function ensureSquadDraft(m) {
   if (!squadDraft || squadDraft.owner!==m.id) {
-    squadDraft={owner:m.id, formation:m.formation, slots:Array.from({length:11},(_,i)=>m.lineup[i]||null), tactics:{...m.tactics}, dirty:false};
+    squadDraft={owner:m.id, formation:m.formation, slots:Array.from({length:11},(_,i)=>m.lineup[i]||null), tactics:normalizeTactics(m.tactics), dirty:false};
     squadSelection=null;
   }
   return squadDraft;
@@ -29,7 +45,7 @@ function renderSquad() {
   <form id="lineup-form"><div class="lineup-toolbar"><label>Formation <select name="formation" id="formation-select" class="input">${options(Object.keys(window.formations||{}),d.formation)}</select></label><span class="lineup-hint">Tap a player, then a slot to move or swap. On desktop, you can also drag.</span><button class="btn primary" type="submit">SAVE LINEUP</button><button class="btn" type="button" id="lineup-reset">RESET</button></div>
   <div class="formation-layout"><section class="formation-wrap"><div class="formation-label">${esc(d.formation)} STARTING XI <span>${d.slots.filter(Boolean).length}/11</span></div><div class="formation-pitch" aria-label="${esc(d.formation)} formation pitch"><div class="pitch-markings" aria-hidden="true"><i></i><b></b><em></em></div>${nodes}</div></section>
   <section class="bench-panel panel"><div class="panel-head"><h2>SUBSTITUTES</h2><small>${bench.length} AVAILABLE</small></div><p class="bench-help">Select a player and tap a position on the pitch. Swap starters by selecting two players.</p><div class="bench-grid" data-drop-bench>${bench.length?bench.map((pid,i)=>squadCard(pid,'bench',i)).join(''):'<p class="hint">Your remaining players will appear here.</p>'}</div>${squadSelection?.location==='slot'?'<button type="button" class="btn small" id="lineup-remove">MOVE SELECTED TO BENCH</button>':''}</section></div>
-  <section class="panel tactics-panel"><div class="panel-head"><h2>FL26 TACTICS</h2><small>Locked during matches</small></div><div class="tactics-controls"><label>Play style<select name="style" class="input">${options(['balanced','possession','counter'],d.tactics.style)}</select></label><label>Pressing<select name="press" class="input">${options(['low','balanced','high'],d.tactics.press)}</select></label><label>Width<select name="width" class="input">${options(['narrow','balanced','wide'],d.tactics.width)}</select></label></div><p class="hint">Position fit affects the simulation. Only the tactics shown here are currently modelled.</p></section></form>`;
+  <section class="panel tactics-panel"><div class="panel-head"><h2>FL26 TACTICS</h2><small>Locked during matches</small></div>${tacticsEditor(d.tactics)}<p class="hint">Instructions are approximations, not the FL26 engine. Advanced roles are assigned automatically; identical slots do not stack.</p></section></form>`;
 }
 function lineupBench() {const m=own();return m ? m.players.filter(id=>!squadDraft.slots.includes(id)) : [];}
 function pickLineup(location,index) {
@@ -52,7 +68,7 @@ function pickLineup(location,index) {
 document.addEventListener('change', e=>{
   if(page!=='squad'||!squadDraft||!e.target.closest('#lineup-form'))return;
   if(e.target.name==='formation')squadDraft.formation=e.target.value;
-  else if(['style','press','width'].includes(e.target.name))squadDraft.tactics[e.target.name]=e.target.value;
+  else if(window.tacticsConfig.choices[e.target.name]||window.tacticsConfig.sliders[e.target.name])squadDraft.tactics[e.target.name]=window.tacticsConfig.sliders[e.target.name]?Number(e.target.value):e.target.value;
   squadDraft.dirty=true;render();
 });
 let lineupDrag=null;
