@@ -146,7 +146,7 @@ def test_attack_tuning_over_multiple_demo_seeds():
     from app.store import initial
     from scripts.demo_data import populate
     s=initial();populate(s);sim.start(s,s['fixtures'][0]['id'])
-    totals=[];distances=[]
+    totals=[];distances=[];defence=[];goals=0
     for seed in range(3):
         t=copy.deepcopy(s);m=t['match'];m['seed']=seed;spatial.initialize(m)
         for _ in range(140):
@@ -154,6 +154,9 @@ def test_attack_tuning_over_multiple_demo_seeds():
         assert m['status']=='finished' and m['minute']==90
         totals.append(sum(m['stats'][uid]['shots'] for uid in (m['home'],m['away'])))
         distances.extend(e['distance'] for e in m['events'] if e['type']=='shot')
+        defence.append(sum(e['type'] in ('tackle','interception') for e in m['events']))
+        goals+=sum(m['score'])
+    assert min(defence)>=3 and goals>=2
     assert min(totals)>=3 and sum(totals)/len(totals)>=6
     assert any(d<20 for d in distances)
 
