@@ -1136,18 +1136,27 @@ def _translate_events(m, events, previous_pass=None):
         receiver=ev.get('receiver',ev.get('recipient'))
         if receiver is not None:
             m.setdefault('spatial_last_pass',{})[uid]={'passer':ev.get('pid'),'receiver':m['lineups'][uid][int(receiver)%11],'time':ev.get('t',0)}
-    if previous_pass and previous_pass.get('outcome')=='complete':completed(previous_pass)
+    def resolved(ev):
+        outcome=ev.get('outcome');kind=ev.get('type');uid=ev.get('uid');pid=ev.get('pid')
+        if kind=='pass':
+            if outcome=='complete':completed(ev)
+            elif outcome in ('out','intercepted'):sim.record_performance(m,uid,pid,'failed_passes')
+        elif kind=='shot' and outcome in ('off_target','out','saved','blocked'):
+            if ev.get('set_piece')=='penalty':sim.record_performance(m,uid,pid,'missed_penalties')
+            elif outcome in ('off_target','out'):sim.record_performance(m,uid,pid,'missed_shots')
+    if previous_pass:resolved(previous_pass)
     for ev in events:
         kind=ev['type'];uid=ev.get('uid');pid=ev.get('pid');st=m['stats'].get(uid,{})
         pname=CATALOG[pid]['name'] if pid in CATALOG else None
         text=None;extra={}
         if kind=='pass':
             st['passes']+=1
-            if ev.get('outcome')=='complete':completed(ev)
+            resolved(ev)
             recipient=ev.get('recipient');receiver=CATALOG.get(m['lineups'][uid][recipient%11],{}).get('name','a teammate') if recipient is not None else 'a teammate'
             text=(f'{pname} takes the throw-in towards {receiver}.' if ev.get('set_piece')=='throw_in' else f'{pname} plays a pass towards {receiver}.')
             if m.get('engine_version') in ('spatial-8','spatial-9','spatial-10'):extra['set_piece']=ev.get('set_piece')
         elif kind=='shot':
+            resolved(ev)
             st['shots']+=1;st['xg']=round(st['xg']+ev['xg'],4);text=f"{pname} {'heads at goal' if ev.get('header') else 'shoots'+(' from the penalty spot' if ev.get('set_piece')=='penalty' else '')}!";extra={'xg':ev['xg'],'set_piece':ev.get('set_piece'),'distance':ev.get('distance'),'header':bool(ev.get('header'))}
             last=m.get('spatial_last_pass',{}).get(uid,{})
             if last.get('receiver')==pid and last.get('passer')!=pid and ev.get('t',0)-last.get('time',-999)<12:
@@ -1287,7 +1296,7 @@ def advance(s, wall_seconds):
     rate,seconds_per_minute=_timing(m);half_steps=int(45*seconds_per_minute/DT)
     physical=max(0.,wall_seconds)*rate+m['spatial_private'].get('remainder',0.)
     total=int((physical+1e-9)/DT);remainder=max(0.,physical-total*DT);sample=max(1,total//5)
-    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind=='pass' else None
+    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind in ('pass','shot') else None
     sim._stat_defaults(m)
     penalty_in_progress=e.s.dead_kind=='penalty' or (e.s.flight is not None and e.s.flight.kind=='shot' and e.s.flight.event.get('set_piece')=='penalty')
     for n in range(total):
@@ -1364,7 +1373,7 @@ def _advance_v7(s,wall_seconds):
     e=_restore(m);steps=m['spatial_private']['steps'];rate,spm=_timing(m);c=m['clock']
     physical=max(0.,wall_seconds)*rate+m['spatial_private'].get('remainder',0.)
     total=int((physical+1e-9)/DT);remainder=max(0.,physical-total*DT);sample=max(1,total//5)
-    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind=='pass' else None
+    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind in ('pass','shot') else None
     sim._stat_defaults(m);event_count=0;finished=False
     for n in range(total):
         _set_clock(m,steps)
@@ -1435,7 +1444,7 @@ def _advance_v8(s,wall_seconds):
     e=_restore(m);steps=m['spatial_private']['steps'];rate,spm=_timing(m);c=m['clock']
     physical=max(0.,wall_seconds)*rate+m['spatial_private'].get('remainder',0.)
     total=int((physical+1e-9)/DT);remainder=max(0.,physical-total*DT);sample=max(1,total//5)
-    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind=='pass' else None
+    frames=[_frame(e)];old_flight=e.s.flight;old_event=old_flight.event if old_flight and old_flight.kind in ('pass','shot') else None
     sim._stat_defaults(m);event_count=0;finished=False;incidents=[]
     for n in range(total):
         _set_clock(m,steps)
