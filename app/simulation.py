@@ -1,7 +1,7 @@
-"""Incremental, seeded match engine. This is an original approximation, not FL26.
+"""Match lifecycle and legacy event engine. New matches use app.spatial.
 
-A simulation tick advances one football minute. Match events and pending substitutions
-are persisted with the authoritative event state; clients merely render the result.
+Both engines persist authoritative state and support the shared match lifecycle.
+Neither is an FL26 or calibrated real-football simulation.
 """
 import random
 import time
@@ -44,8 +44,9 @@ def start(s, fixture_id):
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
     s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: home['tactics'].copy(), away['id']: away['tactics'].copy()}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
     f['status'] = 'live'
-    initial_ball=[.5,.5]
-    add(s['match'], 'kickoff', 'Kick-off. The match is underway.', visual={'from':initial_ball,'to':initial_ball,'players':_visual_positions(s['match'],home['id'],initial_ball),'kind':'kickoff'})
+    from app import spatial
+    spatial.initialize(s['match'])
+    add(s['match'], 'kickoff', 'Kick-off. The match is underway.')
     note(s, f"{home['club']} vs {away['club']} has kicked off.", 'match')
 
 
@@ -153,6 +154,9 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
+    if m.get('engine_version')=='spatial-1':
+        from app import spatial
+        return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)
     _stat_defaults(m)
     if 'phase' not in m:
@@ -237,13 +241,17 @@ def step(s):
             change_possession(dest);m['phase']['carrier']=defender
     # A penalty awarded at the end of regulation is taken before full time.
     if m['minute']>=90 and m['phase'].get('restart')!='penalty':
-        m['pending']={};m['status']='finished'
-        f=next(f for f in s['fixtures'] if f['id']==m['fixture_id'])
-        if f['stage']=='Knockout' and m['score'][0]==m['score'][1]:
-            winner=m['home'] if rng.random()<.5 else m['away']
-            f['winner']=winner;add(m,'penalties',f"{manager(s,winner)['club']} wins the penalty shootout.",winner)
-        else: f['winner']=m['home'] if m['score'][0]>m['score'][1] else m['away'] if m['score'][1]>m['score'][0] else None
-        f.update({'status':'finished','home_goals':m['score'][0],'away_goals':m['score'][1]})
-        add(m,'fulltime','Full time.');s.setdefault('match_history',[]).append(m)
-        note(s,f"Full time: {manager(s,m['home'])['club']} {m['score'][0]}–{m['score'][1]} {manager(s,m['away'])['club']}.",'match')
+        finish_match(s,m,m['seed']+m['tick']*104729,rng=rng)
     return True
+
+
+def finish_match(s,m,seed,rng=None):
+    m['pending']={};m['status']='finished'
+    f=next(f for f in s['fixtures'] if f['id']==m['fixture_id'])
+    if f['stage']=='Knockout' and m['score'][0]==m['score'][1]:
+        winner=m['home'] if (rng or random.Random(seed)).random()<.5 else m['away']
+        f['winner']=winner;add(m,'penalties',f"{manager(s,winner)['club']} wins the penalty shootout.",winner)
+    else: f['winner']=m['home'] if m['score'][0]>m['score'][1] else m['away'] if m['score'][1]>m['score'][0] else None
+    f.update({'status':'finished','home_goals':m['score'][0],'away_goals':m['score'][1]})
+    add(m,'fulltime','Full time.');s.setdefault('match_history',[]).append({k:v for k,v in m.items() if k not in ('spatial_private','spatial_last_pass','world')})
+    note(s,f"Full time: {manager(s,m['home'])['club']} {m['score'][0]}–{m['score'][1]} {manager(s,m['away'])['club']}.",'match')

@@ -50,6 +50,8 @@ def public_match(match):
     if not match: return match
     result = dict(match)
     if result['status'] != 'finished': result.pop('tactics',None)
+    result.pop('spatial_private',None)
+    result.pop('spatial_last_pass',None)
     result['events'] = result.get('events', [])[-20:]
     # Indicate a pending change without exposing an opponent's planned XI.
     result['pending'] = {uid: True for uid in result.get('pending', {})}
@@ -108,17 +110,24 @@ async def scheduler():
             advance = bool(state.get('next_at') and state['next_at'] <= t and not state.get('queue_paused'))
             playing = match and match['status'] == 'live' and t - match['last_tick'] >= 1
             if not expire and not playing and not advance: continue
-            with store.transaction() as s:
-                lot = s['lot']; match = s['match']; t = time.time()
-                if lot and lot['status'] == 'live' and lot['deadline'] <= t: d.settle(s)
-                if advance: d.advance_queue(s)
-                if match and match['status'] == 'live':
-                    # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
-                    elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                    steps = min(int(elapsed / 2), 10)
-                    match['elapsed'] = elapsed - steps*2; match['last_tick'] = t
-                    for _ in range(steps):
-                        if not sim.step(s): break
+            def advance_tick():
+                with store.transaction() as s:
+                    lot = s['lot']; match = s['match']; t = time.time()
+                    if lot and lot['status'] == 'live' and lot['deadline'] <= t: d.settle(s)
+                    if advance: d.advance_queue(s)
+                    if match and match['status'] == 'live':
+                        # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
+                        elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
+                        if match.get('engine_version')=='spatial-1':
+                            from app import spatial
+                            match['elapsed']=0; match['last_tick']=t
+                            spatial.advance(s,elapsed)
+                        else:
+                            steps = min(int(elapsed / 2), 10)
+                            match['elapsed'] = elapsed - steps*2; match['last_tick'] = t
+                            for _ in range(steps):
+                                if not sim.step(s): break
+            await asyncio.to_thread(advance_tick)
             await broadcast(match_only=bool(playing and not expire and not advance))
         except asyncio.CancelledError: raise
         except Exception as exc:
@@ -286,7 +295,7 @@ async def player(pid: str):
 async def match_report(fixture_id: str):
     s=store.read(); match=next((m for m in s.get('match_history',[]) if m['fixture_id']==fixture_id),None)
     if not match: raise HTTPException(404,'No completed match report.')
-    return match
+    return {k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass')}
 
 @app.get('/api/scorers')
 async def scorers():
