@@ -253,14 +253,15 @@ function startPitch(){
   // Goal frames and a light net beyond each end line.
   const goalTop=.5-7.32/68/2,goalBottom=.5+7.32/68/2;
   for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(goalTop),9,Y(goalBottom)-Y(goalTop));c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(goalTop)+5;y<Y(goalBottom);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(goalTop));c.lineTo(x+4,Y(goalBottom));c.stroke()}
-  const labels=[];
+  const coveredLabels=[];
   for(const [side,uid] of [m.home,m.away].entries()){
    const positions=players[uid]||formationSlots(m.formations[uid]).map((slot,i)=>[i===0?(side ? .955 : .045):(side ? .955-(1-slot.y)*.42 : .045+(1-slot.y)*.42),.5+(slot.x-.5)*.84]);
-   positions.forEach((p,i)=>{if(!p)return;const x=X(p[0]),y=Y(p[1]),radius=Math.max(6.5,Math.min(10,pw/30));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(x,y,radius,0,Math.PI*2);c.fill();c.stroke();labels.push({number:i+1,x,y,radius})});
+   // The original compact markers and fixed-size numerals, now also shown on narrow pitches.
+   positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]));if(Math.hypot(X(p[0])-X(ball[0]),Y(p[1])-Y(ball[1]))<radius+4)coveredLabels.push({i,x:X(p[0]),y:Y(p[1])})});
   }
   c.beginPath();c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=1;c.arc(X(ball[0]),Y(ball[1]),4,0,Math.PI*2);c.fill();c.stroke();
-  // Labels stay legible even at mobile sizes and when the ball overlaps a player.
-  c.fillStyle='#182019';c.textAlign='center';c.textBaseline='middle';for(const label of labels){c.font=`bold ${label.number>=10?Math.max(6.5,label.radius):Math.max(7.5,label.radius+1)}px sans-serif`;c.fillText(String(label.number),label.x,label.y)}
+  // Keep the original marker style while retaining a number obscured by the ball.
+  if(coveredLabels.length){c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';for(const label of coveredLabels)c.fillText(String(label.i+1),label.x,label.y)}
   requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }
