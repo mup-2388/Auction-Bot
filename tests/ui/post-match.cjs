@@ -70,6 +70,9 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   w.eval(`state.match.presentation=null;state.match.status='paused';patchMatchPage()`);
   assert.equal(stadium.dataset.paused,'true');assert.equal(stadium.querySelector('.north').dataset.mood,'level');
   assert(!w.document.querySelector('.goal-card'));
+  w.eval(`me.user={id:'a'};me.is_admin=true;app.innerHTML=matchPage();state.match.status='live';state.match.pending.a=true;patchMatchPage()`);
+  assert(w.document.querySelector('.match-controls #match-editor-open').disabled,'queued lineup remains disabled after a live patch');
+  assert(w.document.querySelector('.match-controls [data-action="pause_match"]'),'organizer controls update inside the compact control row');
   assert.match(styles,/@media\(prefers-reduced-motion:reduce\)\{\.stadium \.crowd-fans i\{animation:none!important\}\}/);
   console.log('Post-match DOM: manager/winner/draw ordering, scorer/assist, team tabs, legacy fallback and Next Match passed.');
   w.close();
