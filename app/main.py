@@ -118,7 +118,7 @@ async def scheduler():
                     if match and match['status'] == 'live':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version')=='spatial-1':
+                        if match.get('engine_version') in ('spatial-1','spatial-2'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)

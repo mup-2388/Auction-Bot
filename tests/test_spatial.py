@@ -17,7 +17,7 @@ def test_world_moves_and_resumes_deterministically_from_json(monkeypatch):
     monkeypatch.setenv("DEMO_MODE","true")
     from app.main import public_match
     s=make_match_for_changes();m=s['match']
-    assert m['engine_version']=='spatial-1'
+    assert m['engine_version']=='spatial-2'
     before=m['world']['frames'][0]
     a=copy.deepcopy(s);b=json.loads(json.dumps(s))
     for _ in range(4): spatial.advance(a,1)
@@ -100,3 +100,59 @@ def test_one_complete_spatial_match_score_and_stats():
         assert abs(sum(ev['xg'] for ev in shots if ev.get('assist'))-m['stats'][uid]['xa'])<.002
         assert m['stats'][uid]['completed_passes']<=m['stats'][uid]['passes']
     assert len(s['match_history'])==1 and 'spatial_private' not in s['match_history'][0]
+
+
+def test_new_motion_rate_and_legacy_clock_are_versioned():
+    s=make_match_for_changes();m=s['match']
+    spatial.advance(s,2)
+    assert m['spatial_private']['steps']==60 and m['minute']==1
+    old=make_match_for_changes();m=old['match'];m['engine_version']='spatial-1'
+    e=spatial.SpatialEngine(seed=m['seed']);spatial._configure(e,m);e.kickoff(0)
+    m['spatial_private']=spatial._serialize(e,0)
+    spatial.advance(old,2)
+    assert m['spatial_private']['steps']==120 and m['minute']==1
+    assert isinstance(spatial._restore(m),spatial.SpatialEngine)
+    assert not isinstance(spatial._restore(m),spatial.AttackingSpatialEngine)
+
+
+def test_attacker_takes_plausible_shot_from_space():
+    s=make_match_for_changes();e=spatial._restore(s['match'])
+    e.pos[:]=[40.,5.];e.pos[10]=[93.,34.];e.pos[11]=[100.,34.]
+    e.s.ball=e.pos[10].copy();e.s.owner=10;e.s.mode='owned';e.s.dead_kind=None
+    e.decide()
+    assert e.s.mode=='flight' and e.s.flight.kind=='shot'
+    assert e.s.flight.event['outcome'] is None
+    assert e.s.flight.event['distance']<30
+
+
+def test_faster_football_clock_does_not_change_simulation():
+    # 1x for two seconds and 2x for one second both advance six model seconds.
+    a=make_match_for_changes();b=copy.deepcopy(a);b['match']['speed']=2
+    spatial.advance(a,2);spatial.advance(b,2)
+    assert a['match']['spatial_private']==b['match']['spatial_private']
+    assert a['match']['events']==b['match']['events']
+    assert a['match']['world']['duration']==2 and b['match']['world']['duration']==1
+
+
+def test_attack_tuning_over_multiple_demo_seeds():
+    from app.store import initial
+    from scripts.demo_data import populate
+    s=initial();populate(s);sim.start(s,s['fixtures'][0]['id'])
+    totals=[];distances=[]
+    for seed in range(3):
+        t=copy.deepcopy(s);m=t['match'];m['seed']=seed;spatial.initialize(m)
+        for _ in range(45):
+            if m['status']=='live':spatial.advance(t,4)
+        assert m['status']=='finished' and m['minute']==90
+        totals.append(sum(m['stats'][uid]['shots'] for uid in (m['home'],m['away'])))
+        distances.extend(e['distance'] for e in m['events'] if e['type']=='shot')
+    assert min(totals)>=3 and sum(totals)/len(totals)>=6
+    assert any(d<20 for d in distances)
+
+
+def test_wide_shot_crossing_touchline_is_a_throw_in():
+    s=make_match_for_changes();e=spatial._restore(s['match'])
+    e.s.ball=np.array([80.,68.5]);e.s.ball_v=np.array([15.,10.]);e.s.mode='flight';e.s.last_touch=0
+    ev={'type':'shot','outcome':None};e.s.flight=Flight(10,None,np.array([106.,85.]),False,np.array([75.,64.]),30.,ev,kind='shot')
+    e.step_shot()
+    assert ev['outcome']=='out' and e.s.mode=='dead' and e.s.dead_kind=='throw_in'
