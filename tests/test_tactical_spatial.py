@@ -10,7 +10,7 @@ from test_domain import make_match_for_changes
 
 
 def make():
-    s=make_match_for_changes();m=s['match'];m['seed']=23;spatial.initialize(m)
+    s=make_match_for_changes();m=s['match'];m['seed']=23;spatial.initialize(m,version='spatial-7')
     return s,spatial._restore(m)
 
 

@@ -89,3 +89,43 @@ For goal kicks, [Breaking The Lines' setup overview](https://breakingthelines.co
 [IFAB Law 7](https://www.theifab.com/laws/latest/the-duration-of-the-match/) includes significant lost time for substitutions, disciplinary sanctions, celebrations and unusually delayed restarts, with an announced minimum and extra time for a penalty. The model uses approximate match-minute allowances per such event, and a minimum of one minute per half, while presentation pauses stop the model clock; these are game pacing approximations, not a literal match stopwatch. At the minimum the referee waits for an existing dangerous attack to end, with an 18-model-second safety bound, and lets a penalty shot resolve. Numeric event minutes remain 45/90 during added time and carry a separate `minute_label` for display and reports. Old spatial-1 through spatial-6 matches keep their prior timing and mechanics.
 
 In a five-seed local 1× sample after the line-step adjustment, all matches finished in 205–226 one-second ticks (mean 214.8 seconds), with 9–15 combined shots per match, 13 goals, 12 tackles and 10 offside decisions in total. One match finished 0–0. This small same-squad sample is only a tuning check, not calibration, hosted load testing or a guarantee. Real delays and other formations can differ. The JS DOM smoke check exercises the tactics payload, added-time label and full-time navigation, but is not a visual or real-device browser test.
+
+## Penalties, layered defence and reviewed tactics (spatial-8)
+
+Further research compared the actual PES 2020/21 instruction descriptions in [PES Wiki](https://pes.neoseeker.com/wiki/Advanced_Instructions), [PES Mastery's formation and preset guide](https://pesmastery.com/pes-tactics-formation-tutorial/), and [PES Mastery's advanced instructions](https://pesmastery.com/pes-advanced-instructions/). These are community explanations, not FL26 source code or quantitative measurements. This engine is a separate heuristic simulation, so the following table explains **how this project approximates** each option, not a claim of PES equivalence. The legacy site only selects a team instruction, not the individual players; the engine selects applicable roles automatically. An instruction may do little in a formation without relevant roles, and combinations can conflict.
+
+| Control | Approximation in this engine |
+| --- | --- |
+| Counter / possession | More forward-risk-oriented passing and forward positioning versus a safer passing bias. |
+| Short / long build-up | Pass-distance preference and a different probability of short or long goal-kick setup. |
+| Centre / wide attacking area | Biases lateral shape and wide passing options. |
+| Flexible / maintain formation | Maintain pulls attacking players closer to their lateral base; flexible permits greater drift, not complete role interchange. |
+| Support range | Changes support spacing around the ball. |
+| Frontline pressure / all-out defence | Pressure strength and a modest change in defensive block depth. |
+| Centre / wide containment | A modest lateral defensive-shape bias, not a full directional pressing system. |
+| Aggressive / conservative | Changes challenger behaviour and how far the team closes down. |
+| Defensive line / compactness | Line target and horizontal spacing; higher lines can step up. |
+| Anchoring | Keeps central forward in a central channel. |
+| False winger | Draws wide attackers infield and advances fullbacks where present. |
+| Defensive | Automatically selects the deepest midfielder to stay deeper in possession. |
+| Hug touchline | Moves relevant wide roles towards their touchlines. |
+| Attacking fullbacks | Advances fullbacks, tucks wingers inside and drops midfield cover. |
+| Wing rotation | Adds a wide support run when the ball is on that side. |
+| Tiki-taka | Pulls support closer and favours shorter passes. |
+| False 9 | Drops central forward and advances wide forwards/second striker. |
+| Centering targets | Moves forwards towards the box, favours a pass to them from wide areas and can produce a contestable lofted cross/header. |
+| False fullbacks | Moves fullbacks infield with a smaller advance. |
+| Wing back | Wide midfield/forward roles recover deeper when defending. |
+| Tight marking | Narrows the marking gap for covered threats. |
+| Deep defensive line | Lowers the line target. |
+| Swarm the box | Brings midfield support deeper and narrower near the team's box. |
+| Counter target | Keeps a central forward high while the team defends. |
+| Gegenpress | Nearby midfielders press for eight model seconds after losing possession; there is no fatigue cost. |
+
+[The FA's Law 14](https://www.thefa.com/football-rules-governance/lawsandrules/laws/football-11-11/law-14---the-penalty-kick) specifies the mark, goalkeeper's goal-line position and the positions of other players. The new staged penalty moves the ball to the mark, positions a taker for a run-up, moves the defending keeper onto the line, and waits for all other active players to be behind the mark, outside the area and at least 9.15m away before allowing the kick. The run-up and shot are spatial; the result is not scripted. This is not a full encroachment, retake, keeper-foot or post-rebound implementation.
+
+The defensive screen assigns midfielders to nearby dangerous central creators/forwards and allows one back to follow a forward who has escaped the line; other defenders remain shaped. It considers positions and roles, not a privileged shirt number. Numbers drawn on the pitch are lineup slots, **not actual shirt numbers**. This is inspired by [Coaches' Voice's discussion of a number 10 between the lines](https://learning.coachesvoice.com/cv/4-4-2-diamond-football-tactics-explained-klopp-potter-allegri/) and [a hybrid zonal-marking explanation](https://tacticalfootballanalysis.com/tactical-theory-analysis-on-marking-systems-tactical-analysis-tactics/). Both teams' non-participating kickoff players make small, gradual support or defensive movements during the two protected passes.
+
+At a half's minimum added time, an already awarded free kick or corner is allowed to be taken and its resulting attack can continue; an attack already in the opposing half can continue until possession is lost, play stops or the attack retreats out of that half. A penalty can complete. This is a deliberate game-pacing policy requested by the user, **not** a claim that Law 7 mandates extending all attacks or free kicks; penalty extensions are mandatory, ordinary extensions are referee discretion. A long possession can make the match longer. See [IFAB Law 7](https://www.theifab.com/laws/latest/the-duration-of-the-match/) and [FA Law 14](https://www.thefa.com/football-rules-governance/lawsandrules/laws/football-11-11/law-14---the-penalty-kick). Offside, yellow and red incidents receive a buffered on-pitch announcement before the staged restart. Existing spatial-1 through spatial-7 matches retain their old engines, including their old clock and penalty behaviour.
+
+A six-seed local sample using varied demo teams finished in 202–253 one-second ticks (mean 223.8 seconds), with 12–19 combined shots per match, 13 goals, 11 tackles, 6 cards, 1 offside and 3 penalties in total. These are small tuning observations, not calibration, guarantees or hosted load results. The varied demo has all 14 supported formations repeated across 32 clubs and covers every choice and slider value. It uses fictional presets rather than copying real clubs' tactics. Automated simulated and DOM tests do not establish real-device rendering or full law coverage.
