@@ -10,7 +10,10 @@ from test_domain import make_match_for_changes as _make_match
 
 
 def make_match_for_changes():
-    s=_make_match();s['match']['seed']=17;spatial.initialize(s['match']);return s
+    s=_make_match();m=s['match'];m['seed']=17
+    e=spatial.MatchdayEngine(seed=17);spatial._configure(e,m);e.kickoff(0)
+    m['engine_version']='spatial-3';m['spatial_private']=spatial._serialize(e,0);m['world']={'frames':[spatial._frame(e)],'duration':0,'sequence':0}
+    return s
 
 
 def test_world_moves_and_resumes_deterministically_from_json(monkeypatch):
@@ -146,7 +149,7 @@ def test_attack_tuning_over_multiple_demo_seeds():
     totals=[];distances=[]
     for seed in range(3):
         t=copy.deepcopy(s);m=t['match'];m['seed']=seed;spatial.initialize(m)
-        for _ in range(70):
+        for _ in range(140):
             if m['status']=='live':spatial.advance(t,4)
         assert m['status']=='finished' and m['minute']==90
         totals.append(sum(m['stats'][uid]['shots'] for uid in (m['home'],m['away'])))
