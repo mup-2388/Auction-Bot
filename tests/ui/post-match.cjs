@@ -110,12 +110,13 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(w.document.querySelector('.match-controls [data-action="pause_match"]'),'organizer controls update inside the compact control row');
   assert.match(styles,/@media\(prefers-reduced-motion:reduce\)\{\.stadium \.crowd-fans i\{animation:none!important\}\}/);
   // Exercise the real renderer, including narrow canvases that used to hide numbers.
-  const renderedCanvas=w.document.querySelector('#pitch-canvas');let width=220,nextFrame,draws=[];
-  const context=new Proxy({}, {get:(_,key)=>key==='fillText'?(text)=>draws.push(String(text)):()=>{},set:()=>true});
+  const renderedCanvas=w.document.querySelector('#pitch-canvas');let width=220,nextFrame,draws=[],fonts=[],arcs=[];
+  const context=new Proxy({}, {get:(_,key)=>key==='fillText'?(text)=>draws.push(String(text)):key==='arc'?(x,y,r)=>arcs.push(r):()=>{},set:(_,key,value)=>{if(key==='font')fonts.push(value);return true}});
   renderedCanvas.getContext=()=>context;renderedCanvas.getBoundingClientRect=()=>({width,height:width/1.9});
   w.requestAnimationFrame=cb=>{nextFrame=cb;return 0};w.matchMedia=()=>({matches:true});
-  w.eval(`state.match.id='number-check';state.match.world={sequence:1,duration:1,frames:[{players:{a:Array.from({length:11},(_,i)=>[.2+i*.02,.4]),b:Array.from({length:11},(_,i)=>[.6+i*.02,.6])},ball:[.2,.4]}]};pitchLoop=false;startPitch()`);
-  for(width of [220,420,700]){draws=[];nextFrame(100);assert.equal(draws.length,22,'every player is labelled at width '+width);for(let number=1;number<=11;number++)assert.equal(draws.filter(x=>x===String(number)).length,2,'both teams display slot '+number)}
+  w.eval(`state.match.id='number-check';state.match.world={sequence:1,duration:1,frames:[{players:{a:Array.from({length:11},(_,i)=>[.2+i*.02,.4]),b:Array.from({length:11},(_,i)=>[.6+i*.02,.6])},ball:[.5,.9]}]};pitchLoop=false;startPitch()`);
+  for(width of [220,420,700]){draws=[];fonts=[];arcs=[];nextFrame(100);assert.equal(draws.length,22,'every player is labelled at width '+width);for(let number=1;number<=11;number++)assert.equal(draws.filter(x=>x===String(number)).length,2,'both teams display slot '+number);assert(fonts.every(font=>font==='bold 8px sans-serif'),'original number font is retained');const field=w.eval(`pitchBounds(${width},${width/1.9})`),radius=Math.max(6,Math.min(10,field.pw/65));assert.equal(arcs.filter(r=>Math.abs(r-radius)<1e-9).length,22,'original compact marker size is retained')}
+  w.eval(`state.match.world={sequence:2,duration:1,frames:[{players:{a:Array.from({length:11},(_,i)=>[.2+i*.02,.4]),b:Array.from({length:11},(_,i)=>[.6+i*.02,.6])},ball:[.2,.4]}]}`);draws=[];nextFrame(200);assert(draws.length>22,'a number covered by the ball is redrawn');
   assert(w.document.querySelector('#visual-caption').textContent.includes('lineup slots'));
   assert.match(styles,/\.match-centre \.stadium \.pitch\{[^}]*aspect-ratio:1\.9/, 'stadium pitch container stays wide');
   console.log('Post-match DOM: manager/winner/draw ordering, scorer/assist, team tabs, legacy fallback and Next Match passed.');
