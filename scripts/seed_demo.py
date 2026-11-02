@@ -1,36 +1,64 @@
-"""Seed a clearly labelled throwaway demo. Never run against a real event database."""
+"""Create/reset the local 32-team demo. Never point this at a real event database."""
+import argparse
+import json
 import os
-os.environ.setdefault('DEMO_MODE','true')
-if os.environ.get('DEMO_MODE') != 'true': raise SystemExit('Requires DEMO_MODE=true')
-from app import domain as d, store
-from app.catalog import CATALOG
+import sqlite3
+from pathlib import Path
+from sqlalchemy.engine import make_url
+
+parser = argparse.ArgumentParser(description='Create or reset the local 32-manager demo.')
+parser.add_argument('--reset', action='store_true', help='Replace a recognized old or current demo in the selected SQLite database')
+args = parser.parse_args()
+if os.getenv('DEMO_MODE', '').lower() != 'true' or os.getenv('ENVIRONMENT', '').lower() == 'production':
+    raise SystemExit('Requires DEMO_MODE=true outside production.')
+url = make_url(os.getenv('DATABASE_URL', 'sqlite:///./preview.db'))
+if url.get_backend_name() != 'sqlite' or not url.database or url.database == ':memory:' or url.query:
+    raise SystemExit('The demo seed requires a local SQLite file, not a production database or URI.')
+path = Path(url.database).expanduser().resolve()
+
+
+def recognized_demo(s):
+    managers = s.get('managers', {})
+    notes = {entry.get('text') for entry in s.get('activity', []) if isinstance(entry, dict)}
+    # Legacy four-team seed: require both its marker and its original manager identities.
+    old = ('Demo event: data is fictional and can be reset.' in notes and
+           set(managers) == {'1', '2', '3', '4'} and
+           [managers[str(i)].get('name') for i in range(1, 5)] == ['Aarav', 'Zain', 'Maya', 'Rohan'])
+    # Also recognize the previous 32-team seed, which predates the persistent marker.
+    full = (s.get('demo_seed') == 'full-32-v1' or
+            '32-manager demonstration data; no real accounts or budgets were imported.' in notes)
+    full = full and set(managers) == {str(i) for i in range(1, 33)} and all(
+        managers[str(i)].get('name') == f'Demo Manager {i:02d}' for i in range(1, 33))
+    return old or full
+
+
+existing = path.exists()
+if existing:
+    if not args.reset:
+        raise SystemExit(f'{path} already exists. Use --reset only to replace a recognized demo.')
+    # Inspect read-only first, before creating tables or modifying any existing DB.
+    try:
+        with sqlite3.connect(f'{path.as_uri()}?mode=ro', uri=True) as con:
+            row = con.execute('SELECT data FROM event_state WHERE id=1').fetchone()
+        if not row or not recognized_demo(json.loads(row[0])):
+            raise SystemExit('Refusing to reset: this database is not a recognized demo. Real event data is never reset.')
+    except (sqlite3.Error, ValueError, TypeError) as exc:
+        raise SystemExit(f'Refusing to reset an unrecognized SQLite database: {exc}')
+else:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open('xb'): pass
+    except FileExistsError:
+        raise SystemExit('Database was created concurrently; rerun after inspecting it.')
+
+os.environ['DATABASE_URL'] = 'sqlite:///' + str(path)
+from app import store
+from scripts.demo_data import populate
+
 store.setup()
 with store.transaction() as s:
-    s.clear();s.update(store.initial())
-    for uid,name,club in [('1','Aarav','Real Madrid'),('2','Zain','Liverpool'),('3','Maya','AC Milan'),('4','Rohan','Arsenal')]:
-        d.register(s,uid,name);s['managers'][uid]['club']=club
-    ids=list(CATALOG)
-    for uid,pid,price in [('1',ids[1],80),('2',ids[10],65),('3',ids[2],55),('4',ids[25],45)]:
-        d.nominate(s,pid);d.bid(s,uid,price,s['lot']['id'],'demo-'+uid+'-123456');d.settle(s)
-    # Give each demo manager a usable XI and a small bench while leaving three
-    # roster places open, so the auction and squad editor can both be tried immediately.
-    queued = [ids[i] for i in (3,4,5,6,7,8,9)]
-    used = {x['player_id'] for x in s['sold']} | set(queued) | {ids[0]}
-    from app.simulation import formation_slots, fit
-    for uid in ('1','2','3','4'):
-        for pos in ('GK','GK','LB','CB','CB','RB','CM','CM','CM','LW','ST','RW'):
-            candidate = next(p for p in CATALOG.values() if p['id'] not in used and p['position']==pos and 72 <= p['ovr'] <= 82)
-            used.add(candidate['id'])
-            d.nominate(s,candidate['id']); d.bid(s,uid,25,s['lot']['id'],'demo-roster-'+candidate['id']); d.settle(s)
-        m=s['managers'][uid]
-        keeper=next(pid for pid in m['players'] if d.is_gk(pid))
-        remaining=[pid for pid in m['players'] if not d.is_gk(pid)]
-        xi=[keeper]
-        for role in formation_slots(m['formation'])[1:]:
-            best=max(remaining,key=lambda pid:(fit(pid,role),CATALOG[pid]['ovr']))
-            xi.append(best); remaining.remove(best)
-        d.save_lineup(s,uid,m['formation'],xi,m['tactics'])
-    s['queue'] = queued
-    d.nominate(s,ids[0]);d.bid(s,'2',75,s['lot']['id'],'demo-bid-123456');d.pause_lot(s)
-    d.note(s,'Demo event: data is fictional and can be reset.', 'info')
-print('Seeded local demo.')
+    # Recheck while holding the database write transaction before replacing anything.
+    if existing and not recognized_demo(s):
+        raise SystemExit('Refusing to reset: the selected event is no longer a recognized demo.')
+    populate(s)
+print(f'Ready: {path} now contains 32 complete demo squads and 496 fixtures.')

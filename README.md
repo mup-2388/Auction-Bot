@@ -28,31 +28,24 @@ cp .env.example .env
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-The website starts without Discord configured, but login and manager actions require a Discord application. To see **fictional throwaway data** locally, use a separate database and demo mode:
+The website starts without Discord configured, but login and manager actions require a Discord application. For the **main local demo**, use the same `preview.db` as the previous four-team setup. Stop the old server first. The `--reset` option replaces a recognized old or current demo with 32 fictional managers, full 16-player squads, and 496 fixtures:
 
 ```sh
-DEMO_MODE=true DATABASE_URL=sqlite:///./preview.db python -m scripts.seed_demo
+# Run from the repository root after stopping the old local server.
+DEMO_MODE=true DATABASE_URL=sqlite:///./preview.db python -m scripts.seed_demo --reset
 DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./preview.db \
   uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-The demo seed now includes a saved XI, two substitutes and three open squad places per manager, plus seven queued lots. If you already have an old demo database, re-run the seed command above to see this new setup; **re-seeding deletes that demo database’s existing event data**. The `DEMO LOGIN` button logs in as a fictional organizer. **Never set `DEMO_MODE=true` on a public/production deployment.** The seed script erases the database selected by `DATABASE_URL`; do not point it at event data.
+Open `http://localhost:8000`, hard-refresh, and use **Demo Login → Fixtures → Play**. The manager switcher can change between demo managers; Demo 1 has organizer controls. The demo is a local test, not Discord authentication. If the old demo used a different SQLite file, specify the *same* path in both `DATABASE_URL` settings above.
 
-### 32-manager match demo
+**Reset deletes that demo's event data.** The script refuses existing databases without the recognizable old/new demo marker and fictional manager identities, refuses non-SQLite databases and production mode, and requires `--reset` before replacing an existing demo. If recognition fails, do not point it at real event data; create a new local file instead. Never enable demo mode on a public or production server. Assignments and prices are synthetic; a full squad cannot bid in the auction.
 
-To try a league with **32 fictional managers, 16 unique players and a saved XI per club**, plus 496 league fixtures, create a separate new local SQLite database:
-
-```sh
-DEMO_MODE=true python -m scripts.seed_full_demo --db ./demo-32.db
-DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./demo-32.db \
-  uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
-```
-
-The 32-team seed refuses to overwrite an existing file and does not import real event data. Use **Demo Login**, open Fixtures, and press **Play** on a match. It opens Match Centre automatically. The demo-only manager switcher lets you try either participating manager's XI/bench editor; switch back to Demo 1 for organizer controls. Do not enable demo mode on a public or production server. The synthetic player assignments and 25M prices are for testing only.
+To create a separate demo without replacing anything, use `DEMO_MODE=true python -m scripts.seed_full_demo --db ./demo-32.db` and start the server using `DATABASE_URL=sqlite:///./demo-32.db`. That command refuses to overwrite any existing file.
 
 ## If the layout looks broken after updating
 
-A browser or proxy can sometimes combine an older CSS/JavaScript file with newer HTML. Restart the web server after pulling changes and hard-refresh the page (Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS). The site now serves fingerprinted asset URLs and prevents HTML from being cached to reduce this problem. A hard refresh or server restart does **not** reset your event or require changing `.env`. Re-seeding the demo is separate and deletes its demo data.
+A browser or proxy can sometimes combine an older CSS/JavaScript file with newer HTML. Restart the web server after pulling changes and hard-refresh the page (Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS). The site now serves fingerprinted asset URLs and prevents HTML from being cached to reduce this problem. A hard refresh or server restart does **not** reset your event or require changing `.env`. Resetting the demo is separate and deletes its demo data.
 
 ## Discord configuration
 

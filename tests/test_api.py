@@ -41,15 +41,39 @@ def test_face_endpoint_returns_safe_fallback(monkeypatch):
         assert c.get('/api/faces/unknown').status_code==404
 
 
-def test_demo_seed_has_lineups_and_a_queue(tmp_path):
+def test_main_demo_seed_replaces_only_recognized_demo(tmp_path):
     import json, sqlite3, subprocess, sys
-    db=tmp_path/'demo.db'
-    env={**os.environ, 'DATABASE_URL':f'sqlite:///{db}', 'DEMO_MODE':'true'}
-    subprocess.run([sys.executable,'-m','scripts.seed_demo'],env=env,check=True,capture_output=True)
-    with sqlite3.connect(db) as connection:
-        s=json.loads(connection.execute('select data from event_state where id=1').fetchone()[0])
-    assert s['lot']['status']=='paused' and len(s['queue'])==7
-    assert all(len(m['players'])==13 and len(m['lineup'])==11 for m in s['managers'].values())
+    db=tmp_path/'preview.db'
+    env={**os.environ, 'DATABASE_URL':f'sqlite:///{db}', 'DEMO_MODE':'true', 'ENVIRONMENT':'development'}
+    cmd=[sys.executable,'-m','scripts.seed_demo']
+    # Model the old four-team seed without touching any real database.
+    old={'managers':{str(i):{'name':name} for i,name in enumerate(['Aarav','Zain','Maya','Rohan'],1)},
+         'activity':[{'text':'Demo event: data is fictional and can be reset.'}]}
+    with sqlite3.connect(db) as con:
+        con.execute('CREATE TABLE event_state (id INTEGER PRIMARY KEY, data TEXT NOT NULL)')
+        con.execute('INSERT INTO event_state VALUES (1, ?)',(json.dumps(old),))
+    before=db.read_bytes()
+    assert subprocess.run(cmd,env=env,capture_output=True).returncode!=0 and db.read_bytes()==before
+    subprocess.run(cmd+['--reset'],env=env,check=True,capture_output=True)
+    with sqlite3.connect(db) as con:s=json.loads(con.execute('select data from event_state where id=1').fetchone()[0])
+    assert s['demo_seed']=='full-32-v1' and len(s['managers'])==32 and len(s['fixtures'])==496
+    assert all(len(m['players'])==16 and len(m['lineup'])==11 for m in s['managers'].values())
+    # A reset also works for the new demo, but cannot modify an unrecognized event.
+    subprocess.run(cmd+['--reset'],env=env,check=True,capture_output=True)
+    with sqlite3.connect(db) as con:
+        s['managers']['real-id']={'name':'A real manager'}
+        con.execute('UPDATE event_state SET data=? WHERE id=1',(json.dumps(s),))
+    before=db.read_bytes()
+    assert subprocess.run(cmd+['--reset'],env=env,capture_output=True).returncode!=0 and db.read_bytes()==before
+    assert subprocess.run(cmd+['--reset'],env={**env,'ENVIRONMENT':'production'},capture_output=True).returncode!=0
+
+
+def test_main_demo_seed_creates_new_file_even_with_reset_flag(tmp_path):
+    import subprocess, sys, sqlite3, json
+    db=tmp_path/'new.db';env={**os.environ,'DATABASE_URL':f'sqlite:///{db}','DEMO_MODE':'true','ENVIRONMENT':'development'}
+    subprocess.run([sys.executable,'-m','scripts.seed_demo','--reset'],env=env,check=True,capture_output=True)
+    with sqlite3.connect(db) as con: s=json.loads(con.execute('SELECT data FROM event_state').fetchone()[0])
+    assert len(s['managers'])==32
 
 
 def test_frontend_assets_are_fingerprinted_and_revalidated():
