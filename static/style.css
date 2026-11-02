@@ -100,3 +100,13 @@ body{font-family:var(--body);background:#0c0c10;color:#f4f4f8}
 .fulltime-card{background:#17171f;border:1px solid #a5813d;border-radius:12px;box-shadow:0 16px 60px #000b;padding:24px;text-align:center}.fulltime-kicker{font:11px JetBrains,monospace;letter-spacing:.18em;color:#ffce60}.fulltime-card h2{font:22px var(--display);margin:10px 0 18px;overflow-wrap:anywhere}.fulltime-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.fulltime-score span{font-size:13px;font-weight:700;overflow-wrap:anywhere}.fulltime-score strong{font:32px var(--display);white-space:nowrap}.fulltime-card p{color:var(--muted);font-size:12px;margin:16px 0}
 @media(max-width:760px){#fulltime-notice{top:70px}.fulltime-card{padding:18px}.fulltime-card h2{font-size:18px}.fulltime-score strong{font-size:27px}.score-middle{gap:2px}}
 @media(prefers-reduced-motion:reduce){#fulltime-notice{transition:none}}
+
+/* Match moments sit over the live pitch without blocking its controls. */
+.match-moment{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,11,9,.78);pointer-events:none;text-align:center}
+.moment-kicker{font:10px JetBrains,monospace;letter-spacing:.2em;color:#ffce60}
+.ht-mark{display:block;font:clamp(70px,15vw,140px)/1 var(--display);color:#fff;text-shadow:4px 4px 0 #b58b38}
+.moment-label{font:18px var(--display);letter-spacing:.12em}.moment-score{margin-top:12px;color:#c6c7ca;font-size:13px}.moment-score b{color:#ffce60;margin:0 9px;font:20px var(--display)}
+.goal-card{width:min(540px,100%);min-height:195px;display:flex;align-items:stretch;overflow:hidden;border:1px solid #d0a751;border-radius:10px;background:linear-gradient(120deg,#17171f 20%,#3a301d);box-shadow:0 18px 60px #000a;text-align:left}
+.goal-copy{padding:24px;flex:1;min-width:0}.goal-word{font:clamp(38px,7vw,67px)/1 var(--display);color:#fff}.goal-word span{color:#ffce60}.goal-name{display:block;margin-top:8px;font:clamp(16px,3vw,23px) var(--display);overflow-wrap:anywhere}.goal-team{color:#ffce60;font-size:12px;font-weight:700}.goal-score{margin-top:16px;color:#c6c7ca;font-size:11px}.goal-score b{color:white;margin:0 6px;font:18px var(--display);white-space:nowrap}.goal-face{width:34%;max-width:180px;object-fit:contain;object-position:center bottom;align-self:stretch;filter:drop-shadow(0 8px 10px #0007)}
+@media(max-width:760px){.goal-copy{padding:16px}.goal-card{min-height:160px}.goal-face{width:30%}.goal-score{font-size:10px}.moment-score{font-size:11px}}
+.halftime-moment{flex-direction:column}
