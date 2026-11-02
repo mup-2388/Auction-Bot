@@ -56,15 +56,25 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   w.eval(`state.match={home:'a',away:'b',status:'live',speed:1,score:[1,0],events:[],stats:{a:{},b:{}},formations:{},lineups:{a:[],b:[]},subs:{a:0,b:0},pending:{}};
     page='match';app.innerHTML=matchPage();`);
   const stadium=w.document.querySelector('.stadium'),canvas=w.document.querySelector('#pitch-canvas');
-  assert(stadium.querySelector('.stadium-bowl'),'stands form a rounded stadium bowl');
+  assert(stadium.querySelector('.stadium-bowl'),'stadium bowl exists');
+  const stands=[...stadium.querySelectorAll('.stadium-stand')];
+  assert.equal(stands.length,4);assert.equal(stands.filter(s=>s.classList.contains('home')).length,3);assert.equal(stands.filter(s=>s.classList.contains('away')).length,1);
+  assert(stadium.querySelector('.north.home')&&stadium.querySelector('.west.home')&&stadium.querySelector('.south.home')&&stadium.querySelector('.east.away'));
+  assert.equal(stadium.querySelectorAll('.dugout').length,2);assert.equal(stadium.querySelectorAll('.touchline-manager').length,2);
+  assert(stadium.querySelector('.technical-areas').getAttribute('aria-label').includes('manager'));
+  assert.match(styles,/\.stadium-bowl\{[^}]*border-radius:2px/,'stadium remains rectangular');
+
   for(const [width,height] of [[282,176],[650,350],[100,400]]){const r=w.eval(`pitchBounds(${width},${height})`);assert(Math.abs(r.pw/r.ph-105/68)<1e-9);assert(r.l>=0&&r.top>=0&&r.r<=width&&r.bottom<=height)}
   assert.equal(stadium.querySelector('.north').dataset.mood,'winning');
   assert.equal(stadium.querySelector('.east').dataset.mood,'trailing');
   w.eval(`state.match.score=[1,1];state.match.presentation={kind:'goal',team:'b',player:'p2',score:[1,1]};patchMatchPage()`);
   assert.equal(stadium.querySelector('.north').dataset.mood,'disappointed');
+  assert.equal(stadium.querySelector('.south').dataset.mood,'disappointed');
+  assert.equal(stadium.querySelector('.west').dataset.mood,'disappointed');
   assert.equal(stadium.querySelector('.east').dataset.mood,'celebrating');
   assert.equal(w.document.querySelector('#pitch-canvas'),canvas,'live updates preserve the canvas');
   assert(w.document.querySelector('.goal-card'));
+  w.eval(`state.match.presentation.team='a';patchMatchPage()`);for(const side of ['north','west','south'])assert.equal(stadium.querySelector('.'+side).dataset.mood,'celebrating');assert.equal(stadium.querySelector('.east').dataset.mood,'disappointed');
   const log=w.document.querySelector('.event-log');log.scrollTop=47;log.focus();w.eval(`state.match.events.push({id:1,text:'A new event',minute:1});patchMatchPage()`);
   assert.equal(w.document.querySelector('.event-log').scrollTop,47,'live feed retains its scroll position');assert.equal(w.document.activeElement,w.document.querySelector('.event-log'),'live feed retains keyboard focus');
   w.eval(`state.match.presentation=null;state.match.status='paused';patchMatchPage()`);
