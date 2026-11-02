@@ -72,3 +72,15 @@ def test_frontend_assets_are_fingerprinted_and_revalidated():
         assert old_url.headers['cache-control']=='no-cache'
         not_modified=c.get('/static/style.css',headers={'if-none-match':old_url.headers['etag']})
         assert not_modified.status_code==304 and not_modified.headers['cache-control']=='no-cache'
+
+
+def test_watchlist_is_private_to_registered_manager():
+    with TestClient(app) as c:
+        assert c.get('/api/my-watchlist').status_code==401
+        c.post('/auth/demo/1'); csrf=c.get('/api/me').json()['csrf']
+        c.post('/api/action/register',headers={'x-csrf-token':csrf},json={'user_id':'1','name':'One'})
+        c.post('/api/action/register',headers={'x-csrf-token':csrf},json={'user_id':'2','name':'Two'})
+        assert c.post('/api/action/watch',headers={'x-csrf-token':csrf},json={'player_id':'current-0'}).status_code==200
+        result=c.get('/api/my-watchlist');assert result.json()==['current-0'] and result.headers['cache-control']=='no-store'
+        assert 'watchlist' not in c.get('/api/state').json()['managers']['1']
+        c.post('/auth/demo/2');assert c.get('/api/my-watchlist').json()==[]

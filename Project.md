@@ -98,3 +98,7 @@ For user-supplied skill sources and research limitations see [Skills and researc
 - Normal match lasts around 3–4 minutes excluding pauses; substitution by the right manager changes only future simulation and is reflected in replay, events and stats. Organizers' speed changes preserve stoppages/substitutions; no skip control.
 - All controls discoverable on desktop and phone; pass screen-reader/keyboard, small viewport, real iOS/Android and reduced-motion/low-bandwidth checks. Full match-stat consistency, reproducibility, tactical sensitivity and no fake modeled attributes.
 - Hosting runbook forecasts usage and exports/restores a backup; no card, hidden paid dependency, or claim of unlimited/always-on service.
+
+### Auction progression update
+
+The organizer-started auction now prioritizes its explicit queue, then continues through eligible unoffered catalog players. Previously unsold players are not retried automatically (avoiding an endless loop), but can be re-auctioned manually. It stops with a reason if no legal buyer or eligible unoffered player remains; a single full squad does not stop the event. Pause/restart recovery remains manual and safe. This supersedes the earlier curated-queue-only behavior.

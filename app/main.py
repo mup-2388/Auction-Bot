@@ -50,6 +50,7 @@ def public_match(match):
     if not match: return match
     result = dict(match)
     if result['status'] != 'finished': result.pop('tactics',None)
+    result['events'] = result.get('events', [])[-20:]
     return result
 
 def snapshot(s):
@@ -60,7 +61,7 @@ def snapshot(s):
     result['server_time'] = time.time()
     # Watchlists and internal details are not public.
     locked = bool(s.get('match') and s['match']['status'] != 'finished')
-    result['managers'] = {k: {key: value for key,value in m.items() if key != 'watchlist' and not (locked and key == 'tactics')} for k,m in s['managers'].items()}
+    result['managers'] = {k: {key: value for key,value in m.items() if key != 'watchlist' and not (locked and key == 'tactics' and (not s['match'].get('home') or k in (s['match'].get('home'), s['match'].get('away'))))} for k,m in s['managers'].items()}
     return result
 
 async def broadcast(match_only=False):
@@ -321,7 +322,7 @@ def perform(s, action, payload, actor, is_admin):
         if s.get('lot') and s['lot']['status'] in ('sold','unsold') and not s.get('queue_paused') and not s.get('next_at'): s['next_at']=time.time()+8
     elif action == 'queue_remove':
         pid=payload.get('player_id'); d.need(pid in s['queue'],'Player is not in the queue.'); s['queue'].remove(pid)
-        if not s['queue']: s['next_at']=None; s['queue_paused']=False; s['queue_remaining']=None
+        if not s['queue'] and not s['settings'].get('auto_pool', True): s['next_at']=None; s['queue_paused']=False; s['queue_remaining']=None
     elif action == 'queue_next':
         d.need(s['queue'],'Queue is empty.'); d.nominate(s,s['queue'][0])
     elif action == 'fill_apply':
@@ -331,6 +332,13 @@ def perform(s, action, payload, actor, is_admin):
     if action in admin_actions:
         s['audit'].append({'at':time.time(),'actor':uid,'action':action,'payload':payload}); s['audit']=s['audit'][-1000:]
     return {'ok':True}
+
+
+@app.get('/api/my-watchlist')
+async def my_watchlist(request: Request):
+    user=await current_user(request)
+    m=d.manager(store.read(),str(user['id']))
+    return JSONResponse(m['watchlist'], headers={'Cache-Control':'no-store'})
 
 
 @app.get('/api/my-trades')

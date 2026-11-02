@@ -19,7 +19,7 @@ lock = threading.RLock()
 
 
 def initial():
-    return {'version': 0, 'managers': {}, 'lot': None, 'sold': [], 'unsold': [], 'queue': [], 'next_at': None, 'queue_paused': False, 'queue_remaining': None, 'activity': [], 'fixtures': [], 'match': None, 'format': None, 'trades_enabled': False, 'trades': [], 'settings': {'budget': 1000, 'opening': 25, 'duration': 20}, 'audit': []}
+    return {'version': 0, 'managers': {}, 'lot': None, 'sold': [], 'unsold': [], 'queue': [], 'next_at': None, 'queue_paused': False, 'queue_remaining': None, 'activity': [], 'fixtures': [], 'match': None, 'format': None, 'trades_enabled': False, 'trades': [], 'settings': {'budget': 1000, 'opening': 25, 'duration': 20, 'auto_pool': True}, 'audit': []}
 
 
 def setup():
