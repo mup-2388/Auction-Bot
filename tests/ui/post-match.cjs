@@ -53,7 +53,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(!box.textContent.includes('Assist: Creator'),'interrupted play does not inherit an old assist');
   assert(box.textContent.includes('ratings are unavailable'));
   assert(box.classList.contains('visible'),'report remains open without a timer');
-  w.eval(`state.match={home:'a',away:'b',status:'live',speed:1,score:[1,0],events:[],stats:{a:{},b:{}},formations:{},lineups:{a:[],b:[]},subs:{a:0,b:0},pending:{}};
+  w.eval(`state.match={home:'a',away:'b',status:'live',speed:1,score:[1,0],events:[],stats:{a:{},b:{}},formations:{},lineups:{a:[],b:[]},bench:{a:['a1','a2','a3','a4','a5'],b:['b1','b2','b3']},subs:{a:0,b:0},pending:{}};
     page='match';app.innerHTML=matchPage();`);
   const stadium=w.document.querySelector('.stadium'),canvas=w.document.querySelector('#pitch-canvas');
   assert(stadium.querySelector('.stadium-bowl'),'stadium bowl exists');
@@ -62,6 +62,19 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(stadium.querySelector('.north.home')&&stadium.querySelector('.west.home')&&stadium.querySelector('.south.home')&&stadium.querySelector('.east.away'));
   assert.equal(stadium.querySelectorAll('.dugout').length,2);assert.equal(stadium.querySelectorAll('.touchline-manager').length,2);
   assert(stadium.querySelector('.technical-areas').getAttribute('aria-label').includes('manager'));
+  assert.equal(stadium.querySelectorAll('.home-dugout .occupied').length,5);
+  assert.equal(stadium.querySelectorAll('.away-dugout .occupied').length,3);
+  assert.equal(stadium.querySelector('.home-dugout b'),null,'no HOME label on the bench');
+  const homeBench=stadium.querySelector('.home-dugout'),awayBench=stadium.querySelector('.away-dugout'),coaches=[...stadium.querySelectorAll('.touchline-manager')];
+  assert(homeBench.compareDocumentPosition(coaches[0]) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert(coaches[1].compareDocumentPosition(awayBench) & w.Node.DOCUMENT_POSITION_FOLLOWING,'both managers are between the benches');
+  assert.equal(new Set(w.eval('TOUCHLINE_CLUBS')).size,32);assert.equal(new Set(w.eval('TOUCHLINE_PERSONALITIES')).size,32);assert.equal(new Set(w.eval('TOUCHLINE_COATS')).size,32);
+  const variants=w.eval(`(()=>{let old=state.managers;state.managers={};let out=TOUCHLINE_CLUBS.map((club,i)=>{state.managers['t'+i]={club};return touchlineProfile('t'+i)});state.managers=old;return out})()`);
+  assert.equal(new Set(variants.map(v=>v.index)).size,32,'all draw clubs receive a unique persona');
+  assert.equal(new Set(variants.map(v=>v.personality)).size,32);assert.equal(new Set(variants.map(v=>v.coat)).size,32);
+  const stable=w.eval(`(()=>{let old=state.managers;state.managers={x:{club:TOUCHLINE_CLUBS[3]},y:{club:TOUCHLINE_CLUBS[3]}};let out=[touchlineProfile('x'),touchlineProfile('y')];state.managers=old;return out})()`);
+  assert.equal(JSON.stringify(stable[0]),JSON.stringify(stable[1]),'persona belongs to club rather than user ID');
+  assert.equal(stadium.querySelector('.technical-areas').querySelector('b'),null,'no HOME/AWAY text on the benches');
   assert.match(styles,/\.stadium-bowl\{[^}]*border-radius:2px/,'stadium remains rectangular');
 
   for(const [width,height] of [[282,176],[650,350],[100,400]]){const r=w.eval(`pitchBounds(${width},${height})`);assert(Math.abs(r.pw/r.ph-105/68)<1e-9);assert(r.l>=0&&r.top>=0&&r.r<=width&&r.bottom<=height)}
@@ -72,6 +85,13 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.equal(stadium.querySelector('.south').dataset.mood,'disappointed');
   assert.equal(stadium.querySelector('.west').dataset.mood,'disappointed');
   assert.equal(stadium.querySelector('.east').dataset.mood,'celebrating');
+  assert.equal(stadium.querySelector('[data-coach="away"]').dataset.mood,'celebrating');
+  const managerNode=stadium.querySelector('[data-coach="home"]');
+  w.eval(`state.match.bench.a.pop();patchMatchPage()`);
+  assert.equal(stadium.querySelectorAll('.home-dugout .occupied').length,4,'bench follows available substitutes after a live patch');
+  assert.equal(stadium.querySelector('[data-coach="home"]'),managerNode,'manager identity stays stable');
+  w.eval(`state.match.bench.b=[];patchMatchPage()`);assert.equal(stadium.querySelectorAll('.away-dugout .occupied').length,0);
+  w.eval(`delete state.match.bench;patchMatchPage()`);assert.equal(stadium.querySelectorAll('.dugout .occupied').length,0,'missing historical bench data must not invent players');
   assert.equal(w.document.querySelector('#pitch-canvas'),canvas,'live updates preserve the canvas');
   assert(w.document.querySelector('.goal-card'));
   w.eval(`state.match.presentation.team='a';patchMatchPage()`);for(const side of ['north','west','south'])assert.equal(stadium.querySelector('.'+side).dataset.mood,'celebrating');assert.equal(stadium.querySelector('.east').dataset.mood,'disappointed');
