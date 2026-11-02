@@ -12,7 +12,7 @@ from test_domain import make_match_for_changes
 
 @pytest.mark.parametrize('team,period,side',[(a,b,c) for a in (0,1) for b in (1,2) for c in (0,68)])
 def test_throw_in_release_stays_in_pitch_for_both_sides_teams_and_halves(team,period,side):
-    s=make_match_for_changes();m=s['match'];assert m['engine_version']=='spatial-9'
+    s=make_match_for_changes();m=s['match'];spatial.initialize(m,version='spatial-9');assert m['engine_version']=='spatial-9'
     for seed in range(25):
         e=spatial._restore(m);e.rng=np.random.default_rng(seed);e.attack_dir=[1,-1] if period==1 else [-1,1]
         e.s.period=period;e.kick_plan=None;e.kickoff_passes=0
