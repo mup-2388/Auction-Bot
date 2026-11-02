@@ -157,8 +157,28 @@ function crowdStand(m,side,place,count){
  const uid=side==='home'?m.home:m.away;
  return `<div class="stadium-stand ${place} ${side}" data-stand="${place}-${side}" data-mood="${crowdMood(m,uid)}" aria-hidden="true"><div class="crowd-seats"></div><div class="crowd-fans">${Array.from({length:count},(_,i)=>`<i style="--fan-delay:${(i%7)*-.13}s"></i>`).join('')}</div><span class="stand-rail"></span></div>`;
 }
+// Each of the 32 draw clubs receives one stable, illustrative touchline persona.
+// These appearances and mannerisms are visual only, not real-world likenesses or AI tactics.
+const TOUCHLINE_CLUBS=['Manchester City','Manchester United','Arsenal','Liverpool','Chelsea','Tottenham Hotspur','Brighton','Aston Villa','Crystal Palace','Fulham','Newcastle United','West Ham United','Brentford','Everton','Wolves','Real Madrid','Barcelona','Atletico Madrid','Inter Milan','AC Milan','Napoli','Juventus','Atalanta','AS Roma','Bayern Munich','Dortmund','RB Leipzig','Bayer Leverkusen','PSG','AS Monaco','Al Nassr','Inter Miami'];
+const TOUCHLINE_PERSONALITIES=['Calm architect','Passionate motivator','Focused analyst','Animated director','Quiet strategist','Energetic organiser','Thoughtful teacher','Expressive leader','Composed planner','Vocal captain','Observant coach','Restless tactician','Measured mentor','Fiery competitor','Patient builder','Confident conductor','Reflective visionary','Lively inspirer','Steady organiser','Intense perfectionist','Creative thinker','Proud disciplinarian','Inventive guide','Determined marshal','Collected visionary','Bold motivator','Careful analyst','Dynamic leader','Precise planner','Spirited teacher','Unflappable guide','Flamboyant director'];
+const TOUCHLINE_COATS=['#263d60','#873937','#625647','#253d37','#244e76','#52657c','#47645e','#734a55','#4f456d','#83715d','#383e47','#5f4345','#8b5540','#364e69','#686142','#273f55','#493c64','#704544','#384b62','#663f3d','#427080','#42474d','#3e5f64','#754e39','#744f51','#685d38','#64525a','#505f52','#3d4b6a','#856153','#5f6b49','#715363'];
+function touchlineProfile(uid){
+ const club=state?.managers?.[uid]?.club||'',found=TOUCHLINE_CLUBS.indexOf(club);
+ // Unknown historical clubs get a stable fallback; the supported 32 are collision-free.
+ const i=found<0?[...String(uid)].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%32:found;
+ return {index:i,personality:TOUCHLINE_PERSONALITIES[i],coat:TOUCHLINE_COATS[i],skin:['#e6b79a','#c28d6e','#a96f50','#efc5a9','#82523d','#d6a582'][(i*5)%6],hair:['#342821','#1d2026','#5a4031','#a9a6a0','#242122','#7d5641'][(i*7+Math.floor(i/4))%6],attire:['formal','track','knit','overcoat'][i%4],pose:['calm','passionate','folded','animated','relaxed','pointing','tactical','hands-hips'][i%8],accessory:['none','glasses','cap','scarf'][(i>>3)%4]};
+}
+function touchlineManager(m,side){
+ const uid=side==='home'?m.home:m.away,p=touchlineProfile(uid),manager=state?.managers?.[uid]?.name||name(uid);
+ return `<span class="touchline-manager ${side} attire-${p.attire} pose-${p.pose} accessory-${p.accessory}" data-coach="${side}" data-profile="${p.index}" data-mood="${crowdMood(m,uid)}" style="--coach-coat:${p.coat};--coach-skin:${p.skin};--coach-hair:${p.hair}" role="img" aria-label="${esc(name(uid))} manager ${esc(manager)}, stylised ${esc(p.personality)}" title="${esc(manager)} · ${esc(p.personality)} (illustrative)"><i class="manager-head"></i><i class="manager-hair"></i><i class="manager-body"></i><i class="manager-arm left"></i><i class="manager-arm right"></i><i class="manager-legs"></i></span>`;
+}
+function teamDugout(m,side){
+ const uid=side==='home'?m.home:m.away,bench=m.bench?.[uid],available=Array.isArray(bench)?Math.min(5,bench.length):0;
+ const label=Array.isArray(bench)?`${name(uid)}: ${available} available substitute${available===1?'':'s'}`:`${name(uid)} substitute bench`;
+ return `<span class="dugout ${side}-dugout" data-bench="${side}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><span class="dugout-seats">${Array.from({length:5},(_,i)=>`<i class="dugout-seat ${i<available?'occupied':''}">${i<available?'<span class="bench-player-figure"></span>':''}</i>`).join('')}</span></span>`;
+}
 function matchStadium(m){
- return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div>${crowdStand(m,'away','east',12)}</div><div class="technical-areas" role="img" aria-label="Decorative home and away dugouts, each with a manager by the touchline"><div class="technical-area home-technical" aria-hidden="true"><span class="touchline-manager"><i class="manager-head"></i><i class="manager-body"></i><i class="manager-legs"></i></span><span class="dugout"><b>HOME</b><span class="dugout-seats"><i></i><i></i><i></i><i></i><i></i></span></span></div><div class="technical-area away-technical" aria-hidden="true"><span class="dugout"><b>AWAY</b><span class="dugout-seats"><i></i><i></i><i></i><i></i><i></i></span></span><span class="touchline-manager"><i class="manager-head"></i><i class="manager-body"></i><i class="manager-legs"></i></span></div></div>${crowdStand(m,'home','south',32)}</div><div class="stadium-key"><span><i class="home-key"></i> HOME SUPPORT · ${esc(name(m.home))}</span><span><i class="away-key"></i> AWAY SUPPORT · ${esc(name(m.away))}</span></div></div>`;
+ return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div>${crowdStand(m,'away','east',12)}</div>${crowdStand(m,'home','south',32)}<div class="technical-areas" role="group" aria-label="Illustrative team benches and managers">${teamDugout(m,'home')}<div class="technical-managers">${touchlineManager(m,'home')}${touchlineManager(m,'away')}</div>${teamDugout(m,'away')}</div></div><div class="stadium-key"><span><i class="home-key"></i> HOME SUPPORT · ${esc(name(m.home))}</span><span><i class="away-key"></i> AWAY SUPPORT · ${esc(name(m.away))}</span></div></div>`;
 }
 function matchPage(){
  const m=state.match;if(!m||(m.status==='finished'&&fulltimeMatchId!==m.id))return title('MATCHDAY','MATCH CENTRE','The pitch comes alive when the organizer starts a fixture.')+'<div class="panel content-panel empty">No match is being played. Browse fixtures for the schedule.</div>';
@@ -179,7 +199,12 @@ function patchMatchPage(){
   }else if(old&&!fresh)old.remove();
  }
  const stadium=app.querySelector('.stadium'),nextStadium=tmp.querySelector('.stadium');
- if(stadium&&nextStadium){stadium.dataset.paused=nextStadium.dataset.paused;stadium.querySelectorAll('[data-stand]').forEach(stand=>{const next=nextStadium.querySelector(`[data-stand="${stand.dataset.stand}"]`);if(next)stand.dataset.mood=next.dataset.mood})}
+ if(stadium&&nextStadium){
+  stadium.dataset.paused=nextStadium.dataset.paused;
+  stadium.querySelectorAll('[data-stand]').forEach(stand=>{const next=nextStadium.querySelector(`[data-stand="${stand.dataset.stand}"]`);if(next)stand.dataset.mood=next.dataset.mood});
+  stadium.querySelectorAll('[data-coach]').forEach(coach=>{const next=nextStadium.querySelector(`[data-coach="${coach.dataset.coach}"]`);if(next)coach.dataset.mood=next.dataset.mood});
+  stadium.querySelectorAll('[data-bench]').forEach(bench=>{const next=nextStadium.querySelector(`[data-bench="${bench.dataset.bench}"]`);if(next&&bench.outerHTML!==next.outerHTML)bench.replaceWith(next)});
+ }
  const old=app.querySelector('.match-moment, .restart-banner'),fresh=tmp.querySelector('.match-moment, .restart-banner');
  if(old&&fresh){if(old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh)}
  else if(old)old.remove();else if(fresh)app.querySelector('.pitch')?.append(fresh);

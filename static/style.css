@@ -177,11 +177,11 @@ body.post-match-open{overflow:hidden}
 .stadium{width:max-content;max-width:100%;margin-inline:auto;border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none}
 .stadium-bowl{overflow:hidden;border:2px solid #646a60;border-radius:2px;background:#252e2a;position:relative;box-shadow:0 10px 24px #0007}
 .stadium-roof{height:8px}
-.stadium-stand.north{height:32px}.stadium-stand.south{height:32px}
+.stadium-stand.north{height:38px}.stadium-stand.south{height:56px}
 .stadium-key{background:transparent;padding:6px 8px 0}
 .match-centre .stadium-middle{display:flex}
-.match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex:0 0 32px;min-width:0}
-.match-centre .stadium .pitch{flex:0 1 auto;min-height:0;height:clamp(230px,calc(100dvh - 435px),400px);aspect-ratio:1.5;width:auto;max-width:calc(100% - 64px)}
+.match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex:0 0 36px;min-width:0}
+.match-centre .stadium .pitch{flex:0 1 auto;min-height:0;height:clamp(230px,calc(100dvh - 435px),400px);aspect-ratio:1.5;width:auto;max-width:calc(100% - 72px)}
 .match-centre #pitch-canvas{height:100%}
 .match-centre .match-layout{gap:14px}
 .match-centre .content-panel{padding:12px}
@@ -233,9 +233,9 @@ body.post-match-open{overflow:hidden}
  .match-centre .match-layout{gap:14px}
  .match-centre .content-panel{padding:10px}
  .match-centre .stadium{width:100%}
- .match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex-basis:22px}
- .match-centre .stadium-stand.north{height:30px}.match-centre .stadium-stand.south{height:30px}
- .match-centre .stadium .pitch{height:auto;width:calc(100% - 44px);max-width:none;aspect-ratio:1.6}
+ .match-centre .stadium-stand.west,.match-centre .stadium-stand.east{flex-basis:26px}
+ .match-centre .stadium-stand.north{height:36px}.match-centre .stadium-stand.south{height:56px}
+ .match-centre .stadium .pitch{height:auto;width:calc(100% - 52px);max-width:none;aspect-ratio:1.6}
  .match-centre #pitch-canvas{height:auto;aspect-ratio:1.6}
  .match-centre .stadium-key{font-size:8px}
  .match-centre .ht-mark{font-size:56px}
@@ -255,16 +255,39 @@ body.post-match-open{overflow:hidden}
 @media(min-width:901px) and (max-width:980px){
  .match-centre:has(.match-changes) .stadium .pitch,.match-centre:has(.speed-controls) .stadium .pitch{height:clamp(210px,calc(100dvh - 498px),520px)}
 }
-/* A small decorative technical area, outside the playing surface. */
-.technical-areas{position:relative;z-index:3;height:32px;padding:0 8% 2px;display:flex;align-items:flex-end;justify-content:space-around;gap:12px;pointer-events:none;background:#39443e;border-top:1px solid #98a298;border-bottom:1px solid #131c1a}
-.technical-area{display:flex;align-items:flex-end;gap:8px;--technical:#f6c966}
-.technical-area.away-technical{--technical:#99bdf2}
-.dugout{position:relative;display:flex;align-items:flex-end;justify-content:center;width:92px;height:23px;padding:3px 5px 2px;border:1px solid #a8b4b0;border-bottom:3px solid #8b8f82;border-radius:8px 8px 2px 2px;background:linear-gradient(#405052ed,#172424f5);box-shadow:0 2px 6px #0009}
-.dugout b{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font:8px JetBrains,monospace;letter-spacing:.1em;color:var(--technical);white-space:nowrap;text-shadow:0 1px 3px #000}
-.dugout-seats{display:flex;align-items:end;justify-content:center;gap:3px}.dugout-seats i{width:10px;height:9px;background:#737f7c;border:1px solid #c2c7b8;border-radius:4px 4px 1px 1px;box-shadow:inset 0 -2px #485652}
-.touchline-manager{position:relative;display:block;width:13px;height:31px;flex:none;filter:drop-shadow(0 1px 1px #000a)}
-.manager-head{position:absolute;left:3px;top:1px;width:7px;height:7px;background:#d7b59a;border-radius:50%}
-.manager-body{position:absolute;left:2px;top:8px;width:9px;height:13px;background:#232833;border-radius:3px 3px 2px 2px;border-top:2px solid var(--technical)}
-.manager-body:before,.manager-body:after{content:'';position:absolute;top:2px;width:3px;height:11px;border-radius:2px;background:#303744}.manager-body:before{left:-2px;transform:rotate(12deg)}.manager-body:after{right:-2px;transform:rotate(-12deg)}
-.manager-legs{position:absolute;top:20px;left:3px;width:7px;height:9px;border-left:3px solid #242833;border-right:3px solid #242833}
-@media(max-width:600px){.technical-areas{padding-inline:5%;gap:5px}.technical-area{gap:4px}.dugout{width:68px}.dugout-seats{gap:2px}.dugout-seats i{width:8px}.dugout b{font-size:7px}}
+/* Benches and managers sit over the front row; the stands remain continuous. */
+.technical-areas{position:absolute;z-index:3;left:5%;right:5%;bottom:1px;height:54px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(8px,2vw,18px);padding-bottom:3px;pointer-events:none}
+.technical-managers{display:flex;align-items:flex-end;justify-content:center;gap:12px;flex:none}
+.dugout{pointer-events:auto;position:relative;display:flex;align-items:flex-end;justify-content:center;width:clamp(86px,17vw,130px);height:26px;padding:3px 6px 2px;border:1px solid #acb7af;border-bottom:3px solid #92998d;border-radius:8px 8px 2px 2px;background:linear-gradient(#405052ed,#172424f5);box-shadow:0 2px 6px #0009;--bench-kit:#ffce60}
+.dugout.away-dugout{--bench-kit:#91b8f0}
+.dugout-seats{display:flex;align-items:end;justify-content:center;gap:4px}.dugout-seat{position:relative;display:block;width:13px;height:10px;background:#65736e;border:1px solid #aebbb1;border-radius:4px 4px 1px 1px;box-shadow:inset 0 -2px #3e4d48}
+.bench-player-figure{position:absolute;width:9px;height:8px;left:1px;bottom:1px;border-radius:3px 3px 1px 1px;background:var(--bench-kit);box-shadow:0 0 1px #111}
+.bench-player-figure:before{content:'';position:absolute;top:-6px;left:2px;width:5px;height:6px;border-radius:50%;background:#d4ac8b;box-shadow:0 -1px 0 #393128}
+.touchline-manager{pointer-events:auto;position:relative;display:block;width:20px;height:44px;flex:none;transform-origin:center bottom;filter:drop-shadow(0 1px 1px #000a);--coach-trim:#f6c966}
+.touchline-manager.away{--coach-trim:#91b8f0}
+.manager-head{position:absolute;left:5px;top:2px;width:10px;height:10px;background:var(--coach-skin);border-radius:45% 45% 50% 50%}
+.manager-hair{position:absolute;left:4px;top:0;width:12px;height:5px;background:var(--coach-hair);border-radius:7px 7px 2px 2px}
+.manager-body{position:absolute;left:3px;top:12px;width:14px;height:19px;background:var(--coach-coat);border-radius:4px 4px 2px 2px;border-top:2px solid #c9c8b8;box-shadow:inset 0 -2px #0004}
+.manager-body:after{content:'';position:absolute;top:2px;left:6px;width:2px;height:9px;background:var(--coach-trim);opacity:.85}
+.manager-arm{position:absolute;top:13px;width:4px;height:16px;border-radius:2px;background:var(--coach-coat);transform-origin:2px 2px}.manager-arm.left{left:1px;transform:rotate(12deg)}.manager-arm.right{right:1px;transform:rotate(-12deg)}
+.manager-legs{position:absolute;top:30px;left:5px;width:10px;height:12px;border-left:4px solid #252a30;border-right:4px solid #252a30}
+.attire-track .manager-body{border-top-color:var(--coach-trim);background-image:linear-gradient(90deg,transparent 70%,#ddd7 71% 80%,transparent 81%)}.attire-track .manager-body:after{display:none}
+.attire-knit .manager-body{border-top-color:#e2d2bf;border-radius:5px 5px 2px 2px}.attire-knit .manager-body:after{height:4px;background:#ddd}
+.attire-overcoat .manager-body{height:22px;border-top-color:#cfc8b7}.attire-overcoat .manager-body:after{background:#eee8;height:15px}
+.accessory-glasses .manager-head:after{content:'';position:absolute;left:0;right:0;top:4px;border-top:2px solid #242629}
+.accessory-cap .manager-hair{background:var(--coach-coat);height:6px}.accessory-cap .manager-hair:after{content:'';position:absolute;right:-3px;bottom:0;width:5px;height:2px;background:var(--coach-coat)}
+.accessory-scarf .manager-body{border-top:4px solid var(--coach-trim)}.accessory-scarf .manager-body:after{height:12px}
+.pose-pointing .manager-arm.right,.pose-tactical .manager-arm.right{transform:rotate(-95deg)}
+.pose-folded .manager-arm.left{transform:rotate(-64deg)}.pose-folded .manager-arm.right{transform:rotate(64deg)}
+.pose-animated .manager-arm.right,.pose-passionate .manager-arm.right{transform:rotate(-145deg)}
+.pose-hands-hips .manager-arm.left{transform:rotate(-35deg)}.pose-hands-hips .manager-arm.right{transform:rotate(35deg)}
+.pose-relaxed .manager-body{transform:rotate(5deg)}
+.touchline-manager[data-mood=celebrating].pose-passionate,.touchline-manager[data-mood=celebrating].pose-animated{animation:manager-cheer .65s ease-in-out infinite alternate}
+.touchline-manager[data-mood=celebrating].pose-calm .manager-arm.right,.touchline-manager[data-mood=celebrating].pose-folded .manager-arm.right{transform:rotate(-120deg)}
+.touchline-manager[data-mood=celebrating].pose-tactical .manager-arm.right,.touchline-manager[data-mood=celebrating].pose-pointing .manager-arm.right,.touchline-manager[data-mood=celebrating].pose-hands-hips .manager-arm.right{transform:rotate(-140deg)}
+.touchline-manager[data-mood=winning].pose-passionate,.touchline-manager[data-mood=winning].pose-animated{animation:manager-cheer 1.6s ease-in-out infinite alternate}
+.touchline-manager[data-mood=disappointed]{filter:grayscale(.3) brightness(.85)}
+@keyframes manager-cheer{from{transform:translateY(0)}to{transform:translateY(-4px) rotate(4deg)}}
+.stadium[data-paused=true] .touchline-manager{animation-play-state:paused!important}
+@media(max-width:600px){.technical-areas{left:2%;right:2%;gap:6px}.technical-managers{gap:6px}.dugout{width:clamp(66px,23vw,90px);padding-inline:3px}.dugout-seats{gap:2px}.dugout-seat{width:10px}.bench-player-figure{width:7px;left:0}.bench-player-figure:before{left:1px}}
+@media(prefers-reduced-motion:reduce){.stadium .touchline-manager{animation:none!important}}
