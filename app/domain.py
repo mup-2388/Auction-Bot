@@ -67,6 +67,7 @@ def nominate(s, pid):
     need(not any(x['player_id'] == pid for x in s['sold']), 'Player has already been sold.')
     s['unsold'] = [x for x in s['unsold'] if x != pid]
     s['queue'] = [x for x in s['queue'] if x != pid]
+    s['next_at'] = None; s['queue_paused'] = False; s['queue_remaining'] = None
     s['lot'] = {'id': uuid.uuid4().hex, 'player_id': pid, 'price': s['settings']['opening'], 'leader': None, 'status': 'live', 'deadline': now() + s['settings']['duration'], 'remaining': None, 'bids': []}
     note(s, f"{CATALOG[pid]['name']} is up for auction.", 'lot')
 
@@ -90,6 +91,16 @@ def settle(s, force_unsold=False):
         note(s, f"{CATALOG[pid]['name']} is unsold.", 'unsold')
     lot['deadline'] = None
     lot['remaining'] = None
+    # Only explicitly queued players advance automatically; never select from the catalog at random.
+    s['next_at'] = now() + 8 if s['queue'] and not s.get('queue_paused', False) else None
+    s['queue_remaining'] = 8 if s['queue'] and s.get('queue_paused', False) else None
+
+
+def advance_queue(s):
+    if not s.get('queue') or s.get('queue_paused') or not s.get('next_at') or s['next_at'] > now(): return False
+    need(not s['lot'] or s['lot']['status'] in ('sold','unsold'), 'A lot is still running.')
+    nominate(s, s['queue'][0])
+    return True
 
 
 def bid(s, uid, amount, lot_id, key):
@@ -122,15 +133,26 @@ def bid(s, uid, amount, lot_id, key):
 
 
 def pause_lot(s):
-    lot = s['lot']; need(lot and lot['status'] == 'live', 'No live lot to pause.')
-    need(lot['deadline'] > now(), 'The auction has already reached its deadline.')
-    lot['remaining'] = max(0, lot['deadline'] - now()); lot['deadline'] = None; lot['status'] = 'paused'
+    lot = s['lot']
+    if lot and lot['status'] == 'live':
+        need(lot['deadline'] > now(), 'The auction has already reached its deadline.')
+        lot['remaining'] = max(0, lot['deadline'] - now()); lot['deadline'] = None; lot['status'] = 'paused'
+    elif s.get('next_at') and not s.get('queue_paused'):
+        s['queue_remaining'] = max(0, s['next_at'] - now()); s['next_at'] = None; s['queue_paused'] = True
+    else:
+        raise RuleError('No live lot or queued transition to pause.')
     note(s, 'Auction paused by an organizer.', 'pause')
 
 
 def resume_lot(s):
-    lot = s['lot']; need(lot and lot['status'] == 'paused', 'No paused lot to resume.')
-    lot['deadline'] = now() + lot['remaining']; lot['remaining'] = None; lot['status'] = 'live'
+    lot = s['lot']
+    if lot and lot['status'] == 'paused':
+        lot['deadline'] = now() + lot['remaining']; lot['remaining'] = None; lot['status'] = 'live'
+    elif s.get('queue_paused') and s.get('queue'):
+        s['next_at'] = now() + (s.get('queue_remaining') if s.get('queue_remaining') is not None else 8)
+        s['queue_remaining'] = None; s['queue_paused'] = False
+    else:
+        raise RuleError('No paused lot or queued transition to resume.')
     note(s, 'Auction resumed.', 'pause')
 
 
@@ -241,8 +263,10 @@ def advance(s):
 
 def fill_plan(s):
     need(not s['lot'] or s['lot']['status'] in ('sold','unsold'), 'Finish the current lot before force-filling squads.')
+    need(not s.get('next_at'), 'Pause the queued next lot before force-filling squads.')
     need(not s.get('match') or s['match']['status'] == 'finished', 'Cannot fill squads during a match.')
     used={x['player_id'] for x in s['sold']}
+    used.update(s.get('queue', []))  # queued lots must remain available for the auction
     if s['lot'] and s['lot']['status'] == 'paused': used.add(s['lot']['player_id'])
     available=sorted((p for p in CATALOG.values() if p['id'] not in used and int(p.get('ovr') or 0) <= 70), key=lambda p:(int(p.get('ovr') or 0),p['name']))
     plans=[]

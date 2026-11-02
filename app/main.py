@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from dotenv import load_dotenv
 load_dotenv()
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, RedirectResponse, JSONResponse
+from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -91,17 +91,22 @@ async def scheduler():
                         else:
                             lot['remaining'] = lot['deadline'] - storage_failed_at; lot['deadline'] = None; lot['status'] = 'paused'
                             d.note(recovered, 'Auction paused after a storage interruption. Organizer can resume.', 'pause')
+                    if recovered.get('next_at'):
+                        recovered['queue_remaining'] = max(0, recovered['next_at'] - storage_failed_at); recovered['next_at'] = None; recovered['queue_paused'] = True
+                        d.note(recovered, 'Queued auction paused after a storage interruption.', 'pause')
                     if match and match['status'] == 'live':
                         match['status'] = 'paused'; d.note(recovered, 'Match paused after a storage interruption.', 'pause')
                 storage_failed_at = None
                 await broadcast(); continue
             lot = state['lot']; match = state['match']; t = time.time()
             expire = lot and lot['status'] == 'live' and lot['deadline'] <= t
+            advance = bool(state.get('next_at') and state['next_at'] <= t and not state.get('queue_paused'))
             playing = match and match['status'] == 'live' and t - match['last_tick'] >= 1
-            if not expire and not playing: continue
+            if not expire and not playing and not advance: continue
             with store.transaction() as s:
                 lot = s['lot']; match = s['match']; t = time.time()
                 if lot and lot['status'] == 'live' and lot['deadline'] <= t: d.settle(s)
+                if advance: d.advance_queue(s)
                 if match and match['status'] == 'live':
                     # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                     elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
@@ -109,7 +114,7 @@ async def scheduler():
                     match['elapsed'] = elapsed - steps*2; match['last_tick'] = t
                     for _ in range(steps):
                         if not sim.step(s): break
-            await broadcast(match_only=bool(playing and not expire))
+            await broadcast(match_only=bool(playing and not expire and not advance))
         except asyncio.CancelledError: raise
         except Exception as exc:
             if storage_failed_at is None: storage_failed_at = time.time()
@@ -120,10 +125,16 @@ async def lifespan(app):
     store.setup()
     # A restart must not silently fast-forward a live match.
     state = store.read()
-    if state.get('match') and state['match']['status'] == 'live':
+    if (state.get('match') and state['match']['status'] == 'live') or (state.get('lot') and state['lot']['status'] == 'live') or state.get('next_at'):
         with store.transaction() as s:
-            s['match']['status'] = 'paused'
-            d.note(s, 'Match paused after server restart. Organizer can resume.', 'pause')
+            if s.get('match') and s['match']['status'] == 'live':
+                s['match']['status'] = 'paused'; d.note(s, 'Match paused after server restart. Organizer can resume.', 'pause')
+            if s.get('lot') and s['lot']['status'] == 'live':
+                lot=s['lot']; lot['remaining']=max(0,lot['deadline']-time.time()); lot['deadline']=None; lot['status']='paused'
+                d.note(s, 'Auction paused after server restart. Organizer can resume.', 'pause')
+            if s.get('next_at'):
+                s['queue_remaining']=max(0,s['next_at']-time.time()); s['next_at']=None; s['queue_paused']=True
+                d.note(s, 'Queued auction paused after server restart. Organizer can resume.', 'pause')
     task = asyncio.create_task(scheduler())
     yield
     task.cancel()
@@ -199,6 +210,15 @@ async def current_user(request):
         membership_cache[str(user['id'])]=time.time()+300
     return user
 
+@app.get('/api/faces/{pid}')
+async def player_face(pid: str):
+    from app.faces import get_face
+    if pid not in CATALOG: raise HTTPException(404, 'Player not found.')
+    image = await get_face(pid)
+    if image:
+        return Response(image, media_type='image/png', headers={'Cache-Control':'public, max-age=86400'})
+    return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
+
 @app.get('/api/players')
 async def players(q: str = '', era: str = '', position: str = '', offset: int = 0, limit: int = 30):
     q=q.strip().casefold(); offset=max(0,offset); limit=min(60,max(1,limit))
@@ -243,7 +263,7 @@ async def club_logo(club: str): return {'url':logo(club)}
 
 def perform(s, action, payload, actor, is_admin):
     uid = str(actor['id'])
-    admin_actions={'register','draw','nominate','pause_auction','resume_auction','unsold','undo_sale','create_fixtures','advance','start_match','pause_match','resume_match','speed','trades_enabled','queue_add','queue_next','fill_apply','fill_undo'}
+    admin_actions={'register','draw','nominate','pause_auction','resume_auction','unsold','undo_sale','create_fixtures','advance','start_match','pause_match','resume_match','speed','trades_enabled','queue_add','queue_remove','queue_next','fill_apply','fill_undo'}
     if action in admin_actions and not is_admin: raise HTTPException(403,'Organizer access required.')
     if action == 'register':
         target=str(payload.get('user_id','')); d.need(target.isdigit() and 1 <= len(target) <= 20, 'Enter a valid Discord user ID.'); d.register(s,target,payload.get('name',''))
@@ -274,7 +294,14 @@ def perform(s, action, payload, actor, is_admin):
     elif action == 'trade_reject': d.resolve_trade(s,uid,payload.get('trade_id'),False)
     elif action == 'trades_enabled': s['trades_enabled']=bool(payload.get('enabled')); d.note(s, 'Trading enabled.' if s['trades_enabled'] else 'Trading disabled.')
     elif action == 'queue_add':
-        pid=payload.get('player_id'); d.need(pid in CATALOG,'Player not found.'); d.need(pid not in s['queue'],'Already in queue.'); s['queue'].append(pid)
+        pid=payload.get('player_id'); d.need(pid in CATALOG,'Player not found.'); d.need(pid not in s['queue'],'Already in queue.')
+        d.need(not any(x['player_id']==pid for x in s['sold']), 'Player has already been sold.')
+        d.need(not s.get('lot') or s['lot']['player_id']!=pid or s['lot']['status'] in ('sold','unsold'), 'Player is already in the active lot.')
+        s['queue'].append(pid)
+        if s.get('lot') and s['lot']['status'] in ('sold','unsold') and not s.get('queue_paused') and not s.get('next_at'): s['next_at']=time.time()+8
+    elif action == 'queue_remove':
+        pid=payload.get('player_id'); d.need(pid in s['queue'],'Player is not in the queue.'); s['queue'].remove(pid)
+        if not s['queue']: s['next_at']=None; s['queue_paused']=False; s['queue_remaining']=None
     elif action == 'queue_next':
         d.need(s['queue'],'Queue is empty.'); d.nominate(s,s['queue'][0])
     elif action == 'fill_apply':
