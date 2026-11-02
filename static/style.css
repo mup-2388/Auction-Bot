@@ -93,3 +93,10 @@ body{font-family:var(--body);background:#0c0c10;color:#f4f4f8}
 .demo-user-switch{display:flex;align-items:center;gap:6px}.demo-user-switch .input{width:145px;min-height:36px;padding:6px 8px;font-size:11px}.demo-user-switch .login{white-space:nowrap}
 @media(max-width:760px){.demo-user-switch .input{width:83px;font-size:11px;padding:6px 3px}.demo-user-switch .login{padding:8px 5px;font-size:10px}.topbar{gap:6px}}
 .ovr-badge.ovr-90{background:#ffce60;color:#1a1a1a}.ovr-badge.ovr-80{background:rgba(255,206,96,.2);color:#ffce60;border:1px solid #a48035}.ovr-badge.ovr-70{background:#1e1e28;color:#e0e0e8;border:1px solid #353541}.ovr-badge.ovr-low{background:#1e1e28;color:#aaaabb}
+/* Match clock is deliberately above, not beside, the score. */
+.score-middle{flex-direction:column;gap:2px}.match-minute{line-height:1.2}
+#fulltime-notice{position:fixed;top:80px;left:50%;transform:translate(-50%,-12px);z-index:205;width:min(92vw,540px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s}
+#fulltime-notice.visible{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+.fulltime-card{background:#17171f;border:1px solid #a5813d;border-radius:12px;box-shadow:0 16px 60px #000b;padding:24px;text-align:center}.fulltime-kicker{font:11px JetBrains,monospace;letter-spacing:.18em;color:#ffce60}.fulltime-card h2{font:22px var(--display);margin:10px 0 18px;overflow-wrap:anywhere}.fulltime-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.fulltime-score span{font-size:13px;font-weight:700;overflow-wrap:anywhere}.fulltime-score strong{font:32px var(--display);white-space:nowrap}.fulltime-card p{color:var(--muted);font-size:12px;margin:16px 0}
+@media(max-width:760px){#fulltime-notice{top:70px}.fulltime-card{padding:18px}.fulltime-card h2{font-size:18px}.fulltime-score strong{font-size:27px}.score-middle{gap:2px}}
+@media(prefers-reduced-motion:reduce){#fulltime-notice{transition:none}}

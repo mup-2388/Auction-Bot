@@ -277,3 +277,15 @@ def test_pending_matchday_changes_do_not_leak_lineups():
     sim.request_lineup_change(s,uid,swapped,lineup)
     public=public_match(m)
     assert public['pending']=={uid:True} and m['pending'][uid]['lineup']==swapped
+
+
+@pytest.mark.parametrize('stage', ['League', 'Knockout'])
+def test_fulltime_saves_result_once_and_preserves_draw_or_shootout(stage):
+    s=make_match_for_changes();m=s['match'];f=next(x for x in s['fixtures'] if x['id']==m['fixture_id'])
+    f['stage']=stage;m['minute']=89;m['tick']=89;m['score']=[2,2]
+    m['phase']={'team':m['home'],'carrier':m['lineups'][m['home']][0], 'ball':[.1,.5], 'restart':'goal_kick','last_passer':None}
+    assert sim.step(s) and m['status']=='finished'
+    assert f['status']=='finished' and (f['home_goals'],f['away_goals'])==(2,2)
+    if stage=='League':assert f['winner'] is None
+    else:assert f['winner'] in (m['home'],m['away']) and any(e['type']=='penalties' for e in m['events'])
+    assert len(s['match_history'])==1 and not sim.step(s) and len(s['match_history'])==1
