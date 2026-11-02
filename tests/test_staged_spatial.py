@@ -10,7 +10,10 @@ from test_domain import make_match_for_changes as make_match
 
 
 def staged():
-    s=make_match();s['match']['seed']=17;spatial.initialize(s['match']);return s
+    s=make_match();m=s['match'];m['seed']=17
+    e=spatial.StagedMatchEngine(seed=17);spatial._configure(e,m);e.kickoff(0)
+    m['engine_version']='spatial-4';m['spatial_private']=spatial._serialize(e,0);m['world']={'frames':[spatial._frame(e)],'duration':0,'sequence':0}
+    return s
 
 
 def half_steps(m):
@@ -134,7 +137,8 @@ def test_real_foul_in_area_awards_and_takes_penalty():
 
 def test_kickoff_plays_two_real_completed_passes_and_pausing_freezes_world():
     for seed in range(5):
-        s=staged();m=s['match'];m['seed']=seed;spatial.initialize(m)
+        s=staged();m=s['match'];m['seed']=seed
+        e=spatial.StagedMatchEngine(seed=seed);spatial._configure(e,m);e.kickoff(0);m['spatial_private']=spatial._serialize(e,0)
         m['status']='paused';before=copy.deepcopy(m['spatial_private'])
         assert not sim.step(s) and m['spatial_private']==before
         m['status']='live'

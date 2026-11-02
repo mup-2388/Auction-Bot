@@ -12,8 +12,10 @@ from test_domain import make_match_for_changes
 
 
 def balanced():
-    s=make_match_for_changes();m=s['match'];m['seed']=17;spatial.initialize(m)
-    return s,spatial._restore(m)
+    s=make_match_for_changes();m=s['match'];m['seed']=17
+    e=spatial.BalancedMatchEngine(seed=17);spatial._configure(e,m);e.kickoff(0)
+    m['engine_version']='spatial-5';m['spatial_private']=spatial._serialize(e,0);m['world']={'frames':[spatial._frame(e)],'duration':0,'sequence':0}
+    return s,e
 
 
 def test_defenders_close_down_cover_and_mark_without_everyone_chasing():

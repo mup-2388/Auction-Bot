@@ -1,7 +1,7 @@
 const app=document.querySelector('#app');
 let state=null, pitchLoop=false, me={user:null,is_admin:false}, page='auction', tab='team', players=[], total=0, offset=0, query='', era='', ws, retry, renderPending=false;
 let selectedRound=null, viewSquadId=null, scorerRows=[], watchIds=[], filters={position:'',nation:'',status:'',min_ovr:'',max_age:'',club:''}, nations=[], matchDraft=null, matchPick=null, matchReturnFocus=null;
-let squadDraft=null, squadSelection=null, detailId=null, saleTimer=null, fulltimeTimer=null, fillPreview=null, fillReturnFocus=null;
+let squadDraft=null, squadSelection=null, detailId=null, saleTimer=null, fulltimeTimer=null, fulltimeDelayTimer=null, fulltimeMatchId=null, fillPreview=null, fillReturnFocus=null;
 const cache=new Map();
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const M=x=>`${Number(x||0).toLocaleString()}M`;
@@ -23,12 +23,14 @@ async function receive(s){
   const outcome=s.type!=='match_patch' && previous && s.lot?.id===previous.id && ['live','paused'].includes(previous.status) && ['sold','unsold'].includes(s.lot.status) ? {...s.lot} : null;
   if(s.type==='match_patch' && state){state.match=s.match;state.version=s.version;state.server_time=s.server_time;state.receivedAt=Date.now()/1000}
   else{delete s.type;s.receivedAt=Date.now()/1000;state=s}
-  if(previousMatch && state.match?.id!==previousMatch.id)closeFullTime();
+  if(previousMatch && state.match?.id!==previousMatch.id)closeFullTime(false);
   const finished=previousMatch && previousMatch.id===state.match?.id && ['live','paused'].includes(previousMatch.status) && state.match.status==='finished' ? state.match : null;
   if(s.type==='match_patch'&&state){await loadPlayers((state.match?.events||[]).map(e=>e.player))}else await hydrate();
   if(finished&&matchDraft)closeMatchEditor();
-  if(!finished&&s.type==='match_patch'&&page==='match'&&document.querySelector('#pitch-canvas'))patchMatchPage();else scheduleRender();
-  if(outcome)showAuctionResult(outcome);if(finished)showFullTime(finished);
+  if(finished&&page==='match')fulltimeMatchId=finished.id;
+  if(s.type==='match_patch'&&page==='match'&&document.querySelector('#pitch-canvas'))patchMatchPage();else scheduleRender();
+  if(outcome)showAuctionResult(outcome);
+  if(finished){clearTimeout(fulltimeDelayTimer);const wait=page==='match'?Math.max(0,Number(finished.world?.duration||0)*1000):0;fulltimeDelayTimer=setTimeout(()=>showFullTime(finished),wait)}
 }
 function showAuctionResult(lot){
   const p=player(lot.player_id),winner=lot.leader&&state.managers[lot.leader],el=document.querySelector('#sale-notice');
@@ -44,7 +46,7 @@ function showFullTime(match){
   el.innerHTML=`<div class="fulltime-card"><span class="fulltime-kicker">FULL TIME</span><h2>${result}</h2><div class="fulltime-score"><span>${esc(name(match.home))}</span><strong>${home} – ${away}</strong><span>${esc(name(match.away))}</span></div><p>Final result saved · Match report available in Fixtures</p><button class="btn" id="fulltime-close">DISMISS</button></div>`;
   el.classList.add('visible');clearTimeout(fulltimeTimer);fulltimeTimer=setTimeout(closeFullTime,8000);
 }
-function closeFullTime(){clearTimeout(fulltimeTimer);document.querySelector('#fulltime-notice').classList.remove('visible')}
+function closeFullTime(goFixtures=true){clearTimeout(fulltimeTimer);clearTimeout(fulltimeDelayTimer);document.querySelector('#fulltime-notice').classList.remove('visible');const returnToFixtures=goFixtures&&fulltimeMatchId&&page==='match';fulltimeMatchId=null;if(returnToFixtures){page='fixtures';render();window.scrollTo(0,0)}}
 function showFillPreview(){
   fillReturnFocus=document.activeElement;
   const el=document.querySelector('#fill-dialog'), count=fillPreview.plan.reduce((n,x)=>n+x.players.length,0);
@@ -111,7 +113,7 @@ function matchPresentation(m){
  return '';
 }
 function matchPage(){
- const m=state.match;if(!m||m.status==='finished')return title('MATCHDAY','MATCH CENTRE','The pitch comes alive when the organizer starts a fixture.')+'<div class="panel content-panel empty">No match is being played. Browse fixtures for the schedule.</div>';
+ const m=state.match;if(!m||(m.status==='finished'&&fulltimeMatchId!==m.id))return title('MATCHDAY','MATCH CENTRE','The pitch comes alive when the organizer starts a fixture.')+'<div class="panel content-panel empty">No match is being played. Browse fixtures for the schedule.</div>';
  const mine=me.user&&[m.home,m.away].includes(me.user.id),uid=me.user?.id;
  return title('MATCHDAY','MATCH CENTRE','Live action, one match at a time.',`<span class="tag">${esc(m.status.toUpperCase())} · ${m.speed}×</span>`)+`<div class="match-layout"><section class="panel content-panel"><div class="scoreboard"><div class="club">${esc(name(m.home))}<small>HOME</small></div><div class="score-middle"><span class="match-minute">${m.minute}′</span><strong>${m.score[0]} <span style="color:var(--muted)">:</span> ${m.score[1]}</strong></div><div class="club">${esc(name(m.away))}<small>AWAY</small></div></div><div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div><p class="hint" id="visual-caption">${m.world?'Spatial simulation · compressed match time; experimental model.':'Legacy event-driven match overview; positions are approximate.'}</p>${mine&&m.status!=='finished'?`<div class="match-changes"><button class="btn primary" id="match-editor-open" ${m.pending[uid]?'disabled':''}>EDIT MATCHDAY XI & BENCH</button><p class="hint">${m.subs[uid]} / 3 substitutions used · Position swaps and substitutions apply at the next stoppage.${m.pending[uid]?' A change is waiting.':''}</p></div>`:''}${me.is_admin&&m.status!=='finished'?`<div class="speed-controls"><button class="btn" data-action="${m.status==='live'?'pause_match':'resume_match'}">${m.status==='live'?'PAUSE':'RESUME'}</button><span class="label">SPEED</span>${[1,2,4].map(n=>`<button class="btn ${m.speed===n?'selected-speed':''}" data-speed="${n}" aria-pressed="${m.speed===n}">${n}×</button>`).join('')}</div>`:''}</section><section class="panel match-aside"><div class="panel-head"><h2>MATCH FEED</h2><small>${m.minute}′</small></div><div class="list event-log">${[...m.events].reverse().map(e=>`<div class="row" data-event-id="${e.id}"><span class="badge">${e.minute}′</span><div class="row-main"><strong>${esc(e.text)}</strong></div></div>`).join('')}</div>${matchStats(m)}</section></div>`;
 }
@@ -122,6 +124,7 @@ function patchMatchPage(){
  for(const selector of ['.scoreboard','.match-aside','.match-changes','.speed-controls','.page-top .tag']){
   const old=app.querySelector(selector),fresh=tmp.querySelector(selector);
   if(old&&fresh&&old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh);
+  else if(old&&!fresh)old.remove();
  }
  const old=app.querySelector('.match-moment, .restart-banner'),fresh=tmp.querySelector('.match-moment, .restart-banner');
  if(old&&fresh){if(old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh)}
