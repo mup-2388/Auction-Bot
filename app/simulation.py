@@ -44,6 +44,7 @@ def start(s, fixture_id):
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
     from app.tactics import from_saved
     s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: from_saved(home['tactics']), away['id']: from_saved(away['tactics'])}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
+    s['match']['rating_model']=2
     s['match']['performance']={uid:{pid:{'starter':True} for pid in s['match']['lineups'][uid]} for uid in (home['id'],away['id'])}
     f['status'] = 'live'
     from app import spatial
@@ -273,6 +274,11 @@ def player_ratings(m):
                    + min(.9,.18*counts.get('saves',0))
                    - .08*counts.get('fouls',0) - .15*counts.get('yellow_cards',0)
                    - .7*counts.get('red_cards',0) - .04*counts.get('offsides',0))
+            # Matches started before these outcomes were tracked keep their old
+            # formula instead of receiving misleading partial-match penalties.
+            if m.get('rating_model')==2:
+                value-=min(.8,.10*counts.get('failed_passes',0))
+                value-=min(.6,.12*counts.get('missed_shots',0))+.55*counts.get('missed_penalties',0)
             ratings[uid].append({'player':pid,'starter':counts.get('starter',False),
                                  'rating':round(_clamp(value,3.,10.),1),'events':dict(counts)})
     return ratings

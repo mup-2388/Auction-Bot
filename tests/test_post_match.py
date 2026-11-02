@@ -100,7 +100,7 @@ def test_complete_varied_match_report_matches_simulated_events():
         assert len(goals)==m['score'][n]==sum(r['events'].get('goals',0) for r in rows)
         assert sum(bool(e.get('assist')) for e in goals)==sum(r['events'].get('assists',0) for r in rows)
         assert sum(r['events'].get('completed_passes',0) for r in rows)==m['stats'][uid]['completed_passes']
-        assert all(r['events'].get('completed_passes',0)<=r['events'].get('passes',0) for r in rows)
+        assert all(r['events'].get('completed_passes',0)+r['events'].get('failed_passes',0)<=r['events'].get('passes',0) for r in rows)
     assert s['match_history'][-1]['ratings']==m['ratings']
 
 
