@@ -12,7 +12,7 @@ A fresh, Discord-connected football auction prototype for one community: the auc
 - Discord login, server-side organizer ID allowlist, current guild membership check (cached up to five minutes), anonymous read-only viewing, server-side sessions/CSRF checks and a shared-secret bot bridge.
 - Mobile-friendly web screens for auction, player search/details, squad and fixed formation/tactics selections, teams, fixtures, standings and match centre. A simplified animated 2D pitch is **illustrative**, not physical player tracking; the event feed is authoritative. The squad editor uses fixed formation slots on a pitch: tap a player, then another slot or bench player to swap (desktop drag-and-drop also works). The goalkeeper slot must contain a goalkeeper.
 - League, double league, knockout, groups → knockout and league → playoffs. Matches run sequentially. Knockout currently requires a power-of-two team count; groups currently support 4, 8, 16 or 32 teams. Standings tiebreakers are points, goal difference, goals scored, then club name. Penalty shootouts use a simple random winner, not kick-by-kick simulation.
-- Incremental seeded matches (90 ticks, roughly 3 minutes at 1×), team attributes, position fit, selected tactics, shots/saves/goals, simple possession/restarts, and up to 3 manager-requested substitutions at stoppages. Organizers can pause/resume/change speed; no match-skip button. Completed event logs and scores are stored for match reports. Fatigue and chemistry are off.
+- Incremental seeded matches (90 ticks, roughly 3 minutes at 1×), team attributes, position fit, selected tactics, shots/saves/goals, simple possession/restarts, and up to 3 manager-requested substitutions at stoppages. The matchday XI/bench editor also supports starter position swaps without using a substitution; both types of change apply at the next stoppage, with formation and tactics locked. Substituted-off players cannot return. Organizers can pause/resume/change speed; no match-skip button. Completed event logs and scores are stored for match reports. Fatigue and chemistry are off.
 - Bot commands `/register_manager`, `/signup_reactions`, `/draw`, `/balance`, `/squad`, `/player`, `/fixtures`, `/table`, `/auction_pause`, `/auction_resume`, `/watch`, `/trade`, `/trades`, `/accepttrade`, `/rejecttrade`. Trading is disabled by default; an organizer can enable it on the website. Bot squad, fixture and table graphics use mplsoccer/Matplotlib or Pillow.
 
 ## Local setup
@@ -37,6 +37,18 @@ DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./preview.
 ```
 
 The demo seed now includes a saved XI, two substitutes and three open squad places per manager, plus seven queued lots. If you already have an old demo database, re-run the seed command above to see this new setup; **re-seeding deletes that demo database’s existing event data**. The `DEMO LOGIN` button logs in as a fictional organizer. **Never set `DEMO_MODE=true` on a public/production deployment.** The seed script erases the database selected by `DATABASE_URL`; do not point it at event data.
+
+### 32-manager match demo
+
+To try a league with **32 fictional managers, 16 unique players and a saved XI per club**, plus 496 league fixtures, create a separate new local SQLite database:
+
+```sh
+DEMO_MODE=true python -m scripts.seed_full_demo --db ./demo-32.db
+DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./demo-32.db \
+  uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+The 32-team seed refuses to overwrite an existing file and does not import real event data. Use **Demo Login**, open Fixtures, and press **Play** on a match. It opens Match Centre automatically. The demo-only manager switcher lets you try either participating manager's XI/bench editor; switch back to Demo 1 for organizer controls. Do not enable demo mode on a public or production server. The synthetic player assignments and 25M prices are for testing only.
 
 ## If the layout looks broken after updating
 
@@ -66,7 +78,7 @@ python -m pytest -q
 node --check static/app.js
 ```
 
-The tests cover queued auto-advance and pauses, face-proxy allowlisting/fallback, auction reserve/idempotency/pause/undo, simultaneous same-price bids, goalkeeper slots, 32-team fixture counts, substitutions and repeatability, force-fill undo, and CSRF/authorization basics. A **local-only**, demo-data-mutating WebSocket/bid smoke test is available with `python -m scripts.load_test` after starting the demo on `127.0.0.1:8000`. One run in the development sandbox connected 42 local sockets and sent 32 concurrent bids with 0 HTTP server errors; p95 was about 1.0s. This is **not** an India latency, hosted-capacity or endurance test and does not prove event readiness.
+The tests cover queued auto-advance and pauses, face-proxy allowlisting/fallback, auction reserve/idempotency/pause/undo, simultaneous same-price bids, goalkeeper slots, 32-team fixture counts, visual match lineup swaps, substitutions and repeatability, the non-destructive 32-team demo, player filters, force-fill undo, and CSRF/authorization basics. A **local-only**, demo-data-mutating WebSocket/bid smoke test is available with `python -m scripts.load_test` after starting the demo on `127.0.0.1:8000`. One run in the development sandbox connected 42 local sockets and sent 32 concurrent bids with 0 HTTP server errors; p95 was about 1.0s. This is **not** an India latency, hosted-capacity or endurance test and does not prove event readiness.
 
 ## Player data and sources
 

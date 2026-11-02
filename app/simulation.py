@@ -54,22 +54,54 @@ def add(match, kind, text, team=None, player=None, **extra):
     event.update(extra); match['events'].append(event)
 
 
-def request_sub(s, uid, off, on):
-    m = s.get('match'); uid = str(uid)
+def request_lineup_change(s, uid, lineup, expected):
+    """Queue positional swaps and up to the remaining substitutions at a stoppage."""
+    m=s.get('match');uid=str(uid)
     need(m and m['status'] in ('live','paused'), 'There is no active match.')
-    need(uid in (m['home'], m['away']), 'Only a participating manager can substitute.')
-    need(m['subs'][uid] < 3, 'You have used all three substitutions.')
+    need(uid in (m['home'],m['away']), 'Only a participating manager can change their team.')
+    current=m['lineups'][uid];bench=m['bench'][uid]
+    need(isinstance(expected,list) and expected==current, 'The lineup changed; reopen the matchday editor.')
+    need(uid not in m['pending'], 'A lineup change is already waiting for a stoppage.')
+    need(isinstance(lineup,list) and len(lineup)==11 and all(isinstance(x,str) for x in lineup) and len(set(lineup))==11, 'Choose exactly 11 different players.')
+    need(all(pid in current or pid in bench for pid in lineup), 'Only on-field players and available substitutes can be selected.')
+    need(is_gk(lineup[0]), 'The goalkeeper slot requires a goalkeeper.')
+    outgoing=[pid for pid in current if pid not in lineup]
+    incoming=[pid for pid in lineup if pid not in current]
+    need(len(outgoing)==len(incoming), 'Each substitution needs one player off and one player on.')
+    need(len(incoming)<=3-m['subs'][uid], 'This would exceed your three-substitution limit.')
+    need(lineup!=current, 'There are no lineup changes to submit.')
+    m['pending'][uid]={'lineup':lineup[:], 'expected':current[:], 'off':outgoing, 'on':incoming}
+
+
+def request_sub(s, uid, off, on):
+    # Backward-compatible single-substitution API.
+    m=s.get('match');uid=str(uid)
+    need(m and m['status'] in ('live','paused') and uid in (m['home'],m['away']), 'No active match for this manager.')
     need(off in m['lineups'][uid] and on in m['bench'][uid], 'Choose an on-field player and an available substitute.')
-    need(uid not in m['pending'], 'A substitution is already waiting for a stoppage.')
-    m['pending'][uid] = {'off': off, 'on': on}
+    lineup=m['lineups'][uid][:];lineup[lineup.index(off)]=on
+    request_lineup_change(s,uid,lineup,m['lineups'][uid][:])
 
 
 def apply_subs(m):
     for uid, change in list(m['pending'].items()):
-        off,on = change['off'],change['on']
-        if off in m['lineups'][uid] and on in m['bench'][uid] and m['subs'][uid] < 3:
-            i = m['lineups'][uid].index(off); m['lineups'][uid][i] = on; m['bench'][uid].remove(on); m['subs'][uid] += 1
-            add(m,'substitution',f"{CATALOG[on]['name']} replaces {CATALOG[off]['name']}.", uid, on)
+        # Existing snapshots may contain an old single-substitution request.
+        if isinstance(change.get('off'),str):
+            off,on=change['off'],change['on'];current=m['lineups'][uid]
+            if off not in current or on not in m['bench'][uid] or m['subs'][uid]>=3:
+                del m['pending'][uid];continue
+            lineup=current[:];lineup[lineup.index(off)]=on
+            change={'lineup':lineup,'expected':current[:],'off':[off],'on':[on]}
+        current=m['lineups'][uid];incoming=change['on'];outgoing=change['off']
+        if current==change['expected'] and all(pid in m['bench'][uid] for pid in incoming) and m['subs'][uid]+len(incoming)<=3:
+            m['lineups'][uid]=change['lineup'][:]
+            m['bench'][uid]=[pid for pid in m['bench'][uid] if pid not in incoming]
+            m['subs'][uid]+=len(incoming)
+            if len(incoming)==1:
+                add(m,'substitution',f"{CATALOG[incoming[0]]['name']} replaces {CATALOG[outgoing[0]]['name']}.",uid,incoming[0])
+            elif incoming:
+                add(m,'substitution',f"{', '.join(CATALOG[p]['name'] for p in incoming)} replace {', '.join(CATALOG[p]['name'] for p in outgoing)}.",uid)
+            if not incoming or any(current.index(pid)!=m['lineups'][uid].index(pid) for pid in current if pid in m['lineups'][uid]):
+                add(m,'lineup_change','Players change positions on the pitch.',uid)
         del m['pending'][uid]
 
 

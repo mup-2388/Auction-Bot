@@ -84,3 +84,34 @@ def test_watchlist_is_private_to_registered_manager():
         result=c.get('/api/my-watchlist');assert result.json()==['current-0'] and result.headers['cache-control']=='no-store'
         assert 'watchlist' not in c.get('/api/state').json()['managers']['1']
         c.post('/auth/demo/2');assert c.get('/api/my-watchlist').json()==[]
+
+
+def test_player_filters_use_event_status_and_catalog_attributes():
+    from app import store, domain as d
+    with TestClient(app) as c:
+        with store.transaction() as s:
+            s.clear();s.update(store.initial());d.register(s,'1','One');s['managers']['1']['club']='Arsenal'
+            s['sold']=[{'player_id':'current-0','manager_id':'1','price':25,'at':0,'lot_id':'sale-1'}];s['unsold']=['current-1']
+        def ids(**params): return [p['id'] for p in c.get('/api/players',params=params).json()['players']]
+        assert 'current-0' in ids(q='Mbappé',status='sold')
+        assert 'current-0' not in ids(q='Mbappé',status='available')
+        assert 'current-1' in ids(q='Vinícius',status='skipped')
+        assert 'current-0' in ids(nation='France',position='FWD',club='Madrid',min_ovr=85,max_age=30)
+        assert 'current-0' not in ids(nation='France',position='GK',club='Madrid')
+        assert 'France' in c.get('/api/players').json()['nations']
+        assert c.get('/api/players',params={'status':'bogus'}).status_code==400
+
+
+def test_full_demo_is_complete_and_refuses_overwrite(tmp_path):
+    import json, sqlite3, subprocess, sys
+    db=tmp_path/'full-demo.db';env={**os.environ,'DEMO_MODE':'true'}
+    cmd=[sys.executable,'-m','scripts.seed_full_demo','--db',str(db)]
+    subprocess.run(cmd,env=env,check=True,capture_output=True)
+    before=db.read_bytes()
+    with sqlite3.connect(db) as connection:s=json.loads(connection.execute('select data from event_state where id=1').fetchone()[0])
+    assert len(s['managers'])==32 and len(s['sold'])==512 and len(s['fixtures'])==496
+    assert len({pid for m in s['managers'].values() for pid in m['players']})==512
+    assert all(len(m['players'])==16 and len(m['lineup'])==11 and m['budget']==600 for m in s['managers'].values())
+    from app.domain import is_gk
+    assert all(sum(is_gk(pid) for pid in m['players'])==2 for m in s['managers'].values())
+    assert subprocess.run(cmd,env=env,capture_output=True).returncode!=0 and db.read_bytes()==before

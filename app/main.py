@@ -51,6 +51,8 @@ def public_match(match):
     result = dict(match)
     if result['status'] != 'finished': result.pop('tactics',None)
     result['events'] = result.get('events', [])[-20:]
+    # Indicate a pending change without exposing an opponent's planned XI.
+    result['pending'] = {uid: True for uid in result.get('pending', {})}
     return result
 
 def snapshot(s):
@@ -241,11 +243,31 @@ async def player_face(pid: str):
     return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
 
 @app.get('/api/players')
-async def players(q: str = '', era: str = '', position: str = '', offset: int = 0, limit: int = 30):
-    q=q.strip().casefold(); offset=max(0,offset); limit=min(60,max(1,limit))
-    items=[p for p in CATALOG.values() if (not q or q in p['name'].casefold() or q in p.get('club','').casefold()) and (not era or p['era']==era) and (not position or p.get('position')==position.upper())]
+async def players(q: str = '', era: str = '', position: str = '', nation: str = '', status: str = '', min_ovr: int = 0, max_age: int = 0, club: str = '', offset: int = 0, limit: int = 30):
+    q=q.strip().casefold(); club=club.strip().casefold(); offset=max(0,offset); limit=min(60,max(1,limit))
+    positions={'GK':{'GK'},'DEF':{'CB','LB','RB','LWB','RWB'},'MID':{'CM','CDM','CAM','DM','AM','LM','RM'},'FWD':{'ST','CF','SS','LW','RW','LWF','RWF'}}
+    position=position.upper(); groups=positions.get(position,{position}) if position and position!='ALL' else None
+    if status not in ('','available','sold','skipped'): raise HTTPException(400,'Unknown player status.')
+    event=store.read();sold={x['player_id'] for x in event['sold']};skipped=set(event['unsold'])-sold
+    def matches(p):
+        pid=p['id']; name=str(p.get('name') or '').casefold(); pc=str(p.get('club') or '').casefold()
+        if q and q not in name and q not in pc: return False
+        if club and club not in pc: return False
+        if era and p['era']!=era: return False
+        if groups and p.get('position') not in groups: return False
+        if nation and p.get('country')!=nation: return False
+        if status=='sold' and pid not in sold: return False
+        if status=='skipped' and pid not in skipped: return False
+        if status=='available' and (pid in sold or pid in skipped): return False
+        if int(p.get('ovr') or 0)<min_ovr: return False
+        if max_age:
+            try:
+                if not p.get('age') or int(p['age'])>max_age:return False
+            except (ValueError, TypeError):return False
+        return True
+    items=[p for p in CATALOG.values() if matches(p)]
     items.sort(key=lambda p: (-int(p.get('ovr') or 0),p['name']))
-    return {'total':len(items),'players':[public_player(p['id']) for p in items[offset:offset+limit]]}
+    return {'total':len(items),'players':[public_player(p['id']) for p in items[offset:offset+limit]],'nations':sorted({p.get('country') for p in CATALOG.values() if p.get('country')})}
 
 @app.get('/api/players/batch')
 async def player_batch(ids: str = ''):
@@ -310,6 +332,7 @@ def perform(s, action, payload, actor, is_admin):
         m=s.get('match'); speed=payload.get('speed'); d.need(m and m['status'] in ('live','paused'),'No active match.'); d.need(type(speed) is int and speed in (1,2,4),'Choose 1×, 2× or 4×.')
         m['speed']=speed; m['last_tick']=time.time()
     elif action == 'substitute': sim.request_sub(s,uid,payload.get('off'),payload.get('on'))
+    elif action == 'match_lineup': sim.request_lineup_change(s,uid,payload.get('lineup'),payload.get('expected'))
     elif action == 'trade_offer': return d.offer_trade(s,uid,str(payload.get('other','')),payload.get('give'),payload.get('receive'))
     elif action == 'trade_accept': d.resolve_trade(s,uid,payload.get('trade_id'),True)
     elif action == 'trade_reject': d.resolve_trade(s,uid,payload.get('trade_id'),False)

@@ -234,3 +234,46 @@ def test_old_idle_state_can_be_resumed_into_catalog(monkeypatch):
     d.nominate(s,pid);d.settle(s);s['next_at']=None
     assert not d.advance_queue(s)
     d.resume_lot(s);clock[0]=1003;assert d.advance_queue(s)
+
+
+def make_match_for_changes():
+    s=make_event();gks=[p['id'] for p in CATALOG.values() if p['position']=='GK'][:4]
+    field=[p['id'] for p in CATALOG.values() if p['position']!='GK'][:28]
+    for i,uid in enumerate(('1','2')):
+        m=s['managers'][uid];m['players']=[gks[i],gks[i+2]]+field[i*14:i*14+14];m['lineup']=[gks[i]]+field[i*14:i*14+10]
+    d.league_fixtures(s,'league');sim.start(s,s['fixtures'][0]['id'])
+    return s
+
+
+def test_visual_match_lineup_swaps_and_substitutions_apply_at_stoppage():
+    s=make_match_for_changes();m=s['match'];uid=m['home'];original=m['lineups'][uid][:]
+    swapped=original[:];swapped[1],swapped[2]=swapped[2],swapped[1]
+    sim.request_lineup_change(s,uid,swapped,original)
+    assert m['lineups'][uid]==original and m['subs'][uid]==0
+    with pytest.raises(d.RuleError,match='already waiting'):sim.request_lineup_change(s,uid,swapped,original)
+    sim.apply_subs(m);assert m['lineups'][uid]==swapped and m['subs'][uid]==0
+    off=swapped[3];incoming=m['bench'][uid][1];new=swapped[:];new[3]=incoming
+    sim.request_lineup_change(s,uid,new,swapped);assert m['subs'][uid]==0
+    sim.apply_subs(m);assert m['lineups'][uid]==new and m['subs'][uid]==1
+    assert incoming not in m['bench'][uid] and off not in m['bench'][uid]
+    with pytest.raises(d.RuleError,match='lineup changed'):sim.request_lineup_change(s,uid,original,swapped)
+    with pytest.raises(d.RuleError,match='available substitutes'):
+        new2=new[:];new2[3]=off;sim.request_lineup_change(s,uid,new2,new)
+
+
+def test_match_lineup_auth_keeper_and_limit():
+    s=make_match_for_changes();m=s['match'];uid=m['home'];current=m['lineups'][uid][:]
+    with pytest.raises(d.RuleError,match='participating'):sim.request_lineup_change(s,'not-a-manager',current,current)
+    bad=current[:];bad[0],bad[1]=bad[1],bad[0]
+    with pytest.raises(d.RuleError,match='goalkeeper'):sim.request_lineup_change(s,uid,bad,current)
+    m['subs'][uid]=2;new=current[:];new[1:3]=m['bench'][uid][1:3]
+    with pytest.raises(d.RuleError,match='three-substitution'):sim.request_lineup_change(s,uid,new,current)
+
+
+def test_pending_matchday_changes_do_not_leak_lineups():
+    from app.main import public_match
+    s=make_match_for_changes();m=s['match'];uid=m['home'];lineup=m['lineups'][uid][:]
+    swapped=lineup[:];swapped[1],swapped[2]=swapped[2],swapped[1]
+    sim.request_lineup_change(s,uid,swapped,lineup)
+    public=public_match(m)
+    assert public['pending']=={uid:True} and m['pending'][uid]['lineup']==swapped
