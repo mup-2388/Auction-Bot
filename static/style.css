@@ -322,7 +322,7 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .penalty-card{border-color:#ffce60;background:linear-gradient(135deg,#302514,#15151e 65%)}
 .penalty-symbol{width:clamp(40px,7vw,70px);height:clamp(40px,7vw,70px);flex:none}.penalty-symbol svg{display:block;width:100%;height:100%}
 .penalty-card .incident-copy strong{font-size:clamp(28px,5vw,44px)}
-.assist-boot{display:inline-block;width:15px;height:15px;vertical-align:-3px;color:var(--gold)}
+.assist-boot{display:inline-block;width:19px;height:13px;vertical-align:-2px;object-fit:contain}
 .post-player{width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
 .post-player:hover,.profile-match-row:hover{background:#ffffff09}
 .player-match-summary{display:flex;justify-content:space-between;gap:8px;color:var(--gold);font-size:10px;margin:12px 0}

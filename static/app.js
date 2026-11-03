@@ -47,7 +47,8 @@ function firstPostMatchTeam(match){
   const winner=fixture?.winner||(match.score[0]>match.score[1]?match.home:match.score[1]>match.score[0]?match.away:null);
   return winner||([match.home,match.away].sort((a,b)=>name(a).localeCompare(name(b))||String(a).localeCompare(String(b)))[0]);
 }
-const assistBoot=()=>`<svg class="assist-boot" viewBox="0 0 24 24" role="img" aria-label="Assist"><path fill="currentColor" d="M5 3h8l-1 7 3 2 5 2c1 .4 2 1.4 2 2.5V19H3v-3c0-1.3.5-2.4 1.4-3.4L7 10 5 3zm1 18h3v-1H6v1zm9 0h3v-1h-3v1z"/></svg>`;
+// Locally hosted, Apache-2.0 football cleat; see static/assets/icons/NOTICE.md.
+const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/assist-boot.svg" alt="Assist">`;
 const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
 function playerMatchBreakdown(row,model){
  if(!row?.events)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match.</p>';
