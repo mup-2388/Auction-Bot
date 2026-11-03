@@ -546,7 +546,7 @@ def quick_sim_batch(match_id):
         if not m or m.get('id')!=match_id or m.get('status')!='live' or m.get('quick_sim',{}).get('status')!='running':
             return 'stopped'
         job=m['quick_sim']
-        for _ in range(4):
+        for _ in range(8):
             if m['status']!='live':break
             if job['iterations']>=2000:
                 m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
@@ -572,7 +572,7 @@ async def run_quick_sim(match_id):
             result=await asyncio.to_thread(quick_sim_batch,match_id)
             if result!='running':
                 await broadcast();return
-            await asyncio.sleep(.01)
+            await asyncio.sleep(.001)
     except asyncio.CancelledError:
         raise
     except Exception as exc:

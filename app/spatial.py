@@ -12,7 +12,7 @@ from app.catalog import CATALOG
 from app.formations import FORMATIONS
 from app.vendor.betterball import pitch
 from app.vendor.betterball.analysis.xg import xg as xg_model
-from app.vendor.betterball.sim.engine import MatchEngine, State, Flight, DT, FOV, OPEN_BODY
+from app.vendor.betterball.sim.engine import MatchEngine, State, Flight, DT, FOV, OPEN_BODY, TURN_PRESSED, TURN_ON_BALL, TURN_OFF_BALL
 
 # Three model seconds per real second at 1x. Spatial-2/3 use nine model
 # minutes; spatial-4/5/6 use 7.2. Spatial-1 retains 18 model minutes.
@@ -25,6 +25,23 @@ def _clamp(x, lo, hi): return max(lo, min(hi, x))
 
 
 class SpatialEngine(MatchEngine):
+    def turn_bodies(self):
+        if not getattr(self,'quick_calculation',False):
+            return super().turn_bodies()
+        # Identical body-turn equations without a NumPy scalar clip for every
+        # player on every fixed physics step. The full motion still runs.
+        s=self.s;speed=np.linalg.norm(self.vel,axis=1)
+        for i in range(self.n):
+            if s.mode=='owned' and s.owner==i:
+                goal=self.raw(np.array([105.0,34.0]),self.team[i])
+                d=self.vel[i] if speed[i]>1.5 else goal-self.pos[i]
+                rate=TURN_PRESSED if self.nearest_opp_dist(i)<2.5 else TURN_ON_BALL
+            else:
+                d=self.vel[i] if speed[i]>3.5 else s.ball-self.pos[i]
+                rate=TURN_OFF_BALL
+            want=math.atan2(d[1],d[0]);diff=(want-self.face[i]+math.pi)%(2*math.pi)-math.pi
+            step=rate*DT;self.face[i]+=float(_clamp(diff,-step,step))
+
     def log(self, etype, player, **kw):
         ev=super().log(etype, player, **kw)
         if player is not None:
@@ -372,8 +389,13 @@ class StagedMatchEngine(MatchdayEngine):
                 elif self.team[f.passer]!=team:
                     field=[k for k in active if not self.is_gk[idx[k]]]
                     if field:
-                        k=min(field,key=lambda x:pitch.point_segment_distance(self.pos[idx[x]][None],s.ball,f.target)[0])
-                        if pitch.point_segment_distance(self.pos[idx[k]][None],s.ball,f.target)[0]<5:
+                        if getattr(self,'quick_calculation',False):
+                            distances=pitch.point_segment_distance(self.pos[idx[field]],s.ball,f.target)
+                            nearest=int(np.argmin(distances));k=field[nearest];distance=distances[nearest]
+                        else:
+                            k=min(field,key=lambda x:pitch.point_segment_distance(self.pos[idx[x]][None],s.ball,f.target)[0])
+                            distance=pitch.point_segment_distance(self.pos[idx[k]][None],s.ball,f.target)[0]
+                        if distance<5:
                             line=f.target-s.ball;fraction=np.clip(((self.pos[idx[k]]-s.ball)@line)/(line@line+1e-9),0,1)
                             target[k]=s.ball+fraction*line;cap[k]=self.pace[idx[k]]
             if s.mode=='loose':
@@ -424,7 +446,15 @@ class BalancedMatchEngine(StagedMatchEngine):
             cap[k] = self.pace[idx[k]] * .68
         # Assign nearby attackers at most one marker each; stay goal-side and
         # preserve zones instead of sending all eleven players to the ball.
-        candidates = [(np.linalg.norm(shape[k] - P[j]), k, j) for k in field for j in opponent if j != s.owner]
+        # For background calculation, compute the same pairwise distances in
+        # one NumPy operation rather than hundreds of tiny calls per tick.
+        # Keep the same candidate order and distance/k/j tie-breaking.
+        if getattr(self, 'quick_calculation', False):
+            eligible = [j for j in opponent if j != s.owner]
+            distances = np.linalg.norm(shape[field, None, :] - P[eligible][None, :, :], axis=2)
+            candidates = [(distances[a, b], k, j) for a, k in enumerate(field) for b, j in enumerate(eligible)]
+        else:
+            candidates = [(np.linalg.norm(shape[k] - P[j]), k, j) for k in field for j in opponent if j != s.owner]
         used_k, used_j = set(), set()
         for distance, k, j in sorted(candidates):
             if distance > 14 or k in used_k or j in used_j:
@@ -452,8 +482,13 @@ class BalancedMatchEngine(StagedMatchEngine):
                 shape[receiver_guard] = end + np.array([-1., 0.]);cap[receiver_guard] = self.pace[idx[receiver_guard]]
             others = [k for k in field if k != receiver_guard]
             if others:
-                lane = min(others, key=lambda k: pitch.point_segment_distance(P[idx[k]][None], B, end)[0])
-                if pitch.point_segment_distance(P[idx[lane]][None], B, end)[0] < 4:
+                if getattr(self,'quick_calculation',False):
+                    distances=pitch.point_segment_distance(P[idx[others]],B,end)
+                    nearest=int(np.argmin(distances));lane=others[nearest];distance=distances[nearest]
+                else:
+                    lane = min(others, key=lambda k: pitch.point_segment_distance(P[idx[k]][None], B, end)[0])
+                    distance = pitch.point_segment_distance(P[idx[lane]][None], B, end)[0]
+                if distance < 4:
                     fraction = np.clip(((P[idx[lane]] - B) @ line) / (line @ line + 1e-9), 0, 1)
                     shape[lane] = B + fraction * line;cap[lane] = self.pace[idx[lane]]
         shape[field, 0] = np.clip(shape[field, 0], 1, 104)
@@ -1295,6 +1330,7 @@ def _serialize(e,steps):
 def _restore(m):
     raw=m['spatial_private'];cls={'spatial-1':SpatialEngine,'spatial-2':AttackingSpatialEngine,'spatial-3':MatchdayEngine,'spatial-4':StagedMatchEngine,'spatial-5':BalancedMatchEngine,'spatial-7':TacticalMatchEngine,'spatial-8':MatchRealismEngine,'spatial-9':ThrowInMatchEngine,'spatial-10':FinishingMatchEngine,'spatial-11':KickoffRecoveryMatchEngine,'spatial-12':CreativeAttackMatchEngine}.get(m.get('engine_version'),SituationalMatchEngine)
     e=cls(seed=m['seed']);_configure(e,m)
+    e.quick_calculation=m.get('quick_sim',{}).get('status')=='running'
     e.rng.bit_generator.state=raw['rng'];e.pos=np.array(raw['pos'],float);e.vel=np.array(raw['vel'],float);e.noise=np.array(raw['noise'],float);e.face=np.array(raw['face'],float);e.attack_dir=raw['attack_dir'];e.score=list(raw['score'])
     data=dict(raw['state']);data['ball']=np.array(data['ball'],float);data['ball_v']=np.array(data['ball_v'],float)
     for k in ('no_touch','stunned','runs'):data[k]={int(i):v for i,v in data[k].items()}

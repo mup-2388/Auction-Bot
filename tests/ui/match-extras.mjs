@@ -21,9 +21,11 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
   state={version:1,managers:{a:{id:'a',name:'Manager A',club:'Zulu',players:[]},b:{id:'b',name:'Manager B',club:'Alpha',players:[]}},fixtures:[{id:'f',round:1,stage:'League',status:'finished',home:'a',away:'b',home_goals:1,away_goals:0}],sold:[],unsold:[],queue:[],match};me={user:{id:'a',name:'Manager A'},is_admin:false};page='match';cache.set('p1',profile);
   window.fetch=async url=>({ok:true,json:async()=>url.endsWith('/matches')?[{fixture_id:'f',home:'a',away:'b',team:'a',score:[1,0],rating:row,performance_model:2}]:profile});render();
  });
- await p.evaluate(()=>{me.is_admin=true;state.match.quick_sim={status:'running'};render()});
- assert(await p.locator('.quick-sim-status').isVisible());assert(await p.locator('[data-quick-sim-match]').isDisabled());assert(await p.locator('#match-editor-open').isDisabled());assert(await p.locator('[data-speed="2"]').isDisabled());
- await p.evaluate(()=>{state.match.quick_sim.status='failed';state.match.status='paused';patchMatchPage()});assert((await p.locator('.quick-sim-status').textContent()).includes('paused'));assert(await p.locator('[data-quick-sim-match]').isEnabled());
+ await p.evaluate(()=>{me.is_admin=true;render()});
+ assert.equal((await p.locator('[data-quick-sim-match]').textContent()).trim(),'JUMP TO END');
+ await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.match.quick_sim={status:'running'};await receive(next)});
+ assert(await p.locator('.calculating-screen').isVisible());assert.equal(await p.locator('#pitch-canvas').count(),0);assert.equal(await p.locator('[data-quick-sim-match]').count(),0);
+ await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.match.quick_sim.status='failed';next.match.status='paused';await receive(next)});assert((await p.locator('.quick-sim-status').textContent()).includes('paused'));assert(await p.locator('[data-quick-sim-match]').isEnabled());
  await p.evaluate(()=>{me.is_admin=false;delete state.match.quick_sim;state.match.status='live';render()});assert.equal(await p.locator('[data-quick-sim-match]').count(),0);
  await p.waitForTimeout(650);
  // Both managers must be upright in their dugouts, not merely have feet

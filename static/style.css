@@ -570,3 +570,18 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .quick-sim-status[hidden]{display:none}
 .match-centre .speed-controls{flex-wrap:wrap}
 @media(max-width:700px){.match-centre .speed-controls{gap:5px}.match-centre .speed-controls .btn{padding:7px 8px;min-height:36px;font-size:10px}.match-centre .speed-controls .label{font-size:9px}}
+/* Quick sim is a dedicated waiting screen: never show an early match frame. */
+.calculating-screen{min-height:min(72vh,700px);display:grid;place-items:center;padding:24px 0 48px}
+.calculating-card{width:min(100%,600px);padding:clamp(28px,6vw,58px) clamp(20px,5vw,52px);text-align:center;background:radial-gradient(ellipse at 50% 5%,#30271a 0,transparent 48%),#15151b;border:1px solid #4c402c;border-radius:12px;box-shadow:0 24px 80px #0005}
+.calculating-kicker,.calculating-note{display:block;color:#d6b673;font:10px JetBrains,monospace;letter-spacing:.17em}
+.calculating-teams{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,38px);margin:28px auto 34px}
+.calculating-teams span{display:flex;align-items:center;flex-direction:column;gap:9px;min-width:0;max-width:150px;color:#f5f2ed;font-size:13px;overflow-wrap:anywhere}
+.calculating-teams img{width:46px;height:46px;object-fit:contain}.calculating-teams small{color:#a8894d;font:12px var(--display)}
+.calculating-spinner{width:58px;height:58px;margin:0 auto 24px;border:2px solid #5e4e31;border-top-color:#ffce60;border-right-color:#ffce60;border-radius:50%;display:grid;place-items:center;animation:calculating-spin 1s linear infinite}
+.calculating-spinner span{color:#ffce60;font-size:17px;animation:calculating-spin 1s linear infinite reverse}
+.calculating-card h1{margin:0;color:#f9f6ee;font:clamp(22px,5vw,34px) var(--display);letter-spacing:.02em}
+.calculating-card p{max-width:370px;margin:12px auto 22px;color:#b7b4bb;line-height:1.55;font-size:14px}
+.calculating-note{color:#9b8b6f;letter-spacing:.12em}
+@keyframes calculating-spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.calculating-screen{min-height:65vh;padding:10px 0 35px}.calculating-teams{margin:24px auto 28px}}
+@media(prefers-reduced-motion:reduce){.calculating-spinner,.calculating-spinner span{animation:none}}

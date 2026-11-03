@@ -43,12 +43,12 @@ def test_quick_sim_runs_real_engine_and_saves_complete_report(monkeypatch):
     s=make_match_for_changes();m=s['match'];uid=m['home'];starters=m['lineups'][uid][:];on=m['bench'][uid][0]
     after=starters[:];after[4]=on;sim.request_lineup_change(s,uid,after,starters)
     main.perform(s,'quick_sim',{'match_id':m['id']},{'id':uid},True)
-    normal=copy.deepcopy(s);memory_store(monkeypatch,s)
+    normal=copy.deepcopy(s);normal['match']['quick_sim']['status']='reference';memory_store(monkeypatch,s)
     # The fast path invokes exactly the same advance calls, including staged
     # presentations, queued subs, added time, goals and normal finish logic.
     while s['match']['status']=='live':
         result=main.quick_sim_batch(m['id'])
-        for _ in range(4):
+        for _ in range(8):
             if normal['match']['status']!='live':break
             normal['match']['quick_sim']['iterations']+=1
             spatial.advance(normal,4)
@@ -146,8 +146,23 @@ def test_quick_sim_preserves_legacy_event_engine(monkeypatch):
     main.perform(s,'quick_sim',{'match_id':m['id']},{'id':uid},True);normal=copy.deepcopy(s);memory_store(monkeypatch,s)
     while m['status']=='live':
         main.quick_sim_batch(m['id'])
-        for _ in range(4):
+        for _ in range(8):
             if normal['match']['status']!='live':break
             normal['match']['quick_sim']['iterations']+=1;sim.step(normal)
     assert m['score']==normal['match']['score'] and m['events']==normal['match']['events']
     assert m['ratings']==normal['match']['ratings'] and m['events'][-1]['type']=='fulltime'
+
+
+@pytest.mark.parametrize('seed',[1234,98765])
+def test_optimized_background_physics_matches_unoptimized_fixed_steps(seed,monkeypatch):
+    state=make_match_for_changes();m=state['match'];m['seed']=seed;spatial.initialize(m,m['engine_version'])
+    main.perform(state,'quick_sim',{'match_id':m['id']},{'id':m['home']},True)
+    reference=copy.deepcopy(state);reference['match']['quick_sim']['status']='reference';memory_store(monkeypatch,state)
+    while m['status']=='live':
+        main.quick_sim_batch(m['id'])
+        for _ in range(8):
+            if reference['match']['status']!='live':break
+            reference['match']['quick_sim']['iterations']+=1;spatial.advance(reference,4)
+        for key in ('score','events','stats','lineups','spatial_private','clock'):
+            assert m.get(key)==reference['match'].get(key), f'{key} changed for seed {seed}'
+    assert m['ratings']==reference['match']['ratings']
