@@ -23,3 +23,7 @@ The old repo `skills/INDEX.md` lists 11 collections: web-asset-generator, jobs-t
 
 ### Assist icon
 The black-and-white assist boot is adapted from the Pictogrammers' [Material Design Icons shoe-cleat](https://github.com/Templarian/MaterialDesign/blob/2424e748e0cc63ab7b9c095a099b9fe239b737c0/svg/shoe-cleat.svg) under Apache 2.0. It is locally hosted, cropped to the drawing and recoloured; licensing and modification notices are in `static/assets/icons/`.
+
+### Player match history inspiration
+- FotMob player profiles (e.g. https://www.fotmob.com/players/1467236/lamine-yamal) use compact opponent/result rows and prominent appearance ratings; Sofascore (https://www.sofascore.com/football/player/lamine-yamal/1402912) summarizes ratings and match performance. These informed an original dark/gold layout, not a copy of their assets or a claim of rating equivalence.
+- This simulator does not reliably record dates, minutes, or positions played. The history displays only available match and performance data, marks incomplete older records, and averages only recorded ratings with the number rated. Model 2 performance counters are sparse: absent event keys mean zero in a recorded model 2 row, but not in older records.

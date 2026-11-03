@@ -4,7 +4,8 @@
   "scripts": {
     "test": "node post-match.cjs",
     "test:layout": "node fulltime-layout.mjs",
-    "test:extras": "node match-extras.mjs"
+    "test:extras": "node match-extras.mjs",
+    "test:history": "node history-scroll.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",
