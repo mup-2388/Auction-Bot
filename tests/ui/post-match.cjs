@@ -120,6 +120,17 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.doesNotMatch(styles,/#pitch-canvas\{opacity:/,'canvas is not faded in reduced-motion mode');
   assert(w.document.querySelector('#visual-caption').textContent.includes('lineup slots'));
   assert.match(styles,/\.match-centre \.stadium \.pitch\{[^}]*aspect-ratio:1\.9/, 'stadium pitch container stays wide');
+  // Layout-relevant controls remain in the same DOM after the finished snapshot,
+  // but cannot submit actions. Spectators never acquire controls.
+  for (const [user,admin] of [['a',false],[null,true],['a',true],[null,false]]) {
+    w.eval(`me.user=${user ? "{id:'a'}" : 'null'};me.is_admin=${admin};state.match.status='live';state.match.pending={};app.innerHTML=matchPage()`);
+    const liveChanges=!!w.document.querySelector('.match-changes'),liveSpeed=!!w.document.querySelector('.speed-controls');
+    w.eval(`fulltimeMatchId=state.match.id;state.match.status='finished';app.innerHTML=matchPage()`);
+    assert.equal(!!w.document.querySelector('.match-changes'),liveChanges);
+    assert.equal(!!w.document.querySelector('.speed-controls'),liveSpeed);
+    assert([...w.document.querySelectorAll('.match-controls button')].every(b=>b.disabled),'finished controls cannot be activated');
+  }
+  assert.match(styles,/\.match-centre \.page-top \.tag\{[^}]*min-width:100px/,'longer finished status cannot reflow the heading');
   console.log('Post-match DOM: manager/winner/draw ordering, scorer/assist, team tabs, legacy fallback and Next Match passed.');
   w.close();
 })().catch(e=>{console.error(e);w.close();process.exitCode=1});
