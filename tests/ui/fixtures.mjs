@@ -34,67 +34,67 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert(visible,`${width}: current matchday is hidden in the horizontal strip`);
  assert(await p.evaluate(()=>document.querySelector('.md-pills').scrollLeft>0));
 
- // Report and organizer Play sit at the right edge of the card, below and
- // separate from the score. Their existing actions remain functional.
- async function assertActionPosition(selector,side='right'){
-  const r=await p.locator(selector).evaluate(button=>{
-   const card=button.closest('.fixture-card').getBoundingClientRect(),score=button.closest('.fixture-card').querySelector('.fixture-score').getBoundingClientRect(),meta=button.closest('.fixture-card').querySelector('.fixture-meta').getBoundingClientRect(),btn=button.getBoundingClientRect();
-   return {cardLeft:card.left,cardRight:card.right,scoreBottom:score.bottom,metaLeft:meta.left,metaRight:meta.right,buttonLeft:btn.left,buttonRight:btn.right,buttonTop:btn.top};
-  });
-  assert(Math.abs((r.metaLeft+r.metaRight-r.cardLeft-r.cardRight)/2)<1,`${width}: league label is not centered`);
-  if(side==='right'){assert(r.metaRight<=r.buttonLeft,`${width}: label overlaps action`);assert(r.buttonLeft>=(r.cardLeft+r.cardRight)/2,`${width}: action remains in the middle`)}
-  else {assert(r.buttonRight<=r.metaLeft,`${width}: left action overlaps label`);assert(r.buttonRight<=(r.cardLeft+r.cardRight)/2,`${width}: play is not left aligned`)}
-  assert(r.buttonRight<=r.cardRight && r.buttonTop>=r.scoreBottom,`${width}: action overlaps score or leaves card`);
- }
- await assertActionPosition('[data-report="f17-0"]');
- assert.match(await p.locator('[data-report="f17-0"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
+ // One large keyboard-accessible target per fixture, with a clear FT badge.
+ assert.equal(await p.locator('.fixture-card').count(),2);
+ assert.equal(await p.locator('.fixture-card button').count(),0,'no action buttons inside fixture cards');
+ assert.equal(await p.locator('[data-fixture="f17-0"] .fixture-state').textContent(),'FT');
+ assert.equal((await p.locator('[data-fixture="f17-0"] .fixture-score').textContent()).trim(),'2 – 1');
+ assert(await p.locator('[data-fixture="f17-0"]').evaluate(el=>el.classList.contains('is-finished')));
+ assert.match(await p.locator('[data-fixture="f17-0"]').getAttribute('aria-label'),/Arsenal 2 – 1 Chelsea, full time/);
  await p.evaluate(()=>{
   window.fixtureTestFetch=window.fetch;window.fetch=async()=>({ok:true,json:async()=>({id:'match17',fixture_id:'f17-0',home:'a',away:'b',score:[2,1],events:[],stats:{a:{},b:{}},ratings:{}})});
  });
- await p.evaluate(()=>{document.querySelector('.md-pills').scrollLeft=40;document.querySelector('[data-report="f17-0"]').focus({preventScroll:true})});
+ await p.evaluate(()=>{document.querySelector('.md-pills').scrollLeft=40;document.querySelector('[data-fixture="f17-0"]').focus({preventScroll:true})});
  const beforeReport=await p.evaluate(()=>({round:selectedRound,strip:document.querySelector('.md-pills').scrollLeft,y:window.scrollY}));
- await p.evaluate(()=>document.querySelector('[data-report="f17-0"]').click());
+ await p.keyboard.press('Enter');
  assert(await p.locator('#fulltime-notice .post-match-card').isVisible(),`${width}: report did not open`);
  assert.equal(await p.locator('#post-match-next').count(),0);assert.equal(await p.locator('[data-report-close]').count(),1);
- await p.evaluate(()=>render()); // A background update can replace the underlying fixture button.
+ await p.evaluate(()=>render());
  await p.locator('[data-report-close]').click();
  assert.deepEqual(await p.evaluate(()=>({round:selectedRound,strip:document.querySelector('.md-pills').scrollLeft,y:window.scrollY})),beforeReport);
- assert.equal(await p.evaluate(()=>document.activeElement.dataset.report),'f17-0');
- await p.evaluate(()=>document.querySelector('[data-report="f17-0"]').click());await p.waitForSelector('[data-report-close]');
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.fixture),'f17-0');
+ await p.evaluate(()=>document.querySelector('[data-fixture="f17-0"]').click());await p.waitForSelector('[data-report-close]');
  await p.evaluate(()=>document.querySelector('#fulltime-notice').click());assert.equal(await p.locator('#fulltime-notice.visible').count(),0);
- assert.equal(await p.evaluate(()=>document.activeElement.dataset.report),'f17-0');
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.fixture),'f17-0');
  await p.evaluate(()=>{window.fetch=window.fixtureTestFetch;me.is_admin=true;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render();window.fixtureTestAction=action;action=async (name,data)=>{window.fixtureStarted={name,data};return null}});
- await assertActionPosition('[data-start="f17-1"]','left');await assertActionPosition('[data-fixture-lineup="f17-1"]');
- assert.equal(await p.locator('[data-quick-sim-fixture="f17-1"]').count(),1);
- await p.evaluate(()=>{window.confirm=()=>true});await p.locator('[data-quick-sim-fixture="f17-1"]').click();
- assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'quick_sim',data:{fixture_id:'f17-1'}});
- await p.evaluate(()=>{const f=state.fixtures.find(f=>f.id==='f17-1');f.stage='Group';f.group='A';render()});
- await assertActionPosition('[data-start="f17-1"]','left');await assertActionPosition('[data-fixture-lineup="f17-1"]');
- assert.match(await p.locator('[data-start="f17-1"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
- await p.locator('[data-fixture-lineup="f17-1"]').click();
+ assert.equal(await p.locator('[data-fixture="f17-1"] .fixture-state').textContent(),'UPCOMING');
+ assert.equal((await p.locator('[data-fixture="f17-1"] .fixture-score').textContent()).trim(),'VS');
+ assert.match(await p.locator('[data-fixture="f17-1"]').getAttribute('aria-label'),/Arsenal vs Chelsea, upcoming/);
+ await p.locator('[data-fixture="f17-1"]').click();
  assert(await p.locator('.report-preview-note').textContent().then(t=>t.includes('subject to change')));
  assert.equal(await p.locator('#post-match-next').count(),0);assert.equal(await p.locator('.report-tabs').count(),0);
  assert.equal(await p.locator('.report-coach').count(),2);assert((await p.locator('.report-legacy-note').textContent()).includes('incomplete'));
+ assert.deepEqual(await p.locator('.preview-actions button').allTextContents(),['PLAY →','SIM TO END','SIM TO GOAL','SIM TO HALF-TIME']);
  await p.keyboard.press('Escape');assert.equal(await p.locator('#fulltime-notice.visible').count(),0);
- assert.equal(await p.evaluate(()=>document.activeElement.dataset.fixtureLineup),'f17-1');
- // A complete upcoming lineup is a read-only preview, not invented match ratings.
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.fixture),'f17-1');
  await p.evaluate(()=>{
   window.formations={'4-3-3':{rows:[{y:.83,slots:[{pos:'GK',x:.5}]},{y:.67,slots:[.12,.36,.64,.88].map(x=>({pos:'CB',x}))},{y:.36,slots:[.25,.5,.75].map(x=>({pos:'CM',x}))},{y:.04,slots:[.14,.5,.86].map(x=>({pos:'CF',x}))}]}};
   for(const uid of ['a','b']){const ids=Array.from({length:16},(_,i)=>`${uid}${i}`);state.managers[uid].players=ids;state.managers[uid].lineup=ids.slice(0,11);state.managers[uid].formation='4-3-3';for(const id of ids)cache.set(id,{id,name:id,position:'CM'})}
-  document.querySelector('[data-fixture-lineup="f17-1"]').click();
+  document.querySelector('[data-fixture="f17-1"]').click();
  });
  await p.waitForSelector('.report-pitch-player');assert.equal(await p.locator('.report-pitch-player').count(),22);
  assert.equal(await p.locator('.report-pitch .post-rating').count(),0);assert((await p.locator('.report-pitch-hint').textContent()).includes('can change'));
  await p.evaluate(()=>document.querySelector('.report-pitch-player').click());
  assert((await p.locator('.report-player-dialog').textContent()).includes('Match statistics will be available after the match'));
- await p.locator('[data-post-player-done]').click();await p.locator('[data-report-close]').click();
- await p.locator('[data-start="f17-1"]').click();
- assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'start_match',data:{fixture_id:'f17-1'}});
- await p.evaluate(()=>{action=window.fixtureTestAction;me.is_admin=false;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render()});
- assert.equal(await p.locator('[data-start="f17-1"]').count(),0,'spectators cannot start matches');assert.equal(await p.locator('[data-quick-sim-fixture]').count(),0,'spectators cannot quick sim');
- assert.equal(await p.locator('[data-fixture-lineup="f17-1"]').count(),1,'spectators can view saved lineups');
+ await p.locator('[data-post-player-done]').click();
+ await p.locator('[data-preview-play]').click();assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'start_match',data:{fixture_id:'f17-1'}});
+ await p.evaluate(()=>window.confirm=()=>true);await p.locator('[data-preview-sim="goal"]').click();
+ assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'quick_sim',data:{fixture_id:'f17-1',target:'goal'}});
+ for(const target of ['halftime','fulltime']){
+  await p.locator('[data-fixture="f17-1"]').click();await p.locator(`[data-preview-sim="${target}"]`).click();
+  assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'quick_sim',data:{fixture_id:'f17-1',target}});
+ }
+ await p.evaluate(()=>{state.match={id:'other',status:'paused'};render()});await p.locator('[data-fixture="f17-1"]').click();
+ assert(await p.locator('.preview-actions small').textContent().then(t=>t.includes('Finish the current match')));
+ for(const btn of await p.locator('.preview-actions button').all())assert(await btn.isDisabled());
+ await p.locator('[data-report-close]').click();
+ await p.evaluate(()=>{state.match=null;action=window.fixtureTestAction;me.is_admin=false;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render()});
+ await p.locator('[data-fixture="f17-1"]').click();assert.equal(await p.locator('.preview-actions').count(),0,'spectators have read-only preview');
+ await p.locator('[data-report-close]').click();
  await p.evaluate(()=>{state.fixtures.find(f=>f.id==='f17-1').status='live';render()});
- assert.equal(await p.locator('.fixture-live').count(),1,'live state stays visible without an action button');
+ assert.equal(await p.locator('[data-fixture="f17-1"] .fixture-state').textContent(),'LIVE');
+ await p.locator('[data-fixture="f17-1"]').click();assert.equal(await p.evaluate(()=>page),'match','live fixture opens match centre');
+ await p.evaluate(()=>{page='fixtures';render()});
  // Manual selection remains in place through updates, with keyboard focus retained.
  await p.evaluate(()=>{document.querySelector('[data-round="2"]').click()});
  assert.equal(await active().getAttribute('data-round'),'2');

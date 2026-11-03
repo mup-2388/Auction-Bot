@@ -23,8 +23,8 @@ for(const [width,height] of [[1440,900],[390,844],[320,568]]){
    return {ok:true,json:async()=>[]};
   };render();
  });
- await p.locator('[data-quick-sim-fixture]').click();
- assert.deepEqual(await p.evaluate(()=>window.requested),{name:'quick_sim',data:{fixture_id:'f'}});
+ await p.locator('[data-fixture="f"]').click();await p.locator('[data-preview-sim="fulltime"]').click();
+ assert.deepEqual(await p.evaluate(()=>window.requested),{name:'quick_sim',data:{fixture_id:'f',target:'fulltime'}});
  assert(await p.locator('.calculating-screen').isVisible());assert.equal(await p.locator('#pitch-canvas').count(),0);
  assert((await p.locator('.calculating-screen').textContent()).includes('CALCULATING THE RESULT'));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
@@ -43,11 +43,20 @@ for(const [width,height] of [[1440,900],[390,844],[320,568]]){
  // An ongoing match uses Jump to End, and disappears immediately on click.
  await p.evaluate(()=>{me.is_admin=true;state.match=structuredClone(window.sample);state.match.minute=35;state.fixtures[0].status='live';page='match';render()});
  assert.equal((await p.locator('[data-quick-sim-match]').textContent()).trim(),'JUMP TO END');assert.equal(await p.locator('#pitch-canvas').count(),1);
+ await p.locator('.jump-menu summary').click();await p.locator('[data-quick-target="goal"]').click();
+ assert.deepEqual(await p.evaluate(()=>window.requested),{name:'quick_sim',data:{match_id:'m',target:'goal'}});assert(await p.locator('.calculating-screen').isVisible());
+ await p.evaluate(()=>window.resolveAction(null));await p.waitForSelector('#pitch-canvas');
  await p.locator('[data-quick-sim-match]').click();assert.deepEqual(await p.evaluate(()=>window.requested),{name:'quick_sim',data:{match_id:'m'}});
  assert(await p.locator('.calculating-screen').isVisible());assert.equal(await p.locator('#pitch-canvas').count(),0);
  await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.match.quick_sim={status:'running'};await receive(next);window.resolveAction({match_id:'m'})});
  await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.match.status='paused';next.match.quick_sim.status='failed';await receive(next)});
  assert.equal(await p.locator('.calculating-screen').count(),0);assert((await p.locator('.quick-sim-status').textContent()).includes('paused'));assert(await p.locator('[data-quick-sim-match]').isEnabled());
+ // Partial jumps lead back to the paused real match, not a fabricated report.
+ await p.evaluate(async()=>{me.is_admin=false;const next=structuredClone(state);next.version++;next.match.status='live';next.match.quick_sim={status:'running',target:'halftime'};await receive(next)});
+ assert((await p.locator('.calculating-screen').textContent()).includes('SIMULATING TO HALF-TIME'));
+ await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.match.status='paused';next.match.minute=45;next.match.quick_sim.status='reached';await receive(next)});
+ assert.equal(await p.locator('.calculating-screen').count(),0);assert.equal(await p.locator('#pitch-canvas').count(),1);
+ assert((await p.locator('.quick-sim-status').textContent()).includes('Paused at half-time'));assert.equal(await p.locator('#fulltime-notice.visible').count(),0);
  await p.evaluate(()=>{me.is_admin=false;delete state.match.quick_sim;state.match.status='live';render()});assert.equal(await p.locator('[data-quick-sim-match]').count(),0);
  await p.emulateMedia({reducedMotion:'reduce'});await p.evaluate(()=>{state.match.quick_sim={status:'running'};render()});assert.equal(await p.locator('.calculating-spinner').evaluate(el=>getComputedStyle(el).animationName),'none');
  console.log(`${width}: calculating screen, report, jump to end and recovery passed`);await p.close();

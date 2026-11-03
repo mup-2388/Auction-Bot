@@ -1564,6 +1564,7 @@ def advance(s, wall_seconds):
         in_half_extension=m.get('engine_version') in ('spatial-3','spatial-4','spatial-5','spatial-6') and e.s.period==1 and clock_steps>=half_steps and penalty_in_progress
         if clock_steps==half_steps and not in_half_extension:
             if m.get('engine_version') in ('spatial-3','spatial-4','spatial-5','spatial-6') and e.s.period==1:
+                _translate_events(m,e.events,old_event);e.events=[];old_event=None
                 sim.add(m,'halftime','Half-time. Teams change ends.')
                 frames.append(_frame(e))
                 m['presentation']={'kind':'halftime','remaining':3.0}
@@ -1652,6 +1653,8 @@ def _advance_v7(s,wall_seconds):
             active=attack and steps<attack['until'] and int(e.s.poss_team)==attack['team'] and e.s.mode in ('owned','flight') and e.att(e.s.ball,attack['team'])[0]>52.5
             if not active:
                 if e.s.period==1:
+                    # Flush the preceding on-field events before recording the whistle.
+                    _translate_events(m,e.events,old_event);e.events=[];old_event=None
                     sim.add(m,'halftime','Half-time. Teams change ends.');frames.append(_frame(e));m['presentation']={'kind':'halftime','remaining':3.0}
                 else:finished=True
                 break
@@ -1730,6 +1733,8 @@ def _advance_v8(s,wall_seconds):
                  (ball[0]>52.5 or (attack.get('restart_kick') and e.s.mode=='flight')))))
             if not active:
                 if e.s.period==1:
+                    # Flush the preceding on-field events before recording the whistle.
+                    _translate_events(m,e.events,old_event);e.events=[];old_event=None
                     sim.add(m,'halftime','Half-time. Teams change ends.');frames.append(_frame(e));m['presentation']={'kind':'halftime','remaining':3.0}
                 else:finished=True
                 break

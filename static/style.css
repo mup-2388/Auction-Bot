@@ -585,3 +585,37 @@ html:has(.match-centre){scrollbar-gutter:stable}
 @keyframes calculating-spin{to{transform:rotate(360deg)}}
 @media(max-width:700px){.calculating-screen{min-height:65vh;padding:10px 0 35px}.calculating-teams{margin:24px auto 28px}}
 @media(prefers-reduced-motion:reduce){.calculating-spinner,.calculating-spinner span{animation:none}}
+/* The whole fixture is one accessible target, rather than a row of buttons. */
+.fixture-card{width:100%;text-align:left;color:var(--ink);font-family:var(--body);cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.fixture-card:hover{border-color:#9d814a;background:#1b1b22}.fixture-card:focus-visible{outline:2px solid #ffce60;outline-offset:3px}
+.fixture-card.is-finished{background:#111116;border-color:#29292f;color:#a5a5ad}
+.fixture-card.is-finished:hover{background:#19191e;border-color:#696153}
+.fixture-card.is-finished .fixture-side img{filter:grayscale(.65);opacity:.72}
+.fixture-card.is-finished .fixture-side.winner{color:#e0e0e2}
+.fixture-card.is-finished .fixture-score{color:#d3d1ce}
+.fixture-card.is-live{border-color:#745c2d;background:#1d1a17}
+.fixture-footer{width:100%;grid-template-columns:1fr auto 1fr}
+.fixture-state{justify-self:start;color:#8d8d98;font:9px JetBrains,monospace;letter-spacing:.1em}
+.fixture-card.is-live .fixture-state{color:#ffce60}.fixture-card.is-upcoming .fixture-state{color:#b99b62}
+.fixture-chevron{justify-self:end;color:#bca06b;font:22px/1 var(--body)}
+.preview-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 20px 16px}
+.preview-actions small{flex-basis:100%;text-align:center;color:#bdb5a8;font-size:11px}
+@media(max-width:700px){.preview-actions{padding:8px 12px 14px;gap:6px}.preview-actions .btn{padding:8px 9px;font-size:10px}.fixture-card{min-height:105px}}
+@media(prefers-reduced-motion:reduce){.fixture-card{transition:none}}
+/* Live scoreboard keeps the teams identifiable without crowding the pitch. */
+.match-centre .scoreboard .club{display:flex;align-items:center;gap:7px;min-width:0;flex:1;justify-content:flex-end;text-align:right}
+.match-centre .scoreboard .club.away-club{flex-direction:row-reverse;justify-content:flex-end;text-align:left}
+.match-centre .scoreboard .club img{width:28px;height:28px;object-fit:contain;flex:none}
+.match-centre .scoreboard .club span{min-width:0;overflow-wrap:anywhere;line-height:1.15}
+.match-centre .match-controls{border-top:1px solid #ffffff0d;padding-top:8px}
+.match-centre .event-log .row{border-color:#ffffff0b}
+@media(max-width:700px){.match-centre .scoreboard .club img{width:23px;height:23px}.match-centre .scoreboard .club{gap:5px;font-size:11px}.match-centre .scoreboard{gap:7px}}
+.jump-group{display:flex;position:relative;align-items:stretch}
+.jump-group>[data-quick-sim-match]{border-radius:5px 0 0 5px}
+.jump-menu>summary{list-style:none;display:grid;place-items:center;height:100%;min-width:30px;border-left-color:#8b7548;border-radius:0 5px 5px 0;padding:7px;cursor:pointer}
+.jump-menu>summary::-webkit-details-marker{display:none}.jump-menu>summary[aria-disabled=true]{opacity:.4;pointer-events:none}
+.jump-menu-panel{position:absolute;top:calc(100% + 5px);right:0;z-index:20;display:grid;gap:4px;min-width:160px;padding:5px;background:#18181f;border:1px solid #51452f;border-radius:6px;box-shadow:0 10px 30px #0009}
+.jump-menu-panel .btn{text-align:left;white-space:nowrap}
+/* Jump menu opens above the touchline controls, inside the clipped panel. */
+.jump-menu-panel{top:auto;bottom:calc(100% + 5px)}
+body.post-match-open #toast{z-index:260}

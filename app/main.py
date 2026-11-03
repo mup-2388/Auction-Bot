@@ -472,18 +472,22 @@ def perform(s, action, payload, actor, is_admin):
     elif action == 'advance': d.advance(s)
     elif action == 'start_match': sim.start(s,payload.get('fixture_id'))
     elif action == 'quick_sim':
+        target=payload.get('target','fulltime')
+        d.need(target in ('fulltime','goal','halftime'), 'Choose a valid simulation target.')
         if payload.get('fixture_id'):
             sim.start(s,payload['fixture_id'])
         else:
             m=s.get('match');d.need(m and m['status'] in ('live','paused'), 'No active match.')
             d.need(payload.get('match_id')==m['id'], 'The match changed; reopen match centre.')
+            if target=='halftime':
+                d.need(not any(e.get('type')=='halftime' for e in m['events']) and m.get('clock',{}).get('half',1)==1 and not (m.get('engine_version') in (None,'0.2') and m['minute']>=45), 'Half-time has already passed.')
         m=s['match'];m['status']='live';m['last_tick']=time.time()
-        m['quick_sim']={'status':'running','iterations':0}
+        m['quick_sim']={'status':'running','iterations':0,'target':target}
         d.note(s, 'Organizer started quick sim. Pending changes apply at a stoppage if possible.', 'match')
     elif action in ('pause_match','resume_match'):
         m=s.get('match'); d.need(m and m['status'] in ('live','paused'),'No active match.')
         m['status']='paused' if action=='pause_match' else 'live'; m['last_tick']=time.time()
-        if action=='resume_match' and m.get('quick_sim',{}).get('status') in ('failed','interrupted'):m.pop('quick_sim',None)
+        if action=='resume_match' and m.get('quick_sim',{}).get('status') in ('failed','interrupted','reached'):m.pop('quick_sim',None)
         d.note(s, f"Match {m['status']} by organizer.", 'pause')
     elif action == 'speed':
         m=s.get('match'); speed=payload.get('speed'); d.need(m and m['status'] in ('live','paused'),'No active match.'); d.need(type(speed) is int and speed in (1,2,4),'Choose 1×, 2× or 4×.')
@@ -548,16 +552,26 @@ def quick_sim_batch(match_id):
         job=m['quick_sim']
         for _ in range(8):
             if m['status']!='live':break
-            if job['iterations']>=2000:
+            if job['iterations']>=(30000 if m.get('engine_version') in ('spatial-1','spatial-2') and job.get('target','fulltime')!='fulltime' else 2000):
                 m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
             job['iterations']+=1
-            engine=m.get('engine_version')
+            engine=m.get('engine_version');target=job.get('target','fulltime');before=len(m['events'])
             if engine in {f'spatial-{n}' for n in range(1,13)}:
-                spatial.advance(s,4)
+                # Early engines do not break their advance at goal/half-time;
+                # use one fixed step so a partial jump cannot run past it.
+                seconds=spatial.DT/spatial._timing(m)[0] if engine in ('spatial-1','spatial-2') and target!='fulltime' else 4
+                spatial.advance(s,seconds)
             elif engine in (None,'0.2'):
                 sim.step(s)
             else:
                 raise RuntimeError(f'Unsupported match engine: {engine}')
+            if m['status']=='finished':break
+            reached=any(e.get('type')==target for e in m['events'][before:])
+            if target=='halftime' and engine in (None,'0.2') and m['minute']>=45:reached=True
+            if target!='fulltime' and reached:
+                m['status']='paused';m['last_tick']=time.time();job['status']='reached'
+                d.note(s, f"Quick sim paused at {'the next goal' if target=='goal' else 'half-time'}. Organizer can resume.", 'pause')
+                return 'reached'
         if m['status']=='finished':
             job['status']='complete'
             # The saved match history shares this job dict until the transaction serializes.

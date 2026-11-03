@@ -166,3 +166,77 @@ def test_optimized_background_physics_matches_unoptimized_fixed_steps(seed,monke
         for key in ('score','events','stats','lineups','spatial_private','clock'):
             assert m.get(key)==reference['match'].get(key), f'{key} changed for seed {seed}'
     assert m['ratings']==reference['match']['ratings']
+
+
+def test_target_validation_and_half_time_cannot_be_rewound():
+    s=make_match_for_changes();m=s['match'];uid=m['home']
+    with pytest.raises(d.RuleError):main.perform(s,'quick_sim',{'match_id':m['id'],'target':'nonsense'},{'id':uid},True)
+    assert m['status']=='live' and 'quick_sim' not in m
+    m['events'].append({'type':'halftime'});m['clock']['half']=2
+    with pytest.raises(d.RuleError):main.perform(s,'quick_sim',{'match_id':m['id'],'target':'halftime'},{'id':uid},True)
+    assert 'quick_sim' not in m
+
+
+def test_jump_to_goal_stops_at_new_goal_not_old_ones(monkeypatch):
+    s=make_match_for_changes();m=s['match'];uid=m['home'];m['events'].append({'type':'goal','text':'earlier goal'})
+    main.perform(s,'quick_sim',{'match_id':m['id'],'target':'goal'},{'id':uid},True);memory_store(monkeypatch,s)
+    calls=[]
+    def advance(state,seconds):
+        calls.append(seconds)
+        if len(calls)==2:
+            state['match']['score'][1]+=1;state['match']['events'].append({'type':'goal','text':'new goal'})
+    monkeypatch.setattr(spatial,'advance',advance)
+    assert main.quick_sim_batch(m['id'])=='reached'
+    assert len(calls)==2 and m['quick_sim']['status']=='reached' and m['status']=='paused'
+    assert m['events'][-1]['text']=='new goal' and m['score']==[0,1]
+    main.perform(s,'resume_match',{}, {'id':uid},True)
+    assert m['status']=='live' and 'quick_sim' not in m
+
+
+def test_jump_to_half_time_runs_real_engine_and_pauses_at_whistle(monkeypatch):
+    s=make_match_for_changes();m=s['match'];uid=m['home']
+    main.perform(s,'quick_sim',{'match_id':m['id'],'target':'halftime'},{'id':uid},True);memory_store(monkeypatch,s)
+    while m['status']=='live':result=main.quick_sim_batch(m['id'])
+    assert result=='reached' and m['status']=='paused' and m['quick_sim']['target']=='halftime'
+    assert sum(e['type']=='halftime' for e in m['events'])==1 and m['events'][-1]['type']=='halftime'
+    assert m['presentation']['kind']=='halftime' and m['clock']['half']==1
+    assert s['fixtures'][0]['status']=='live' and not s.get('match_history')
+    with pytest.raises(d.RuleError):main.perform(s,'quick_sim',{'match_id':m['id'],'target':'halftime'},{'id':uid},True)
+    main.perform(s,'resume_match',{}, {'id':uid},True)
+    for _ in range(10):
+        spatial.advance(s,4)
+        if m['clock']['half']==2:break
+    assert m['clock']['half']==2
+
+
+def test_jump_to_goal_reaches_full_time_when_no_goal(monkeypatch):
+    s=make_match_for_changes();m=s['match'];uid=m['home'];main.perform(s,'quick_sim',{'match_id':m['id'],'target':'goal'},{'id':uid},True);memory_store(monkeypatch,s)
+    def finish_without_goal(state,seconds):sim.finish_match(state,state['match'],123)
+    monkeypatch.setattr(spatial,'advance',finish_without_goal)
+    assert main.quick_sim_batch(m['id'])=='finished'
+    assert m['status']=='finished' and m['quick_sim']['status']=='complete' and s['fixtures'][0]['status']=='finished'
+
+
+def test_jump_to_goal_uses_actual_physical_event_and_can_finish_normally(monkeypatch):
+    s=make_match_for_changes();m=s['match'];m['seed']=7;spatial.initialize(m,m['engine_version']);uid=m['home']
+    with pytest.raises(HTTPException):main.perform(s,'quick_sim',{'match_id':m['id'],'target':'goal'},{'id':uid},False)
+    main.perform(s,'quick_sim',{'match_id':m['id'],'target':'goal'},{'id':uid},True);memory_store(monkeypatch,s)
+    while m['status']=='live':result=main.quick_sim_batch(m['id'])
+    goals=[e for e in m['events'] if e['type']=='goal']
+    assert result=='reached' and len(goals)==1 and sum(m['score'])==1
+    assert m['events'][-1]['type']=='goal' and m['presentation']['kind']=='goal_pending'
+    first_goal=copy.deepcopy(goals[0]);main.perform(s,'quick_sim',{'match_id':m['id'],'target':'fulltime'},{'id':uid},True)
+    while m['status']=='live':main.quick_sim_batch(m['id'])
+    assert m['status']=='finished' and first_goal in m['events'] and len(s['match_history'])==1
+
+
+@pytest.mark.parametrize('version,rate',[('spatial-1',6),('spatial-2',3)])
+def test_early_spatial_partial_jumps_use_one_physical_step(version,rate,monkeypatch):
+    s=make_match_for_changes();m=s['match'];m['engine_version']=version;uid=m['home']
+    main.perform(s,'quick_sim',{'match_id':m['id'],'target':'goal'},{'id':uid},True);memory_store(monkeypatch,s)
+    steps=[]
+    def advance(state,seconds):
+        steps.append(seconds);state['match']['events'].append({'type':'goal'})
+    monkeypatch.setattr(spatial,'advance',advance)
+    assert main.quick_sim_batch(m['id'])=='reached'
+    assert steps==[spatial.DT/rate]
