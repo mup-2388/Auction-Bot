@@ -20,7 +20,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   cache.set('p1',{id:'p1',name:'Scorer',position:'CF'});cache.set('p2',{id:'p2',name:'Creator',position:'CM'});
   window.report={id:'m',fixture_id:'fixture',home:'a',away:'b',score:[1,2],engine_version:'spatial-9',stats:{a:{shots:3,goals:1},b:{shots:4,goals:2}},events:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:20}],ratings:{a:[{player:'p1',starter:true,rating:7.1}],b:[{player:'p2',starter:false,rating:5.7}]}}`);
   const goalWithAssist=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',assist:'p2',team:'a',score:[1,0]},home:'a',away:'b'})`);
-  assert(goalWithAssist.includes('ASSIST · Creator'));
+  assert(goalWithAssist.includes('assist-boot') && goalWithAssist.includes('Creator') && !goalWithAssist.includes('ASSIST ·'));
   const soloGoal=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',team:'a',score:[1,0]},home:'a',away:'b'})`);
   assert(!soloGoal.includes('goal-assist'));
   w.eval(`cache.set('p2',{id:'p2',name:'<img src=x>',position:'CM'})`);
@@ -33,10 +33,17 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   await w.eval('showFullTime(window.report,true)');
   let box=w.document.querySelector('#fulltime-notice');
   assert(box.classList.contains('visible'));
-  assert(box.textContent.includes('Scorer') && box.textContent.includes('Assist: Creator'));
+  assert(box.textContent.includes('Scorer') && box.querySelector('.assist-boot') && box.textContent.includes('Creator'));
   assert(box.textContent.includes('MATCH STATS') && box.textContent.includes('7.1'));
   assert.equal(box.querySelector('[data-report-team][aria-pressed="true"]').dataset.reportTeam,'a', 'manager team first');
   assert.equal(w.sessionStorage.getItem('postMatchFixture'),'fixture');
+  w.eval(`postMatch.performance_model=2;postMatch.ratings.a[0].events={starter:true,goals:1,shots:2,xg:.4,passes:3,completed_passes:2};drawPostMatch()`);
+  box.querySelector('[data-post-player="p1"]').click();
+  assert(box.textContent.includes('Shots on target') && box.textContent.includes('0.40') && box.textContent.includes('Passes completed'));
+  assert(box.textContent.includes('Minutes, distance and other untracked metrics are unavailable'));
+  box.querySelector('[data-post-player-back]').click();assert(box.querySelector('[data-post-player="p1"]'));
+  w.eval(`postMatch.events[0].set_piece='penalty';drawPostMatch()`);assert(box.textContent.includes('Scorer (P)'));
+  w.eval(`delete postMatch.events[0].set_piece;drawPostMatch()`);
   box.querySelector('[data-report-team="b"]').click();
   assert.equal(box.querySelector('[data-report-team][aria-pressed="true"]').dataset.reportTeam,'b');
   assert(box.textContent.includes('5.7') && box.textContent.includes('2 / 2'));
@@ -48,11 +55,18 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(!box.classList.contains('visible'));
   assert.equal(w.eval('page'),'fixtures');assert.equal(w.sessionStorage.getItem('postMatchFixture'),null);
   w.eval(`delete window.report.ratings; window.report.events=[{type:'shot',team:'a',player:'p1',assist:'p2',minute:20},{type:'goal',team:'a',player:'p1',minute:20}]`);await w.eval('showFullTime(window.report,true)');
-  assert(box.textContent.includes('Assist: Creator'),'older recorded shot assist is reused');
+  assert(box.querySelector('.assist-boot') && box.textContent.includes('Creator'),'older recorded shot assist is reused');
   w.eval(`window.report.events.splice(1,0,{type:'interception',minute:20})`);w.eval('drawPostMatch()');
-  assert(!box.textContent.includes('Assist: Creator'),'interrupted play does not inherit an old assist');
+  assert(!box.querySelector('.assist-boot'),'interrupted play does not inherit an old assist');
   assert(box.textContent.includes('ratings are unavailable'));
   assert(box.classList.contains('visible'),'report remains open without a timer');
+  const penalty=w.eval(`matchPresentation({presentation:{kind:'restart',restart:'penalty',team:'a'}})`);
+  assert(penalty.includes('PENALTY!') && penalty.includes('Zulu'));
+  const official=w.eval(`matchPresentation({presentation:{kind:'incident',notice:{type:'manager_yellow',team:'a'}}})`);
+  assert(official.includes('MANAGER BOOKED') && official.includes('Dissent'));
+  const history=w.eval(`profileHistoryStatus='ready';profileSelectedMatch='fixture';profileHistory=[{fixture_id:'fixture',home:'a',away:'b',score:[1,2],team:'a',rating:{starter:true,rating:7.1,events:{goals:1}},performance_model:2}];profileMatchHistory()`);
+  assert(history.includes('MATCH BREAKDOWN') && history.includes('Goals') && history.includes('1.0')===false);
+  assert(w.eval(`playerMatchBreakdown({starter:true,rating:6,events:{goals:1}},null)`).includes('other statistics are unavailable'));
   w.eval(`state.match={home:'a',away:'b',status:'live',speed:1,score:[1,0],events:[],stats:{a:{},b:{}},formations:{},lineups:{a:[],b:[]},bench:{a:['a1','a2','a3','a4','a5'],b:['b1','b2','b3']},subs:{a:0,b:0},pending:{}};
     page='match';app.innerHTML=matchPage();`);
   const stadium=w.document.querySelector('.stadium'),canvas=w.document.querySelector('#pitch-canvas');
@@ -83,6 +97,14 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.match(styles,/\.stadium-bowl\{[^}]*border-radius:2px/,'stadium remains rectangular');
 
   for(const [width,height] of [[282,176],[650,350],[100,400]]){const r=w.eval(`pitchBounds(${width},${height})`);assert(Math.abs(r.pw/r.ph-105/68)<1e-9);assert(r.l>=0&&r.top>=0&&r.r<=width&&r.bottom<=height)}
+  assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'seated');
+  assert.equal(stadium.querySelector('[data-coach="away"]').dataset.behavior,'instructing');
+  w.eval(`state.match.manager_discipline={a:{yellows:1,sent_off:false}};state.match.presentation={kind:'incident_pending',queue:[{type:'manager_yellow',team:'a'}]};patchMatchPage()`);
+  assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'protesting');
+  w.eval(`state.match.manager_discipline={a:{yellows:2,sent_off:true}};state.match.presentation={kind:'incident',notice:{type:'manager_red',team:'a'}};patchMatchPage()`);
+  assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'booked');
+  w.eval(`state.match.presentation=null;patchMatchPage()`);assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'dismissed');
+  w.eval(`delete state.match.manager_discipline`);
   assert.equal(stadium.querySelector('.north').dataset.mood,'winning');
   assert.equal(stadium.querySelector('.east').dataset.mood,'trailing');
   w.eval(`state.match.score=[1,1];state.match.presentation={kind:'goal',team:'b',player:'p2',score:[1,1]};patchMatchPage()`);

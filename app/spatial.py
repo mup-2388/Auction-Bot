@@ -1192,16 +1192,25 @@ def _translate_events(m, events, previous_pass=None):
             last=m.get('spatial_last_pass',{}).get(uid,{})
             if last.get('receiver')==pid and last.get('passer')!=pid and ev.get('t',0)-last.get('time',-999)<12:
                 st['xa']=round(st['xa']+ev['xg'],4);extra['assist']=last['passer']
-            m['spatial_shot_assist']={'player':pid,'team':uid,'assist':extra.get('assist')}
+            m['spatial_shot_assist']={'player':pid,'team':uid,'assist':extra.get('assist'),'set_piece':ev.get('set_piece')}
+            if m.get('performance_model')==2:
+                sim.record_performance(m,uid,pid,'xg',ev['xg'])
+                if extra.get('assist'):sim.record_performance(m,uid,extra['assist'],'xa',ev['xg'])
             m.get('spatial_last_pass',{}).pop(uid,None)
         elif kind=='goal':
             m.get('spatial_last_pass',{}).clear()
             st['goals']+=1;st['on_target']+=1;text=f'GOAL! {pname} scores!'
             shot=m.pop('spatial_shot_assist',{})
+            if shot.get('player')==pid and shot.get('team')==uid and shot.get('set_piece')=='penalty':
+                extra['set_piece']='penalty'
+                if m.get('performance_model')==2:sim.record_performance(m,uid,pid,'penalty_goals')
+            if m.get('performance_model')==2:sim.record_performance(m,uid,pid,'shots_on_target')
             if shot.get('player')==pid and shot.get('team')==uid and shot.get('assist'):
                 extra['assist']=shot['assist'];sim.record_performance(m,uid,shot['assist'],'assists')
         elif kind=='save':
             st['saves']+=1;other=m['away'] if uid==m['home'] else m['home'];m['stats'][other]['on_target']+=int(ev.get('on_target',True));text=f'{pname} saves the shot!'
+            shot=m.get('spatial_shot_assist',{})
+            if m.get('performance_model')==2 and ev.get('on_target',True) and shot.get('team')==other:sim.record_performance(m,other,shot.get('player'),'shots_on_target')
         elif kind=='block':m.get('spatial_last_pass',{}).clear();text=f'{pname} blocks the shot.'
         elif kind=='tackle':
             if ev.get('won'):m.get('spatial_last_pass',{}).clear()
@@ -1210,7 +1219,13 @@ def _translate_events(m, events, previous_pass=None):
         elif kind=='ball_recovery' and m.get('engine_version') in ('spatial-9','spatial-10','spatial-11'):m.get('spatial_last_pass',{}).clear()
         elif kind=='yellow_card':st['yellow_cards']=st.get('yellow_cards',0)+1;text=f'Yellow card for {pname}.'
         elif kind=='red_card':st['red_cards']=st.get('red_cards',0)+1;text=f"Red card for {pname} ({ev.get('reason','foul')})."
-        elif kind=='offside':text=f'{pname} is caught offside.'
+        elif kind=='offside':
+            if 'offsides' not in st:st['offsides']=sum(1 for event in m['events'] if event.get('type')=='offside' and event.get('team')==uid)
+            st['offsides']+=1;text=f'{pname} is caught offside.'
+        elif kind in ('manager_yellow','manager_red'):
+            side='Home' if uid==m['home'] else 'Away'
+            text=f'{side} manager booked for dissent.' if kind=='manager_yellow' else f'{side} manager sent off for a second caution (dissent).'
+            extra={'official':True,'reason':'dissent'}
         elif kind=='foul':m.get('spatial_last_pass',{}).clear();st['fouls']+=1;text=f"Foul by {pname}. {'Penalty awarded!' if ev.get('penalty') else 'Free kick awarded.'}"
         elif kind in ('throw_in','corner','goal_kick','free_kick','penalty'):
             m.get('spatial_last_pass',{}).clear()
@@ -1221,6 +1236,7 @@ def _translate_events(m, events, previous_pass=None):
         perf_key={'pass':'passes','shot':'shots','goal':'goals','save':'saves','block':'blocks',
                   'interception':'interceptions','yellow_card':'yellow_cards','red_card':'red_cards',
                   'offside':'offsides','foul':'fouls'}.get(kind)
+        if kind=='tackle' and m.get('performance_model')==2:sim.record_performance(m,uid,pid,'tackles')
         if kind=='tackle' and ev.get('won'):perf_key='tackles_won'
         if perf_key:sim.record_performance(m,uid,pid,perf_key)
         if text:
@@ -1517,6 +1533,11 @@ def _advance_v8(s,wall_seconds):
             elif ev['type'] in ('yellow_card','red_card'):_add_lost(m,.35)
             if ev['type'] in ('yellow_card','red_card','offside'):
                 incidents.append({'type':ev['type'],'player':ev.get('pid'),'team':ev.get('uid')})
+            manager_card=sim.manager_dissent(m,ev,steps)
+            if manager_card:
+                e.events.append(manager_card)
+                incidents.append({'type':manager_card['type'],'team':manager_card['uid']})
+                _add_lost(m,.35)
         event_count=len(e.events)
         goal_event=next((ev for ev in reversed(e.events) if ev['type']=='goal'),None) if e.s.mode=='pause' else None
         _set_discipline(m,e)

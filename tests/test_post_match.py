@@ -100,6 +100,11 @@ def test_complete_varied_match_report_matches_simulated_events():
         assert len(goals)==m['score'][n]==sum(r['events'].get('goals',0) for r in rows)
         assert sum(bool(e.get('assist')) for e in goals)==sum(r['events'].get('assists',0) for r in rows)
         assert sum(r['events'].get('completed_passes',0) for r in rows)==m['stats'][uid]['completed_passes']
+        assert sum(r['events'].get('shots',0) for r in rows)==m['stats'][uid]['shots']
+        assert sum(r['events'].get('shots_on_target',0) for r in rows)==m['stats'][uid]['on_target']
+        assert sum(r['events'].get('xg',0) for r in rows)==pytest.approx(m['stats'][uid]['xg'],abs=.001)
+        assert sum(r['events'].get('xa',0) for r in rows)==pytest.approx(m['stats'][uid]['xa'],abs=.001)
+        assert sum(r['events'].get('offsides',0) for r in rows)==m['stats'][uid]['offsides']
         assert all(r['events'].get('completed_passes',0)+r['events'].get('failed_passes',0)<=r['events'].get('passes',0) for r in rows)
     assert s['match_history'][-1]['ratings']==m['ratings']
 

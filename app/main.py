@@ -294,11 +294,33 @@ async def player(pid: str):
     if not p: raise HTTPException(404,'Player not found.')
     return p
 
+@app.get('/api/players/{pid}/matches')
+async def player_match_history(pid: str):
+    if not public_player(pid): raise HTTPException(404,'Player not found.')
+    state=store.read();history=[];fixtures={f['id']:f for f in state.get('fixtures',[])}
+    for match in reversed(state.get('match_history',[])):
+        for uid in (match['home'],match['away']):
+            row=next((r for r in match.get('ratings',{}).get(uid,[]) if r.get('player')==pid),None)
+            appeared=bool(row or pid in match.get('lineups',{}).get(uid,[]) or
+                          any(e.get('player')==pid and e.get('team')==uid for e in match.get('events',[])))
+            if appeared:
+                fixture=fixtures.get(match['fixture_id'],{})
+                history.append({'fixture_id':match['fixture_id'],'round':fixture.get('round'),'stage':fixture.get('stage'),'home':match['home'],'away':match['away'],
+                                'score':match['score'],'team':uid,'rating':row,
+                                'performance_model':match.get('performance_model')})
+    return history
+
 @app.get('/api/matches/{fixture_id}')
 async def match_report(fixture_id: str):
     s=store.read(); match=next((m for m in s.get('match_history',[]) if m['fixture_id']==fixture_id),None)
     if not match: raise HTTPException(404,'No completed match report.')
-    return {k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass','spatial_shot_assist')}
+    result={k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass','spatial_shot_assist')}
+    # Complete historical spatial event logs can reconstruct the team count;
+    # leave legacy models without recorded offsides explicitly unavailable.
+    if (match.get('engine_version') or '').startswith('spatial-'):
+        result['stats']={uid:{**match.get('stats',{}).get(uid,{}), 'offsides':match.get('stats',{}).get(uid,{}).get('offsides',
+            sum(e.get('type')=='offside' and e.get('team')==uid for e in match.get('events',[])))} for uid in (match['home'],match['away'])}
+    return result
 
 @app.get('/api/scorers')
 async def scorers():
