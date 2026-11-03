@@ -48,7 +48,7 @@ function firstPostMatchTeam(match){
   return winner||([match.home,match.away].sort((a,b)=>name(a).localeCompare(name(b))||String(a).localeCompare(String(b)))[0]);
 }
 // Locally hosted rendering of the requested SVG Repo CC0 boot; see icon notice.
-const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/football-boots-25573.png" alt="Assist">`;
+const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/soccer-shoe-134061.svg" alt="Assist">`;
 const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
 function playerMatchBreakdown(row,model){
  if(!row?.events)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match.</p>';
@@ -105,14 +105,14 @@ function postGoalInfo(events,index,uid){
 }
 function reportMinute(event){return event.minute_label!=null?`${event.minute_label}′`:event.minute!=null?`${event.minute}′`:''}
 function postMatchGoals(match,uid){
- const events=match.events||[],items=events.map((event,index)=>({event,index})).filter(({event:e})=>e.team===uid&&['goal','yellow_card','red_card','manager_yellow','manager_red'].includes(e.type));
+ const events=match.events||[],items=events.map((event,index)=>({event,index})).filter(({event:e})=>e.team===uid&&['goal','yellow_card','red_card','manager_yellow','manager_red'].includes(e.type)).sort((a,b)=>(a.event.type==='goal'?0:1)-(b.event.type==='goal'?0:1)||a.index-b.index);
  const goals=items.filter(({event:e})=>e.type==='goal').length,score=match.score?.[uid===match.home?0:1];
  const missing=Number.isFinite(score)?score>goals:!goals;
  return (missing?`<span class="post-no-goals">${goals?'Some scorer details unavailable':'Scorer details unavailable'}</span>`:goals?'':'<span class="post-no-goals">No goals</span>')+items.map(({event:e,index})=>{
   const minute=reportMinute(e);
   if(e.type==='goal'){
-   const {assist,penalty}=postGoalInfo(events,index,uid);
-   return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(minute)}</span></strong>${assist?`<small>${assistBoot()} ${esc(player(assist).name)}</small>`:''}</div>`;
+   const {penalty}=postGoalInfo(events,index,uid);
+   return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(minute)}</span></strong></div>`;
   }
   const red=e.type==='red_card'||e.type==='manager_red',official=e.type.startsWith('manager_');
   const who=official?(state?.managers?.[uid]?.name||'Manager'):(e.player?player(e.player).name:'Unknown player');
@@ -151,7 +151,7 @@ function reportPlayerEvents(m,uid,pid){
 }
 function reportEventIcon(item){
  const title=`${item.label}${item.minute?' · '+item.minute:''}`;
- const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<svg class="report-ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#202329" stroke-width="1.5"/><path d="M12 6 16 9 14.5 14H9.5L8 9Z M2 9l3-1 2 3-1 3-3 1M22 9l-3-1-2 3 1 3 3 1M7 20l1-3 3-1 1 2-1 4m6-2-1-3-3-1-1 2 1 4" fill="#24272a"/></svg>':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
+ const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<img class="report-ball" src="/assets/icons/soccer-ball-77569.svg" alt="">':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
  return `<span class="report-event-icon ${esc(item.kind)}" role="img" aria-label="${esc(title)}" title="${esc(title)}">${graphic}${item.kind.startsWith('sub_')&&item.minute?`<b>${esc(item.minute)}</b>`:''}</span>`;
 }
 function reportRating(m,uid,pid){return (m.ratings?.[uid]||[]).find(r=>r.player===pid)}
@@ -189,20 +189,20 @@ function reportCoaches(m){
 function reportLineups(m){
  const home=reportStartingXI(m,m.home),away=reportStartingXI(m,m.away),hSlots=reportFormationSlots(m,m.home),aSlots=reportFormationSlots(m,m.away);
  const valid=ids=>Array.isArray(ids)&&ids.length===11&&ids.every(Boolean)&&new Set(ids).size===11;
- // Legacy matches recorded final slots but not the starting positions after
- // changes. Display those final slots honestly instead of inventing an XI.
- const starting=valid(home)&&valid(away),final=!m.preview&&!starting&&valid(m.lineups?.[m.home])&&valid(m.lineups?.[m.away]);
- const pitchHome=starting?home:final?m.lineups[m.home]:null,pitchAway=starting?away:final?m.lineups[m.away]:null;
- const full=pitchHome&&pitchAway&&hSlots.length===11&&aSlots.length===11;
+ // Never place a final XI on a starting-lineup pitch. Older reports often
+ // lack substitution pairings and positional swaps, so positions cannot be recovered.
+ const pitchHome=valid(home)&&hSlots.length===11?home:null,pitchAway=valid(away)&&aSlots.length===11?away:null;
+ const full=pitchHome||pitchAway;
  let starters;
  if(full){
-  const markers=[...[[m.home,pitchHome,hSlots,false],[m.away,pitchAway,aSlots,true]].flatMap(([uid,players,slots,reverse])=>players.map((pid,i)=>{
+  const markers=[...[[m.home,pitchHome,hSlots,false],[m.away,pitchAway,aSlots,true]].filter(([,players])=>players).flatMap(([uid,players,slots,reverse])=>players.map((pid,i)=>{
    const slot=slots[i],rows=[...new Set(slots.map(s=>s.y))];const x=.065+.37*rows.indexOf(slot.y)/Math.max(1,rows.length-1),y=.08+slot.x*.84;
    return `<div class="report-pitch-position" style="left:${((reverse?1-x:x)*100).toFixed(2)}%;top:${((reverse?1-y:y)*100).toFixed(2)}%">${reportPlayerButton(m,uid,pid,slot.pos,true)}</div>`;
   }))].join('');
-  const label=m.preview?'CURRENT SAVED LINEUPS':final?'LAST RECORDED LINEUPS':'STARTING LINEUPS';
-  const explanation=m.preview?'Current saved lineups can change before kick-off.':final?'Last recorded lineup slots shown; sent-off players may remain listed. Starting positions could not be recovered from this older report.':'Starting formations.';
-  starters=`<div class="report-pitch-head"><span>${esc(name(m.home))} · ${esc(m.formations[m.home])}</span><b>${label}</b><span>${esc(name(m.away))} · ${esc(m.formations[m.away])}</span></div><div class="report-pitch-scroll" tabindex="0" role="region" aria-label="${label}, scroll horizontally if necessary"><div class="report-pitch"><div class="report-pitch-line center"></div><div class="report-pitch-circle"></div><div class="report-pitch-box left"></div><div class="report-pitch-box right"></div>${markers}</div></div><p class="report-pitch-hint">${explanation} Swipe sideways on small screens.</p>`;
+  const label=m.preview?'CURRENT SAVED LINEUPS':'STARTING LINEUPS';
+  const missing=[!pitchHome?name(m.home):null,!pitchAway?name(m.away):null].filter(Boolean);
+  const explanation=missing.length?`Starting positions unavailable for ${missing.join(' and ')}; only known lineups are shown.`:m.preview?'Current saved lineups can change before kick-off.':'Starting formations.';
+  starters=`<div class="report-pitch-head"><span>${esc(name(m.home))} · ${esc(m.formations[m.home])}</span><b>${label}</b><span>${esc(name(m.away))} · ${esc(m.formations[m.away])}</span></div><div class="report-pitch-scroll" tabindex="0" role="region" aria-label="${label}, scroll horizontally if necessary"><div class="report-pitch"><div class="report-pitch-line center"></div><div class="report-pitch-circle"></div><div class="report-pitch-box left"></div><div class="report-pitch-box right"></div>${markers}</div></div><p class="report-pitch-hint">${esc(explanation)} Swipe sideways on small screens.</p>${(!pitchHome||!pitchAway)?`<div class="report-roster-columns">${[!pitchHome?m.home:null,!pitchAway?m.away:null].filter(Boolean).map(uid=>{const ids=reportStartingXI(m,uid)||(m.preview?(m.lineups?.[uid]||[]).filter(Boolean):(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player));return `<section><h4>${esc(name(uid))} · ${m.preview?'SAVED LINEUP':'STARTERS'}</h4>${ids.length?ids.map(pid=>reportPlayerButton(m,uid,pid,m.preview?'Saved lineup':'Starter')).join(''):'<p class="post-unavailable">Starting players were not recorded.</p>'}</section>`}).join('')}</div>`:''}`;
  }else{
   starters=`<p class="post-unavailable report-legacy-note">${m.preview?'These saved lineups are incomplete or their formations are unavailable.':'Pitch positions are unavailable for this report.'} Showing recorded players without guessing their positions.</p><div class="report-roster-columns">${[m.home,m.away].map(uid=>{
    const ids=reportStartingXI(m,uid)||(m.preview?(m.lineups?.[uid]||[]).filter(Boolean):(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player));
@@ -210,8 +210,6 @@ function reportLineups(m){
   }).join('')}</div>`;
  }
  const first=m.preview?m.home:firstPostMatchTeam(m),teams=[first,first===m.home?m.away:m.home];
- const earlier=final&&full?[m.home,m.away].map(uid=>({uid,rows:(m.ratings?.[uid]||[]).filter(r=>r.starter===true&&!m.lineups[uid].includes(r.player))})).filter(x=>x.rows.length):[];
- const previous=earlier.length?`<div class="report-subs-head"><h3>EARLIER STARTERS</h3><span>Positions unavailable</span></div><div class="report-roster-columns">${earlier.map(({uid,rows})=>`<section><h4>${esc(name(uid))}</h4>${rows.map(r=>reportPlayerButton(m,uid,r.player,'Starter')).join('')}</section>`).join('')}</div>`:'';
  const unknown=[m.home,m.away].map(uid=>({uid,rows:(m.ratings?.[uid]||[]).filter(r=>r.starter!==true&&r.starter!==false)})).filter(x=>x.rows.length);
  const other=unknown.length?`<div class="report-subs-head"><h3>OTHER RECORDED PLAYERS</h3><span>Starting status unavailable</span></div><div class="report-roster-columns">${unknown.map(({uid,rows})=>`<section><h4>${esc(name(uid))}</h4>${rows.map(r=>reportPlayerButton(m,uid,r.player,'Appearance')).join('')}</section>`).join('')}</div>`:'';
  const subs=`<div class="report-subs-head"><h3>SUBSTITUTES</h3><span>${m.preview?'Current saved squad':'Recorded matchday bench'}</span></div><div class="report-roster-columns">${teams.map(uid=>{
@@ -219,7 +217,7 @@ function reportLineups(m){
    const row=reportRating(m,uid,pid);return reportPlayerButton(m,uid,pid,m.preview?'Squad':row?'Substitute':bench.complete?'Unused':'Appearance unavailable');
   }).join(''):`<p class="post-unavailable">${bench.complete?'No substitutes recorded.':'Bench details unavailable in this older report.'}</p>`}${!bench.complete?'<p class="post-unavailable">Only recorded substitute appearances are shown; the full bench or substitution times may be unavailable.</p>':''}</section>`;
  }).join('')}</div>`;
- return `<section class="report-lineups"><div class="report-section-title"><div><span>${m.preview?'PRE-MATCH':'THE MATCHDAY XI'}</span><h3>LINEUPS</h3></div></div>${starters}${reportCoaches(m)}${previous}${subs}${other}${m.preview?'':`<p class="post-rating-note">Ratings are game estimates based on recorded events. Substitution times and incidents are shown only when recorded.</p>`}</section>`;
+ return `<section class="report-lineups"><div class="report-section-title"><div><span>${m.preview?'PRE-MATCH':'THE MATCHDAY XI'}</span><h3>LINEUPS</h3></div></div>${starters}${reportCoaches(m)}${subs}${other}${m.preview?'':`<p class="post-rating-note">Ratings are game estimates based on recorded events. Substitution times and incidents are shown only when recorded.</p>`}</section>`;
 }
 function reportStats(m){
  const h=m.stats?.[m.home]||{},a=m.stats?.[m.away]||{};

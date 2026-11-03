@@ -488,3 +488,14 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .report-face-events.goals{right:-12px}
 
 .report-roster-player>span.report-roster-avatar{position:relative;display:block;width:33px;height:33px;flex:none}.report-roster-avatar .report-face-events.goals{right:-8px}.report-roster-avatar .report-face-events.assists{left:-7px}.report-roster-avatar .report-face-events .report-event-icon{width:17px;height:17px}.report-roster-avatar .report-face-events .report-ball{width:13px;height:13px}.report-roster-avatar .report-face-events .assist-boot{width:15px;height:12px}
+
+/* Keep the report cross in its original top-right position as the card scrolls. */
+.post-match-card .post-head:has(.report-close){position:sticky;top:0;z-index:10}
+/* Only a quarter of an earlier goal/assist badge peeks out of each stack. */
+.report-face-events .report-event-icon+.report-event-icon{margin-bottom:-15px}
+.report-roster-avatar .report-face-events .report-event-icon+.report-event-icon{margin-bottom:-12.75px}
+.report-face-events .report-event-icon.assist{background:#000;border-color:#777}
+.report-face-events .report-event-icon.goal{background:#fff;border-color:#777}
+.report-pitch-avatar .report-face-events .assist-boot{transform:rotate(45deg)}
+
+.report-sub-arrow.off{color:#ff5252}

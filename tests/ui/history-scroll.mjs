@@ -5,13 +5,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const html=fs.readFileSync(root+'/static/index.html','utf8').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
+const html=fs.readFileSync(root+'/static/index.html','utf8').replace('<head>','<head><base href="http://asset.local/">').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
 let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,source.indexOf('(async()=>{try{[me,window.formations'));
 if(!process.env.CHROMIUM_PATH)throw Error('Set CHROMIUM_PATH to an installed Chromium executable');
 const args=['--no-sandbox',...(process.env.CHROMIUM_EXTRA_ARGS||'').split(' ').filter(Boolean)];
 for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args,headless:true});
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:2});
+ await p.route('http://asset.local/assets/icons/**',async route=>{const file=path.basename(new URL(route.request().url()).pathname);const asset=path.join(root,'static/assets/icons',file);if(fs.existsSync(asset))await route.fulfill({path:asset,contentType:file.endsWith('.svg')?'image/svg+xml':'image/png'});else await route.abort()});
  await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
  await p.evaluate(()=>{
   state={version:1,managers:{a:{id:'a',club:'Real Madrid',players:[]},b:{id:'b',club:'Tottenham Hotspur',players:[]}},fixtures:[{id:'f',round:1,stage:'League'}],sold:[],unsold:[],queue:[],match:null};me={user:{id:'a'},is_admin:false};
@@ -24,8 +25,8 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),0,`${width}: report must open at top`);
  assert.equal(await p.evaluate(()=>document.activeElement.className),'post-match-card');
  assert.equal(await p.locator('.report-pitch-player').count(),22);
- const badges=await p.evaluate(()=>{const face=document.querySelector('[data-post-player="p0"] .report-pitch-avatar'),rating=face.querySelector('.post-rating').getBoundingClientRect(),icons=[...face.querySelectorAll('.report-face-events.goals .report-event-icon')].map(x=>x.getBoundingClientRect());return {n:icons.length,sameColumn:icons.every(r=>Math.abs(r.x-icons[0].x)<1),stacked:icons.length>1&&icons[1].y<icons[0].y&&icons[1].bottom>icons[0].top,overlapRating:icons.slice(0,3).some(r=>Math.min(r.right,rating.right)>Math.max(r.left,rating.left)&&Math.min(r.bottom,rating.bottom)>Math.max(r.top,rating.top))}});
- assert(badges.n===12&&badges.sameColumn&&badges.stacked&&!badges.overlapRating,`${width}: goal indicators should stack at the face without hiding the rating`);
+ const badges=await p.evaluate(()=>{const face=document.querySelector('[data-post-player="p0"] .report-pitch-avatar'),rating=face.querySelector('.post-rating').getBoundingClientRect(),icons=[...face.querySelectorAll('.report-face-events.goals .report-event-icon')].map(x=>x.getBoundingClientRect());return {n:icons.length,sameColumn:icons.every(r=>Math.abs(r.x-icons[0].x)<1),stacked:icons.length>1&&icons[1].y<icons[0].y&&icons[1].bottom>icons[0].top,visible:(icons[0].y-icons[1].y)/icons[0].height,overlapRating:icons.slice(0,3).some(r=>Math.min(r.right,rating.right)>Math.max(r.left,rating.left)&&Math.min(r.bottom,rating.bottom)>Math.max(r.top,rating.top))}});
+ assert(badges.n===12&&badges.sameColumn&&badges.stacked&&badges.visible>=.2&&badges.visible<=.3&&!badges.overlapRating,`${width}: goal indicators should stack at the face without hiding the rating`);
  const dimensions=await p.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,pitch:document.querySelector('.report-pitch').scrollWidth,wrap:document.querySelector('.report-pitch-scroll').clientWidth}));
  assert(dimensions.doc<=dimensions.viewport,`${width}: report causes page overflow`);assert(dimensions.pitch>=1100);
  if(width<700)assert(dimensions.pitch>dimensions.wrap,`${width}: pitch should be swipeable`);
@@ -54,7 +55,17 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert(await p.evaluate(()=>document.querySelector('.report-commentary-list').scrollTop>0));
  await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'stats');
  await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'lineups');
+ // Historical close remains in the same position and clickable while the report scrolls.
+ await p.evaluate(async()=>{closeFullTime(false);report.events.unshift({type:'goal',team:'a',player:'p1',assist:'p2',minute:3},{type:'goal',team:'a',player:'p1',assist:'p2',minute:4},{type:'goal',team:'a',player:'p1',assist:'p11',minute:6},{type:'goal',team:'a',player:'p1',assist:'p11',minute:7});await showFullTime(report,true,'history')});
+ const badgeStyle=await p.evaluate(()=>{let a=document.querySelector('[data-post-player="p2"] .report-pitch-avatar .report-event-icon.assist');let boot=a.querySelector('.assist-boot');let others=[...a.parentElement.children];let r=others.map(x=>x.getBoundingClientRect());return {bg:getComputedStyle(a).backgroundColor,border:getComputedStyle(a).borderColor,rotation:getComputedStyle(boot).transform,visible:(r[0].y-r[1].y)/r[0].height}});
+ await p.locator('.report-ball').first().evaluate(el=>el.decode());await p.locator('.report-event-icon.assist .assist-boot').first().evaluate(el=>el.decode());
+ assert.equal(badgeStyle.bg,'rgb(0, 0, 0)');assert(badgeStyle.rotation.startsWith('matrix(0.707'));assert(badgeStyle.visible>=.2&&badgeStyle.visible<=.3);
+ const rosterStyle=await p.evaluate(()=>{const badges=[...document.querySelectorAll('[data-post-player="p11"] .report-roster-avatar .report-event-icon.assist')];const r=badges.map(x=>x.getBoundingClientRect());return {rotation:getComputedStyle(badges[0].querySelector('.assist-boot')).transform,visible:(r[0].y-r[1].y)/r[0].height,bg:getComputedStyle(badges[0]).backgroundColor}});assert.equal(rosterStyle.rotation,'none');assert.equal(rosterStyle.bg,'rgb(0, 0, 0)');assert(rosterStyle.visible>=.2&&rosterStyle.visible<=.3);
+ const closeBefore=await p.locator('.report-close').boundingBox();await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop=450);const closeAfter=await p.locator('.report-close').boundingBox();
+ assert(Math.abs(closeAfter.y-closeBefore.y)<1&&Math.abs(closeAfter.x-closeBefore.x)<1,`${width}: report close should stay fixed while scrolling`);
+ assert(await p.evaluate(()=>{const r=document.querySelector('.report-close').getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('.report-close')!==null}),`${width}: close should remain clickable`);
  if(width===390||width===1440){await p.evaluate(()=>{document.querySelector('.post-match-card').scrollTop=230;document.querySelector('.report-pitch-scroll').scrollLeft=0});await p.screenshot({path:`/home/user/report-lineup-${width}.png`});}
+ await p.locator('.report-close').click();assert.equal(await p.locator('#fulltime-notice.visible').count(),0);
  await p.evaluate(()=>{
   closeFullTime(false);page='detail';detailId='p0';profileHistoryStatus='ready';profileSelectedMatch=null;
   profileHistory=Array.from({length:18},(_,i)=>({fixture_id:'f'+i,round:18-i,stage:'League',home:i%2?'b':'a',away:i%2?'a':'b',team:'a',score:[2,1],rating:{starter:true,rating:7.2,events:{goals:1,assists:1}},performance_model:2}));render();
