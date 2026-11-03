@@ -60,6 +60,15 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert.equal(after.outer,before.outer);assert.equal(after.inner,before.inner);assert.equal(after.expanded,'false');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: horizontal overflow`);
  assert(await p.evaluate(()=>[...document.querySelectorAll('.profile-match-row')].every(el=>el.scrollWidth<=el.clientWidth)),`${width}: match row overflows`);
+ await p.evaluate(()=>{profileSelectedMatch='older';profileHistory=[
+  {fixture_id:'newer',round:2,stage:'League',home:'a',away:'b',team:'a',score:[1,0],rating:{starter:true,rating:9.3,events:{goals:1,assists:2}},performance_model:2,contributions:{goals:{value:1,complete:true},assists:{value:2,complete:true}}},
+  {fixture_id:'older',round:1,stage:'League',home:'b',away:'a',team:'a',score:[1,2],rating:null,contributions:{goals:{value:2,complete:false},assists:{value:null,complete:false}}}
+ ];render()});
+ assert.deepEqual(await p.locator('.profile-history-summary strong').allTextContents(),['2','3','2','9.3']);
+ assert((await p.locator('.profile-history-summary').textContent()).includes('1/2 COMPLETE'));
+ assert((await p.locator('.profile-recorded-contributions').textContent()).includes('Goals · incomplete'));
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: partial coverage overflows`);
+
  if(width===390)await p.screenshot({path:'/home/user/history-mobile.png',fullPage:true});
  console.log(`${width}x${height}: report, timeline, nested scroll, focus and profile history passed`);
  await browser.close();

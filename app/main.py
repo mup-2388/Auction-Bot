@@ -294,6 +294,61 @@ async def player(pid: str):
     if not p: raise HTTPException(404,'Player not found.')
     return p
 
+def recorded_contributions(match, uid, pid, row):
+    """Return observed goal contributions and whether each match count is complete.
+
+    Current performance rows are sparse counters, so missing keys are zero. Older
+    records are not assumed to have complete assist tracking. Their goal events
+    can nevertheless establish known contributions without mutating history.
+    """
+    counters=(row or {}).get('events')
+    counters=counters if isinstance(counters,dict) else {}
+    def counter(key):
+        value=counters.get(key)
+        return value if type(value) is int and value>=0 else None
+    if match.get('performance_model')==2 and isinstance((row or {}).get('events'),dict):
+        return {key:{'value':counter(key) if key in counters else 0,
+                     'complete':counter(key) is not None or key not in counters}
+                for key in ('goals','assists')}
+
+    events=match.get('events')
+    events=events if isinstance(events,list) else []
+    goals=[(i,e) for i,e in enumerate(events) if isinstance(e,dict) and e.get('type')=='goal' and e.get('team')==uid]
+    score=match.get('score')
+    team_score=score[0 if uid==match.get('home') else 1] if isinstance(score,list) and len(score)==2 else None
+    score_valid=type(team_score) is int and team_score>=0
+    goals_complete=score_valid and len(goals)==team_score and all(e.get('player') for _,e in goals)
+    observed_goals=sum(e.get('player')==pid for _,e in goals)
+    observed_assists=0;credited=0
+    interruptions={'goal','save','catch','pass','block','interception','tackle','ball_recovery','foul','offside',
+                   'throw_in','corner','goal_kick','free_kick','penalty','kickoff','halftime',
+                   'fulltime','substitution','lineup_change','penalties'}
+    for index,event in goals:
+        assister=event.get('assist')
+        if not assister and event.get('player'):
+            # Some older logs attach the recorded assist to the immediately
+            # preceding uninterrupted shot, rather than to the goal itself.
+            for previous in reversed(events[:index]):
+                if not isinstance(previous,dict):break
+                if previous.get('type')=='shot':
+                    if previous.get('team')==uid and previous.get('player')==event.get('player'):
+                        assister=previous.get('assist')
+                    break
+                if previous.get('type') in interruptions:break
+        if assister and assister!=event.get('player'):
+            credited+=1
+            if assister==pid:observed_assists+=1
+    assists_complete=goals_complete and (team_score==0 or credited==team_score)
+    result={}
+    for key,observed,complete in (('goals',observed_goals,goals_complete),('assists',observed_assists,assists_complete)):
+        saved=counter(key)
+        # A counter and an event can describe the same goal: never sum them.
+        value=max(observed,saved or 0)
+        if saved is not None and saved>observed:complete=False
+        result[key]={'value':value if complete or value or saved is not None else None,'complete':complete}
+    return result
+
+
 @app.get('/api/players/{pid}/matches')
 async def player_match_history(pid: str):
     if not public_player(pid): raise HTTPException(404,'Player not found.')
@@ -302,12 +357,12 @@ async def player_match_history(pid: str):
         for uid in (match['home'],match['away']):
             row=next((r for r in match.get('ratings',{}).get(uid,[]) if r.get('player')==pid),None)
             appeared=bool(row or pid in match.get('lineups',{}).get(uid,[]) or
-                          any(e.get('player')==pid and e.get('team')==uid for e in match.get('events',[])))
+                          any((e.get('player')==pid or e.get('assist')==pid) and e.get('team')==uid for e in match.get('events',[])))
             if appeared:
                 fixture=fixtures.get(match['fixture_id'],{})
                 history.append({'fixture_id':match['fixture_id'],'round':fixture.get('round'),'stage':fixture.get('stage'),'home':match['home'],'away':match['away'],
                                 'score':match['score'],'team':uid,'rating':row,
-                                'performance_model':match.get('performance_model')})
+                                'performance_model':match.get('performance_model'), 'contributions':recorded_contributions(match,uid,pid,row)})
     return history
 
 @app.get('/api/matches/{fixture_id}')

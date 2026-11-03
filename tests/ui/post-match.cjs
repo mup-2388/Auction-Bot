@@ -94,11 +94,26 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(hrows[2].textContent.includes('1 – 1')&&hrows[2].querySelector('.profile-result.d'));
   assert.equal(hrows[2].querySelector('.profile-match-rating').textContent,'—');
   assert(historyEl.textContent.includes('6.9')&&historyEl.textContent.includes('2 RATED'));
-  assert(historyEl.textContent.includes('totals are unavailable'));
+  assert(historyEl.textContent.includes('totals may be higher'));
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['3','2','1','6.9']);
+  assert(historyEl.textContent.includes('2/3 COMPLETE'));
   assert(!hrows[2].textContent.includes('SUB'),'unknown appearance role must not be guessed');
   w.eval(`profileHistory=profileHistory.slice(0,2)`);historyEl.innerHTML=w.eval('profileMatchHistory()');
   assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['2','2','1','6.9']);
   assert(historyEl.querySelector('.profile-match-highlights').getAttribute('aria-label').includes('goals'));
+  w.eval(`profileHistory=[
+   {fixture_id:'new',home:'a',away:'b',team:'a',score:[1,0],rating:{rating:9.3,events:{goals:1,assists:2}},performance_model:2,contributions:{goals:{value:1,complete:true},assists:{value:2,complete:true}}},
+   {fixture_id:'old',home:'a',away:'b',team:'a',score:[2,1],rating:null,contributions:{goals:{value:2,complete:false},assists:{value:null,complete:false}}}
+  ];profileSelectedMatch='old'`);historyEl.innerHTML=w.eval('profileMatchHistory()');
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['2','3','2','9.3']);
+  assert.equal(historyEl.querySelectorAll('.profile-history-summary span')[1].textContent,'GOALS · 1/2 COMPLETE');
+  assert(historyEl.querySelector('[data-profile-match="old"]').textContent.includes('2 G'));
+  assert(historyEl.querySelector('.profile-recorded-contributions').textContent.includes('Goals · incomplete'));
+  assert(historyEl.querySelector('.profile-recorded-contributions').textContent.includes('Assists · incomplete'));
+  assert(historyEl.querySelector('.profile-history-footnote').textContent.includes('totals may be higher'));
+  w.eval(`profileHistory=[{fixture_id:'unknown',home:'a',away:'b',team:'a',score:[1,0],rating:null,contributions:{goals:{value:null,complete:false},assists:{value:null,complete:false}}}]`);historyEl.innerHTML=w.eval('profileMatchHistory()');
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['1','—','—','—']);
+
 
   w.eval(`profileHistory=[{fixture_id:'n',home:'a',away:'b',team:'a',score:[0,0],rating:{rating:null,events:{}},performance_model:2}];`);
   historyMarkup=w.eval('profileMatchHistory()');assert(historyMarkup.includes('AVG · 0 RATED'));assert(!historyMarkup.includes('0.0'));
