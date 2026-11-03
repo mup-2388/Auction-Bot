@@ -159,6 +159,8 @@ function reportRatingBadge(row){
  const n=row?.rating!=null&&Number.isFinite(Number(row.rating))?Number(row.rating):null;
  return `<span class="post-rating ${n===null?'unavailable':n>=8?'excellent':n<6?'low':''}" aria-label="${n===null?'Rating unavailable':`Rating ${n.toFixed(1)}`}">${n===null?'—':n.toFixed(1)}</span>`;
 }
+// Shorten only the pitch label; accessible names and player details stay complete.
+function reportPitchName(value){const words=String(value||'').trim().split(/\s+/);return words[words.length-1]||'—'}
 function reportPlayerButton(m,uid,pid,position='',pitch=false){
  const p=player(pid),row=reportRating(m,uid,pid),events=reportPlayerEvents(m,uid,pid),preview=!!m.preview;
  const description=[p.name,position,!preview?(row?.rating!=null&&Number.isFinite(Number(row.rating))?`rating ${Number(row.rating).toFixed(1)}`:'rating unavailable'):null,...events.map(x=>`${x.label}${x.minute?' '+x.minute:''}`)].filter(Boolean).join(', ');
@@ -166,7 +168,7 @@ function reportPlayerButton(m,uid,pid,position='',pitch=false){
  const others=events.filter(e=>e.kind!=='goal'&&e.kind!=='assist').map(reportEventIcon).join('');
  const faceEvents=`${goals?`<span class="report-face-events goals" aria-hidden="true">${goals}</span>`:''}${assists?`<span class="report-face-events assists" aria-hidden="true">${assists}</span>`:''}`;
  if(pitch){
-  return `<button class="report-pitch-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}" title="${esc(description)}"><span class="report-pitch-avatar">${img(p.face,'report-player-face')}${preview?'':reportRatingBadge(row)}${faceEvents}</span><span class="report-pitch-name">${esc(p.name)}</span>${others?`<span class="report-player-icons" aria-hidden="true">${others}</span>`:''}</button>`;
+  return `<button class="report-pitch-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}" title="${esc(description)}"><span class="report-pitch-avatar">${img(p.face,'report-player-face')}${preview?'':reportRatingBadge(row)}${faceEvents}</span><span class="report-pitch-name">${esc(reportPitchName(p.name))}</span>${others?`<span class="report-player-icons" aria-hidden="true">${others}</span>`:''}</button>`;
  }
  return `<button class="post-player report-roster-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}"><span class="report-roster-avatar">${img(p.face,'post-player-face')}${faceEvents}</span><span class="report-roster-copy"><strong>${esc(p.name)}</strong><small>${esc(position||p.position||'Player')}</small></span><span class="report-roster-icons" aria-hidden="true">${others}</span>${preview?'':reportRatingBadge(row)}</button>`;
 }
@@ -186,6 +188,12 @@ function reportParticipants(m){
 function reportCoaches(m){
  return `<div class="report-coaches" aria-label="Team coaches"><div class="report-coach home">${img(`/api/managers/${encodeURIComponent(m.home)}/avatar`,'report-coach-avatar')}<div><small>${esc(name(m.home))}</small><strong>${esc(state?.managers?.[m.home]?.name||'Manager unavailable')}</strong></div></div><span class="report-coaches-title">COACHES</span><div class="report-coach away">${img(`/api/managers/${encodeURIComponent(m.away)}/avatar`,'report-coach-avatar')}<div><small>${esc(name(m.away))}</small><strong>${esc(state?.managers?.[m.away]?.name||'Manager unavailable')}</strong></div></div></div>`;
 }
+function reportTeamHeading(m,uid,side){
+ const rows=(m.ratings?.[uid]||[]).filter(r=>r?.rating!=null&&String(r.rating).trim()!==''&&Number.isFinite(Number(r.rating)));
+ const avg=rows.length?rows.reduce((sum,r)=>sum+Number(r.rating),0)/rows.length:null;
+ const rating=m.preview?'':`<small class="report-team-average" title="Average of ${rows.length} recorded player ratings, including substitutes" aria-label="${avg===null?'Team rating unavailable':`Average of ${rows.length} recorded player ratings, ${avg.toFixed(1)}`}">AVG <strong>${avg===null?'—':avg.toFixed(1)}</strong><span> · ${rows.length} rated</span></small>`;
+ return `<div class="report-pitch-team ${side}"><img src="${esc(clubLogo(name(uid)))}" alt="" onerror="this.style.display='none'"><div><strong>${esc(name(uid))}</strong><small>${esc(m.formations?.[uid]||'Formation unavailable')}</small>${rating}</div></div>`;
+}
 function reportLineups(m){
  const home=reportStartingXI(m,m.home),away=reportStartingXI(m,m.away),hSlots=reportFormationSlots(m,m.home),aSlots=reportFormationSlots(m,m.away);
  const valid=ids=>Array.isArray(ids)&&ids.length===11&&ids.every(Boolean)&&new Set(ids).size===11;
@@ -197,12 +205,13 @@ function reportLineups(m){
  if(full){
   const markers=[...[[m.home,pitchHome,hSlots,false],[m.away,pitchAway,aSlots,true]].filter(([,players])=>players).flatMap(([uid,players,slots,reverse])=>players.map((pid,i)=>{
    const slot=slots[i],rows=[...new Set(slots.map(s=>s.y))];const x=.065+.37*rows.indexOf(slot.y)/Math.max(1,rows.length-1),y=.08+slot.x*.84;
-   return `<div class="report-pitch-position" style="left:${((reverse?1-x:x)*100).toFixed(2)}%;top:${((reverse?1-y:y)*100).toFixed(2)}%">${reportPlayerButton(m,uid,pid,slot.pos,true)}</div>`;
+   const desktopX=reverse?1-x:x,desktopY=reverse?1-y:y,phoneX=reverse ? .05+slot.x*.90 : 1-(.05+slot.x*.90);
+   return `<div class="report-pitch-position" style="left:${(desktopX*100).toFixed(2)}%;top:${(desktopY*100).toFixed(2)}%;--phone-x:${(phoneX*100).toFixed(2)}%;--phone-y:${(desktopX*100).toFixed(2)}%">${reportPlayerButton(m,uid,pid,slot.pos,true)}</div>`;
   }))].join('');
   const label=m.preview?'CURRENT SAVED LINEUPS':'STARTING LINEUPS';
   const missing=[!pitchHome?name(m.home):null,!pitchAway?name(m.away):null].filter(Boolean);
   const explanation=missing.length?`Starting positions unavailable for ${missing.join(' and ')}; only known lineups are shown.`:m.preview?'Current saved lineups can change before kick-off.':'Starting formations.';
-  starters=`<div class="report-pitch-head"><span>${esc(name(m.home))} · ${esc(m.formations[m.home])}</span><b>${label}</b><span>${esc(name(m.away))} · ${esc(m.formations[m.away])}</span></div><div class="report-pitch-scroll" tabindex="0" role="region" aria-label="${label}, scroll horizontally if necessary"><div class="report-pitch"><div class="report-pitch-line center"></div><div class="report-pitch-circle"></div><div class="report-pitch-box left"></div><div class="report-pitch-box right"></div>${markers}</div></div><p class="report-pitch-hint">${esc(explanation)} Swipe sideways on small screens.</p>${(!pitchHome||!pitchAway)?`<div class="report-roster-columns">${[!pitchHome?m.home:null,!pitchAway?m.away:null].filter(Boolean).map(uid=>{const ids=reportStartingXI(m,uid)||(m.preview?(m.lineups?.[uid]||[]).filter(Boolean):(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player));return `<section><h4>${esc(name(uid))} · ${m.preview?'SAVED LINEUP':'STARTERS'}</h4>${ids.length?ids.map(pid=>reportPlayerButton(m,uid,pid,m.preview?'Saved lineup':'Starter')).join(''):'<p class="post-unavailable">Starting players were not recorded.</p>'}</section>`}).join('')}</div>`:''}`;
+  starters=`<div class="report-pitch-head">${reportTeamHeading(m,m.home,'home')}<b>${label}</b>${reportTeamHeading(m,m.away,'away')}</div><div class="report-pitch-scroll" tabindex="0" role="region" aria-label="${label}"><div class="report-pitch"><div class="report-pitch-line center"></div><div class="report-pitch-circle"></div><div class="report-pitch-box left"></div><div class="report-pitch-box right"></div>${markers}</div></div><p class="report-pitch-hint">${esc(explanation)}</p>${(!pitchHome||!pitchAway)?`<div class="report-roster-columns">${[!pitchHome?m.home:null,!pitchAway?m.away:null].filter(Boolean).map(uid=>{const ids=reportStartingXI(m,uid)||(m.preview?(m.lineups?.[uid]||[]).filter(Boolean):(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player));return `<section><h4>${esc(name(uid))} · ${m.preview?'SAVED LINEUP':'STARTERS'}</h4>${ids.length?ids.map(pid=>reportPlayerButton(m,uid,pid,m.preview?'Saved lineup':'Starter')).join(''):'<p class="post-unavailable">Starting players were not recorded.</p>'}</section>`}).join('')}</div>`:''}`;
  }else{
   starters=`<p class="post-unavailable report-legacy-note">${m.preview?'These saved lineups are incomplete or their formations are unavailable.':'Pitch positions are unavailable for this report.'} Showing recorded players without guessing their positions.</p><div class="report-roster-columns">${[m.home,m.away].map(uid=>{
    const ids=reportStartingXI(m,uid)||(m.preview?(m.lineups?.[uid]||[]).filter(Boolean):(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player));

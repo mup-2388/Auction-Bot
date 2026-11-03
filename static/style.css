@@ -429,7 +429,7 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .fixture-live{flex:none;color:#e4bc6a;font:700 10px var(--body);letter-spacing:.08em}
 
 /* Full match report: actual starting formations, recorded incidents and an
-   independent player dialog. The pitch scrolls rather than shrinking on phones. */
+   independent player dialog. The pitch becomes vertical on phones. */
 .post-card-event{font-size:12px;margin:4px 0}.post-card-event strong span{color:var(--gold)}
 .report-card-icon{display:inline-block;width:9px;height:13px;border-radius:2px;vertical-align:-2px;border:1px solid #ffffff77;box-shadow:0 1px 3px #0008}
 .report-card-icon.yellow{background:#f4ce37}.report-card-icon.red{background:#e64c46}
@@ -499,3 +499,52 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .report-pitch-avatar .report-face-events .assist-boot{transform:rotate(45deg)}
 
 .report-sub-arrow.off{color:#ff5252}
+
+/* Match ratings need to stand out against both turf and the dark roster. */
+.post-rating{background:#19663c;color:#fff;font-weight:800;box-shadow:0 1px 4px #000a;border:1px solid #70c78c}
+.post-rating.excellent{background:#076c9a;color:#fff;border-color:#82d8ff}
+.post-rating.low{background:#963d32;color:#fff;border-color:#ffb4a6}
+.post-rating.unavailable{background:#505056;color:#fff;border-color:#aaa}
+.report-pitch-avatar .post-rating{border-color:inherit}
+.report-pitch-name{margin-top:3px}
+/* Clip covered portions, including the boot image, rather than letting them
+   paint through a transparent goal or escape an overlapping assist badge. */
+.report-face-events .report-event-icon{overflow:hidden;flex:none}
+.report-face-events .report-event-icon:not(:last-child){clip-path:inset(75% 0 0 0)}
+.report-face-events .report-event-icon.goal{background:transparent;border-color:transparent;box-shadow:none}
+.report-face-events .report-ball{filter:drop-shadow(0 0 1px white)}
+.report-pitch-avatar .report-face-events .assist-boot{transform:rotate(-45deg)}
+
+.report-pitch-head{gap:8px}
+.report-pitch-team{display:flex;align-items:center;gap:7px;min-width:0}
+.report-pitch-team.away{flex-direction:row-reverse;text-align:right}
+.report-pitch-team img{width:30px;height:30px;flex:none;object-fit:contain}
+.report-pitch-team div{min-width:0}
+.report-pitch-team strong,.report-pitch-team small{display:block;overflow-wrap:anywhere}
+.report-pitch-team strong{font-size:11px}.report-pitch-team small{color:#aaa49b;font-size:10px;margin-top:2px}
+.report-pitch-team small.report-team-average{color:#b8d6c2;font-size:9px}
+.report-team-average strong{display:inline;color:#fff;font-size:11px}
+@media(max-width:700px){
+ .report-pitch-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .report-pitch-head>b{grid-column:1/-1;grid-row:2}
+ .report-pitch-team img{width:25px;height:25px}
+ .report-pitch-team strong{font-size:10px}.report-pitch-team small{font-size:9px}
+ .report-pitch-scroll{overflow:visible}
+ .report-pitch{min-width:0;width:100%;height:clamp(1000px,245vw,1300px);border-radius:8px;background:repeating-linear-gradient(0deg,#2a6947 0,#2a6947 10%,#2d704b 10%,#2d704b 20%)}
+ .report-pitch:before{inset:14px}
+ .report-pitch-line.center{left:14px;right:14px;top:50%;bottom:auto;border-left:0;border-top:2px solid #ffffff64}
+ .report-pitch-circle{width:75px;height:75px}
+ .report-pitch-box{left:50%!important;right:auto!important;width:45%;height:64px;transform:translateX(-50%)}
+ .report-pitch-box.left{top:14px;border:2px solid #ffffff64;border-top:0}
+ .report-pitch-box.right{top:auto;bottom:14px;border:2px solid #ffffff64;border-bottom:0}
+ .report-pitch-position{left:var(--phone-x)!important;top:var(--phone-y)!important}
+ .report-pitch-player{width:40px;gap:2px}
+ .report-pitch-avatar,.report-player-face{width:32px;height:32px}
+ .report-pitch-name{max-width:40px;font-size:9px}
+ .report-pitch-avatar .post-rating{top:-17px;right:4px;font-size:8px;padding:2px 3px}
+ .report-pitch-avatar .report-face-events .report-event-icon{width:16px;height:16px}
+ .report-pitch-avatar .report-face-events .report-event-icon+.report-event-icon{margin-bottom:-12px}
+ .report-pitch-avatar .report-face-events .report-ball{width:13px;height:13px}
+ .report-pitch-avatar .report-face-events .assist-boot{width:15px;height:12px}
+ .report-pitch-avatar .report-face-events.goals{right:-10px}.report-pitch-avatar .report-face-events.assists{left:-8px}
+}

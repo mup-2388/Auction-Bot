@@ -48,6 +48,13 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(box.classList.contains('visible'));assert.equal(w.sessionStorage.getItem('postMatchFixture'),'fixture');
   assert.equal(box.querySelector('[role="tab"][aria-selected="true"]').dataset.reportSection,'lineups');
   assert.equal(box.querySelectorAll('.report-pitch-player').length,22);
+  assert.equal(box.querySelectorAll('.report-pitch-team img').length,2,'both pitch heading crests');
+  assert(box.querySelector('.report-team-average').getAttribute('aria-label').includes('13 recorded player ratings'));
+  assert.equal(w.eval("reportPitchName('Erling Haaland')"),'Haaland');assert.equal(w.eval("reportPitchName('Pelé')"),'Pelé');assert.equal(w.eval("reportPitchName('Steven Gerrard')"),'Gerrard');
+  assert.equal(box.querySelector('.report-pitch [data-post-player="p1"] .report-pitch-name').textContent,'Scorer');
+  assert(box.querySelector('.report-pitch [data-post-player="p1"]').getAttribute('aria-label').includes('Scorer'));
+  assert(w.eval("reportTeamHeading({ratings:{a:[{rating:7},{rating:null},{rating:''}]},formations:{}},'a','home')").includes('1 rated'),'average excludes missing ratings');
+  assert(w.eval("reportTeamHeading({ratings:{},formations:{}},'a','home')").includes('rating unavailable'),'missing averages are not fabricated');
   assert(box.querySelector('[data-post-player="p1"] .report-pitch-avatar .report-face-events.goals'));
   assert(box.querySelector('[data-post-player="p2"] .report-pitch-avatar .report-face-events.assists'));
   assert.equal(box.querySelectorAll('[data-post-player="p1"] .report-face-events.goals .report-event-icon').length,2);

@@ -13,7 +13,9 @@ if(!process.env.CHROMIUM_PATH)throw Error('Set CHROMIUM_PATH to an installed Chr
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox'],headless:true});
 const p=await browser.newPage({viewport:{width:1440,height:900}});await p.setContent(html);
 await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
-const problems=await p.evaluate(async forms=>{
+for(const width of [1440,390,320]){
+await p.setViewportSize({width,height:900});
+const problems=await p.evaluate(async ({forms,mobile})=>{
  window.formations=forms;state={version:1,managers:{a:{id:'a',club:'Home',players:[]},b:{id:'b',club:'Away',players:[]}},fixtures:[{id:'f'}],sold:[],unsold:[],queue:[],match:null};me={user:null,is_admin:false};
  const a=Array.from({length:11},(_,i)=>`a${i}`),b=Array.from({length:11},(_,i)=>`b${i}`);for(const id of [...a,...b])cache.set(id,{id,name:'Player',position:'CM'});
  const failures={};
@@ -22,10 +24,13 @@ const problems=await p.evaluate(async forms=>{
   const nodes=[...document.querySelectorAll('.report-pitch-player')],rects=nodes.map(node=>({id:node.dataset.postPlayer,rect:node.getBoundingClientRect()}));
   const overlaps=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const x=rects[i].rect,y=rects[j].rect;if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2)overlaps.push([rects[i].id,rects[j].id])}
   if(nodes.length!==22||overlaps.length)failures[formation]={count:nodes.length,overlaps};
-  const slots=formationSlots(formation);const homeX=nodes.slice(0,11).map(x=>x.getBoundingClientRect().x),awayX=nodes.slice(11).map(x=>x.getBoundingClientRect().x);
+  const slots=formationSlots(formation);const axis=node=>mobile?node.getBoundingClientRect().y:node.getBoundingClientRect().x;const homeX=nodes.slice(0,11).map(axis),awayX=nodes.slice(11).map(axis);
+  const pitch=document.querySelector('.report-pitch'),wrap=document.querySelector('.report-pitch-scroll');if(mobile&&(pitch.scrollWidth>wrap.clientWidth+1||pitch.clientHeight<=pitch.clientWidth))failures[formation]={notPortrait:true};
   for(let i=1;i<11;i++)if(slots[i].y<slots[i-1].y&&!(homeX[i]>homeX[i-1]&&awayX[i]<awayX[i-1]))failures[formation]={badOrder:i};
   closeFullTime(false);
  }
  return failures;
-},forms);
-assert.equal(Object.keys(forms).length,14);assert.deepEqual(problems,{});console.log('All 14 recorded formations: correct row order, 22 legible non-overlapping players');await browser.close();
+},{forms,mobile:width<=700});
+assert.equal(Object.keys(forms).length,14);assert.deepEqual(problems,{},`${width}: formation layout`);console.log(`${width}: all 14 recorded formations correctly ordered, non-overlapping`);
+}
+await browser.close();
