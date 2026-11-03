@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import os
+import re
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -252,6 +253,46 @@ async def player_face(pid: str):
     image = await get_face(pid)
     if image:
         return Response(image, media_type='image/png', headers={'Cache-Control':'public, max-age=86400'})
+    return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
+
+# Resolve registered managers through the configured Discord guild only. The
+# bot token never leaves the server; cache successful URLs to avoid a lookup on
+# every report. A missing image/configuration always gets the local fallback.
+manager_avatar_cache = {}
+
+@app.get('/api/managers/{uid}/avatar')
+async def manager_avatar(uid: str):
+    if not uid.isdigit() or len(uid)>20 or uid not in store.read().get('managers',{}):
+        raise HTTPException(404, 'Manager not found.')
+    if DEMO or not BOT_TOKEN or not GUILD_ID or not GUILD_ID.isdigit():
+        return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
+    cached=manager_avatar_cache.get(uid)
+    if cached and cached[0]>time.time():
+        if cached[1]:return RedirectResponse(cached[1],status_code=307,headers={'Cache-Control':'public, max-age=300'})
+        return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response=await client.get(f'https://discord.com/api/v10/guilds/{GUILD_ID}/members/{uid}',headers={'Authorization':'Bot '+BOT_TOKEN})
+        data=response.json() if response.status_code==200 else {}
+        if not isinstance(data,dict): raise ValueError('Invalid Discord member')
+        user=data.get('user') or {}
+        if not isinstance(user,dict): raise ValueError('Invalid Discord user')
+        if str(user.get('id'))!=uid: raise ValueError('Discord user does not match manager')
+        guild_hash=data.get('avatar');user_hash=user.get('avatar')
+        valid=lambda value:isinstance(value,str) and re.fullmatch(r'(?:a_)?[0-9a-f]{32}',value)
+        if valid(guild_hash):url=f'https://cdn.discordapp.com/guilds/{GUILD_ID}/users/{uid}/avatars/{guild_hash}.png?size=128'
+        elif valid(user_hash):url=f'https://cdn.discordapp.com/avatars/{uid}/{user_hash}.png?size=128'
+        elif guild_hash is None and user_hash is None:
+            discriminator=str(user.get('discriminator') or '0')
+            index=int(discriminator)%5 if discriminator.isdigit() and discriminator!='0' else (int(uid)>>22)%6
+            url=f'https://cdn.discordapp.com/embed/avatars/{index}.png'
+        else: url=None
+        if url:
+            manager_avatar_cache[uid]=(time.time()+3600,url)
+            return RedirectResponse(url,status_code=307,headers={'Cache-Control':'public, max-age=300'})
+    except (httpx.HTTPError, ValueError, TypeError):
+        pass
+    manager_avatar_cache[uid]=(time.time()+60,None)
     return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
 
 @app.get('/api/players')

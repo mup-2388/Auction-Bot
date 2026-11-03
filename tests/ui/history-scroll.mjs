@@ -24,6 +24,8 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),0,`${width}: report must open at top`);
  assert.equal(await p.evaluate(()=>document.activeElement.className),'post-match-card');
  assert.equal(await p.locator('.report-pitch-player').count(),22);
+ const badges=await p.evaluate(()=>{const face=document.querySelector('[data-post-player="p0"] .report-pitch-avatar'),rating=face.querySelector('.post-rating').getBoundingClientRect(),icons=[...face.querySelectorAll('.report-face-events.goals .report-event-icon')].map(x=>x.getBoundingClientRect());return {n:icons.length,sameColumn:icons.every(r=>Math.abs(r.x-icons[0].x)<1),stacked:icons.length>1&&icons[1].y<icons[0].y&&icons[1].bottom>icons[0].top,overlapRating:icons.slice(0,3).some(r=>Math.min(r.right,rating.right)>Math.max(r.left,rating.left)&&Math.min(r.bottom,rating.bottom)>Math.max(r.top,rating.top))}});
+ assert(badges.n===12&&badges.sameColumn&&badges.stacked&&!badges.overlapRating,`${width}: goal indicators should stack at the face without hiding the rating`);
  const dimensions=await p.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,pitch:document.querySelector('.report-pitch').scrollWidth,wrap:document.querySelector('.report-pitch-scroll').clientWidth}));
  assert(dimensions.doc<=dimensions.viewport,`${width}: report causes page overflow`);assert(dimensions.pitch>=1100);
  if(width<700)assert(dimensions.pitch>dimensions.wrap,`${width}: pitch should be swipeable`);
