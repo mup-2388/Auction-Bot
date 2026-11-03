@@ -91,6 +91,32 @@ The tests cover queued auto-advance and pauses, face-proxy allowlisting/fallback
 
 The catalog and badges are copied from the old reference project at commit `08da030e2c5d1ead406f179181af57648aaa0bc9`; the owner confirmed permission to use those assets. The catalog is a historical FL26 snapshot, **not a verified current-transfer feed**. As in the reference site, player photos are retrieved through an allowlisted server-side SoFIFA image proxy with a bounded memory cache and a silhouette fallback. The server must be able to reach `cdn.sofifa.net`; upstream outages, host restrictions or missing images produce the fallback. No new image source has been added. Club names, ratings and face mappings may be stale or unavailable. Data from new sources has not been imported; check source permissions, freshness and identity matches before adding it. See [research](planning/Hosting-and-Data.md).
 
+## TheSportsDB image-candidate pilot
+
+A **separate, opt-in** lookup script can help review an alternative to the current SoFIFA face URLs. It does not download images, modify either catalogue or database, change the website/bot, or approve anyone's image. It requires Python 3.11+ and uses only the standard library. Get this version of the repository on your computer, open a terminal in its root, and on Windows run:
+
+```powershell
+py -3 --version
+py -3 scripts\thesportsdb_pilot.py
+```
+
+On macOS/Linux, use `python3 scripts/thesportsdb_pilot.py`. The default pilot selects the 50 highest-rated current players and 50 highest-rated icons, deterministically. It uses TheSportsDB's public v1 key `123`, searches each name, then looks up the returned player ID for image fields and the provider's Creative Commons flag. The official [API guide](https://www.thesportsdb.com/docs_api_guide) documents a 30-requests-per-minute free limit and only one free player search result. This script defaults to **24 requests per minute**, waits on rate limits, and persists its request timing and completed records. If every name is found, 100 searches plus 100 detail lookups take at least about 8 minutes; outages, retries or other uses of the shared service may make it longer. Run only one copy at a time, and do not run another script against the same API quota simultaneously.
+
+- Progress is saved under `output/thesportsdb-pilot/`. `results.jsonl` is the resumable checkpoint; `candidates.csv` is the spreadsheet-friendly report. `run.json` and `request-times.json` track catalogue identity and rate-limit history. No image binaries are stored. These local outputs are ignored by Git.
+- **Ctrl+C** stops the run; execute the same command again to resume without repeating completed players. A network/API error stops safely and can be retried the same way. Keep all four files together. If the catalogue changes, choose a new `--output-dir` instead of mixing old and new results.
+- `candidates.csv` is regenerated when the script runs. **Save a separate copy before making review edits.** It may be opened in Excel; UTF-8 with BOM is used for names. You can share `candidates.csv` and `results.jsonl` for review; they contain public player metadata and URLs, not a private API key.
+- Results marked `needs_review` are **candidates, not verified mappings**. Even an exact name/nationality may be the wrong person because the free search can omit other results. Names, nationality, clubs and ages can be stale; icons' catalogue ages may represent a historical game card, not their current age. `not_found` and `no_image` are expected possibilities. The report flags obvious mismatches, but lack of a warning is not proof of identity.
+- TheSportsDB's [`strCreativeCommons` flag and terms](https://www.thesportsdb.com/docs_terms_of_use.php) do **not** establish the licence for every individual image. A `Yes` still needs image-specific source, creator, licence/version and attribution verification; `No`, missing or unknown is not clearance. Its terms prohibit public use of unknown artwork until rights are confirmed. Do not publish candidate images or assume the shared key grants image rights. Missing evidence requires a cleared alternative or a silhouette.
+
+To test fewer or eventually process the entire catalogue, respectively:
+
+```powershell
+py -3 scripts\thesportsdb_pilot.py --per-era 5
+py -3 scripts\thesportsdb_pilot.py --all
+```
+
+The full run is optional and can take many hours; the existing pilot checkpoint will be reused. See `--help` for `--output-dir` and a lower `--requests-per-minute`. A reviewed, rights-cleared mapping and app/Discord integration are **future work**, not the output of this pilot.
+
 ## Known gaps and event readiness
 
 This is not the complete planned platform yet. In particular:

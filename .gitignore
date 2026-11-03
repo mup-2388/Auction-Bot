@@ -6,3 +6,6 @@ __pycache__/
 *.db
 *.sqlite*
 node_modules/
+
+# Local TheSportsDB lookup reports (may contain large, unreviewed candidate data)
+output/thesportsdb-*/
