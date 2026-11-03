@@ -1,0 +1,68 @@
+// CHROMIUM_PATH=/path/to/chromium npm run test:fixtures --prefix tests/ui
+import {chromium} from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const executablePath=process.env.CHROMIUM_PATH;
+if(!executablePath)throw Error('Set CHROMIUM_PATH to an installed Chromium executable');
+const html=fs.readFileSync(root+'/static/index.html','utf8').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
+let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,source.indexOf('(async()=>{try{[me,window.formations'));
+for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
+ const browser=await chromium.launch({executablePath,args:['--no-sandbox'],headless:true});
+ const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:2});
+ await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
+ await p.evaluate(()=>{
+  const fixtures=[];
+  for(let round=1;round<=31;round++)for(let n=0;n<2;n++){
+   const status=round<=16||round===17&&n===0?'finished':round===17&&n===1?'live':'scheduled';
+   fixtures.push({id:`f${round}-${n}`,home:'a',away:'b',round,stage:'League',status,home_goals:status==='finished'?2:null,away_goals:status==='finished'?1:null});
+  }
+  state={version:1,managers:{a:{id:'a',name:'Manager A',club:'Arsenal',players:[]},b:{id:'b',name:'Manager B',club:'Chelsea',players:[]}},fixtures,standings:[],group_tables:{},sold:[],unsold:[],queue:[],match:null};
+  me={user:null,is_admin:false};page='fixtures';selectedRound=null;manualRoundSelection=false;render();
+ });
+ const active=()=>p.locator('.md-pill[aria-pressed="true"]');
+ assert.equal(await active().getAttribute('data-round'),'17');
+ assert.equal(await active().getAttribute('aria-current'),'step');
+ assert.match(await active().getAttribute('aria-label'),/current, 1 of 2 matches finished/);
+ assert.equal(await p.locator('[data-round="16"]').getAttribute('class').then(v=>v.includes('completed')),true);
+ assert.match(await p.locator('[data-round="16"]').getAttribute('aria-label'),/completed, 2 of 2 matches finished/);
+ assert.match(await p.locator('[data-round="16"]').textContent(),/✓\s*COMPLETE/);
+ assert.equal(await p.locator('[data-round="18"]').getAttribute('class').then(v=>v.includes('completed')),false);
+ const visible=await p.evaluate(()=>{const strip=document.querySelector('.md-pills').getBoundingClientRect(),selected=document.querySelector('.md-pill.active').getBoundingClientRect();return selected.left>=strip.left-1&&selected.right<=strip.right+1});
+ assert(visible,`${width}: current matchday is hidden in the horizontal strip`);
+ assert(await p.evaluate(()=>document.querySelector('.md-pills').scrollLeft>0));
+ // Manual selection remains in place through updates, with keyboard focus retained.
+ await p.evaluate(()=>{document.querySelector('[data-round="2"]').click()});
+ assert.equal(await active().getAttribute('data-round'),'2');
+ await p.evaluate(()=>{document.querySelector('[data-round="2"]').focus({preventScroll:true});render()});
+ assert.equal(await active().getAttribute('data-round'),'2');
+ assert.equal(await p.evaluate(()=>document.activeElement.dataset.round),'2');
+ // Re-entering via navigation returns to the current day rather than the old selection.
+ await p.evaluate(()=>{document.querySelector('button[data-page="standings"]').click();document.querySelector('button[data-page="fixtures"]').click()});
+ assert.equal(await active().getAttribute('data-round'),'17');
+ await p.evaluate(()=>{for(const f of state.fixtures.filter(f=>f.round===17))f.status='finished';render()});
+ assert.equal(await active().getAttribute('data-round'),'18');
+ assert.match(await p.locator('[data-round="17"]').textContent(),/COMPLETE/);
+ // Do not undo deliberate horizontal scrolling during an unrelated update.
+ await p.evaluate(()=>{document.querySelector('.md-pills').scrollLeft=0;render()});
+ assert.equal(await p.evaluate(()=>document.querySelector('.md-pills').scrollLeft),0);
+ // All-finished competitions show the last played day; a newly created knockout
+ // day becomes current without needing to reload or rewrite fixture data.
+ await p.evaluate(()=>{for(const f of state.fixtures)f.status='finished';render()});
+ assert.equal(await active().getAttribute('data-round'),'31');
+ assert(await active().getAttribute('class').then(v=>v.includes('completed')));
+ assert.equal(await p.locator('.md-pill.current').count(),0);
+ await p.evaluate(()=>{state.fixtures.push({id:'knockout',home:'a',away:'b',round:32,stage:'Knockout',status:'scheduled'});render()});
+ assert.equal(await active().getAttribute('data-round'),'32');
+ // Next Match from a report also resets any previous manual choice.
+ await p.evaluate(()=>{page='match';selectedRound=2;manualRoundSelection=true;closeFullTime(true)});
+ assert.equal(await active().getAttribute('data-round'),'32');
+ await p.evaluate(()=>{state.fixtures=[];selectedRound=null;manualRoundSelection=false;render()});
+ assert(await p.locator('#app').textContent().then(t=>t.includes('No fixtures yet')));
+ assert.equal(await p.locator('.md-pill').count(),0);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+ console.log(`${width}x${height}: current matchday, completion, navigation and scroll passed`);
+ await browser.close();
+}

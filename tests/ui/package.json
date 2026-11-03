@@ -5,7 +5,8 @@
     "test": "node post-match.cjs",
     "test:layout": "node fulltime-layout.mjs",
     "test:extras": "node match-extras.mjs",
-    "test:history": "node history-scroll.mjs"
+    "test:history": "node history-scroll.mjs",
+    "test:fixtures": "node fixtures.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",
