@@ -491,7 +491,7 @@ html:has(.match-centre){scrollbar-gutter:stable}
 
 /* Keep the report cross in its original top-right position as the card scrolls. */
 .post-match-card .post-head:has(.report-close){position:sticky;top:0;z-index:10}
-/* Only a quarter of an earlier goal/assist badge peeks out of each stack. */
+/* Goals retain their compact overlap; assists are adjusted separately below. */
 .report-face-events .report-event-icon+.report-event-icon{margin-bottom:-15px}
 .report-roster-avatar .report-face-events .report-event-icon+.report-event-icon{margin-bottom:-12.75px}
 .report-face-events .report-event-icon.assist{background:#000;border-color:#777}
@@ -507,10 +507,9 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .post-rating.unavailable{background:#505056;color:#fff;border-color:#aaa}
 .report-pitch-avatar .post-rating{border-color:inherit}
 .report-pitch-name{margin-top:3px}
-/* Each complete circular badge is its own opaque layer. Later badges cover
-   earlier ones rather than clipping artwork or allowing a boot to show through. */
+/* Each assist badge is an opaque layer, so its boot cannot show through. */
 .report-face-events .report-event-icon{position:relative;isolation:isolate;overflow:hidden;flex:none}
-.report-face-events .report-event-icon.goal{background:#2d704b;border-color:#080c09;box-shadow:0 1px 3px #0009}
+.report-face-events .report-event-icon.goal{background:transparent;border-color:#080c09;box-shadow:none}
 .report-face-events .report-ball{filter:none}
 .report-pitch-avatar .report-face-events .assist-boot{transform:rotate(-30deg)}
 
@@ -546,4 +545,33 @@ html:has(.match-centre){scrollbar-gutter:stable}
  .report-pitch-avatar .report-face-events .report-ball{width:13px;height:13px}
  .report-pitch-avatar .report-face-events .assist-boot{width:15px;height:12px}
  .report-pitch-avatar .report-face-events.goals{right:-10px}.report-pitch-avatar .report-face-events.assists{left:-8px}
+}
+
+/* Transparent goal badges show the actual surface beneath them. Suppress only
+   the circular area covered by the next goal, rather than adding a coloured
+   disc or trimming each badge to a horizontal strip. */
+.report-face-events.goals .report-event-icon{--goal-mask-radius:10px}
+.report-roster-avatar .report-face-events.goals .report-event-icon{--goal-mask-radius:8.5px}
+.report-face-events.goals .report-event-icon:not(:last-child){
+ -webkit-mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%);
+ mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%);
+}
+/* In longer stacks, every later circle that overlaps must occlude the earlier
+   badge, including the parts not covered by the immediately adjacent one. */
+.report-face-events.goals .report-event-icon:nth-last-child(n+3){
+ -webkit-mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% 0%,transparent 99%,#000 100%);
+ mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% 0%,transparent 99%,#000 100%);
+ -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+.report-face-events.goals .report-event-icon:nth-last-child(n+4){
+ -webkit-mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% 0%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% -25%,transparent 99%,#000 100%);
+ mask-image:radial-gradient(circle var(--goal-mask-radius) at 50% 25%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% 0%,transparent 99%,#000 100%),radial-gradient(circle var(--goal-mask-radius) at 50% -25%,transparent 99%,#000 100%);
+ -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+/* A 45% vertical offset leaves 45% of the lower assist visible. */
+.report-face-events.assists .report-event-icon+.report-event-icon{margin-bottom:-11px}
+.report-roster-avatar .report-face-events.assists .report-event-icon+.report-event-icon{margin-bottom:-9.35px}
+@media(max-width:700px){
+ .report-pitch-avatar .report-face-events.goals .report-event-icon{--goal-mask-radius:8px}
+ .report-pitch-avatar .report-face-events.assists .report-event-icon+.report-event-icon{margin-bottom:-8.8px}
 }
