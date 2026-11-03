@@ -42,7 +42,11 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'post-match-next');
  await p.evaluate(()=>{
   closeFullTime(false);page='detail';detailId='p0';profileHistoryStatus='ready';profileSelectedMatch=null;
-  profileHistory=Array.from({length:18},(_,i)=>({fixture_id:'f'+i,round:18-i,stage:'League',home:i%2?'b':'a',away:i%2?'a':'b',team:'a',score:[2,1],rating:{starter:true,rating:7.2,events:{goals:1,assists:1}},performance_model:2}));render();
+  profileHistory=Array.from({length:18},(_,i)=>({fixture_id:'f'+i,round:18-i,stage:'League',home:i%2?'b':'a',away:i%2?'a':'b',team:'a',score:[2,1],rating:{starter:true,rating:7.2,events:{goals:1,assists:1}},performance_model:2}));
+  // One explicitly incomplete older report exercises the longer coverage labels
+  // and a breakdown reconstructed from events without a rating row.
+  profileHistory[5]={fixture_id:'f5',round:13,stage:'League',home:'b',away:'a',team:'a',score:[1,1],rating:null,starter:false,performance_model:null,
+    recorded:{goals:{count:1,status:'recorded',source:'events',known_zero:false},assists:{count:0,status:'unavailable',source:null,known_zero:false}}};render();
   document.documentElement.style.scrollBehavior='auto';const panel=document.querySelector('.profile-history');window.scrollTo(0,panel.getBoundingClientRect().top+window.scrollY-60);document.querySelector('.profile-match-list').scrollTop=280;
  });
  before=await p.evaluate(()=>({outer:window.scrollY,inner:document.querySelector('.profile-match-list').scrollTop}));
@@ -54,7 +58,11 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>render());
  after=await p.evaluate(()=>({outer:window.scrollY,inner:document.querySelector('.profile-match-list').scrollTop,focus:document.activeElement.dataset.profileMatch,expanded:document.querySelector('[data-profile-match="f5"]').getAttribute('aria-expanded')}));
  assert.equal(after.outer,before.outer,`${width}: background render moved page`);assert.equal(after.inner,before.inner);assert.equal(after.focus,'f5');assert.equal(after.expanded,'true');
- assert.equal(await p.locator('.profile-match-detail').count(),1);assert((await p.locator('.profile-match-detail').textContent()).includes('Goals'));
+ assert.equal(await p.locator('.profile-match-detail').count(),1);
+ const detailText=await p.locator('.profile-match-detail').textContent();
+ assert(detailText.includes('Goals (recorded)')&&detailText.includes('RATING UNAVAILABLE'),'mixed older breakdown avoids invented ratings');
+ const summaryText=await p.locator('.profile-history-summary').textContent();
+ assert(summaryText.includes('KNOWN GOALS')&&summaryText.includes('RECORDED'),'coverage remains visible in the browser layout');
  await p.evaluate(()=>document.querySelector('[data-profile-match="f5"]').click());
  after=await p.evaluate(()=>({outer:window.scrollY,inner:document.querySelector('.profile-match-list').scrollTop,expanded:document.querySelector('[data-profile-match="f5"]').getAttribute('aria-expanded')}));
  assert.equal(after.outer,before.outer);assert.equal(after.inner,before.inner);assert.equal(after.expanded,'false');

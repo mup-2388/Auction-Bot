@@ -50,31 +50,74 @@ function firstPostMatchTeam(match){
 // Locally hosted, Apache-2.0 football cleat; see static/assets/icons/NOTICE.md.
 const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/assist-boot.svg" alt="Assist">`;
 const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
-function playerMatchBreakdown(row,model){
- if(!row?.events)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match.</p>';
- const counts=row.events,fields=performanceFields.filter(([k])=>model===2||Object.hasOwn(counts,k));
- return `<div class="player-match-summary"><b>${row.starter===true?'STARTER':row.starter===false?'SUBSTITUTE':'APPEARANCE'}</b><b>${row.rating!=null&&Number.isFinite(Number(row.rating))?`RATING ${Number(row.rating).toFixed(1)}`:'RATING UNAVAILABLE'}</b></div><div class="player-match-stats">${fields.map(([k,label])=>`<div><span>${label}</span><b>${k==='xg'||k==='xa'?Number(counts[k]||0).toFixed(2):esc(counts[k]??0)}</b></div>`).join('')}</div><p class="post-rating-note">${model===2?'Recorded match events; xG and xA are game estimates. Minutes, distance and other untracked metrics are unavailable.':'Only previously recorded counters are shown; other statistics are unavailable.'}</p>`;
+function recordedMetric(x,key){
+ const explicit=x.recorded?.[key];
+ if(explicit&&typeof explicit==='object'){
+  const count=Math.max(0,Number(explicit.count)||0),status=String(explicit.status||'unavailable');
+  return {count,status,covered:status==='complete'||status==='recorded',complete:status==='complete'};
+ }
+ // Compatibility with API responses from before coverage metadata was added.
+ const counts=x.rating?.events;
+ if(!counts||typeof counts!=='object')return {count:0,status:'unavailable',covered:false,complete:false};
+ if(x.performance_model===2)return {count:Math.max(0,Number(counts[key]||0)||0),status:'complete',covered:true,complete:true};
+ if(Object.hasOwn(counts,key))return {count:Math.max(0,Number(counts[key]||0)||0),status:'recorded',covered:true,complete:false};
+ return {count:0,status:'unavailable',covered:false,complete:false};
+}
+function historyMetric(key){
+ const metrics=profileHistory.map(x=>recordedMetric(x,key)),covered=metrics.filter(x=>x.covered).length,complete=metrics.filter(x=>x.complete).length;
+ return {total:covered?metrics.reduce((sum,x)=>sum+(x.covered?x.count:0),0):null,covered,complete,definitive:complete===profileHistory.length};
+}
+function playerMatchBreakdown(row,model,recorded,appearance){
+ const starter=row?.starter??appearance?.starter,rating=row?.rating;
+ const header=`<div class="player-match-summary"><b>${starter===true?'STARTER':starter===false?'SUBSTITUTE':'APPEARANCE'}</b><b>${rating!=null&&Number.isFinite(Number(rating))?`RATING ${Number(rating).toFixed(1)}`:'RATING UNAVAILABLE'}</b></div>`;
+ if(!row?.events){
+  const goals=recordedMetric({recorded},'goals'),assists=recordedMetric({recorded},'assists');
+  if(!goals.covered&&!assists.covered)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match. Goals and assists are unavailable for this appearance.</p>';
+  const fields=[['Goals',goals],['Assists',assists]].filter(([,metric])=>metric.covered);
+  const coverage=goals.complete&&assists.complete?'These two statistics have complete recorded coverage.':'Recorded totals only; older reports may omit credits. Unrecorded values are not zero.';
+  return `${header}<div class="player-match-stats">${fields.map(([label,metric])=>`<div><span>${label}${metric.status==='recorded'?' (recorded)':''}</span><b>${esc(metric.count)}${metric.status==='recorded'?'*':''}</b></div>`).join('')}</div><p class="post-rating-note">Goals come from persisted goal events; assists require an explicit credit on the goal or its correlated shot. ${coverage} Other statistics are unavailable.</p>`;
+ }
+ const counts={...row.events},source={recorded};
+ let reconstructed='';
+ if(model!==2&&recorded)for(const key of ['goals','assists']){
+  const metric=recordedMetric(source,key);
+  if(metric.covered){counts[key]=Math.max(Math.max(0,Number(counts[key]||0)||0),metric.count);reconstructed=' Goals and assists include correlated recorded events; absent counters are unavailable, not zero.'}
+ }
+ const fields=performanceFields.filter(([k])=>model===2||Object.hasOwn(counts,k));
+ return `${header}<div class="player-match-stats">${fields.map(([k,label])=>{
+  const metric=model===2?null:recordedMetric(source,k),partial=(k==='goals'||k==='assists')&&metric?.status==='recorded';
+  return `<div><span>${label}${partial?' (recorded)':''}</span><b>${k==='xg'||k==='xa'?Number(counts[k]||0).toFixed(2):esc(counts[k]??0)}${partial?'*':''}</b></div>`
+ }).join('')}</div><p class="post-rating-note">${model===2?'Recorded match events; xG and xA are game estimates. Minutes, distance and other untracked metrics are unavailable.':`Only previously recorded counters are shown; other statistics are unavailable, not zero.${reconstructed}`}</p>`;
 }
 function profileMatchHistory(){
  if(profileHistoryStatus==='loading')return '<p class="profile-history-message">Loading match history…</p>';
  if(profileHistoryStatus==='error')return '<p class="profile-history-message">Match history could not be loaded.</p>';
  if(!profileHistory.length)return '<p class="profile-history-message">No recorded appearances yet. Older matches may not include complete appearance records.</p>';
  const rated=profileHistory.filter(x=>x.rating?.rating!=null&&Number.isFinite(Number(x.rating.rating)));
- const full=profileHistory.every(x=>x.performance_model===2&&x.rating?.events);
- const totals=key=>full?profileHistory.reduce((sum,x)=>sum+Number(x.rating.events[key]||0),0):'—';
+ const goalMetric=historyMetric('goals'),assistMetric=historyMetric('assists'),apps=profileHistory.length;
  const average=rated.length?(rated.reduce((sum,x)=>sum+Number(x.rating.rating),0)/rated.length).toFixed(1):'—';
- const summary=`<div class="profile-history-summary" aria-label="Recorded match summary"><div><strong>${profileHistory.length}</strong><span>APPEARANCES</span></div><div><strong>${totals('goals')}</strong><span>GOALS</span></div><div><strong>${totals('assists')}</strong><span>ASSISTS</span></div><div><strong>${average}</strong><span>AVG · ${rated.length} RATED</span></div></div>`;
+ const metricCell=(label,metric)=>{
+  const value=metric.total===null?'—':String(metric.total),star=metric.total!==null&&!metric.definitive?'<small class="profile-history-asterisk" aria-hidden="true">*</small>':'';
+  const coverage=metric.definitive?`${metric.covered}/${apps} COMPLETE`:`${metric.covered}/${apps} RECORDED`;
+  const aria=`${label}: ${metric.total===null?'not recorded':`${metric.total} known recorded`} across ${metric.covered} of ${apps} appearances; ${metric.definitive?'complete coverage':'incomplete coverage'}`;
+  return `<div class="profile-history-stat ${metric.definitive?'complete':'partial'}" aria-label="${esc(aria)}"><strong>${esc(value)}${star}</strong><span>${label} · ${coverage}</span></div>`;
+ };
+ const summary=`<div class="profile-history-summary" aria-label="Recorded match summary"><div><strong>${apps}</strong><span>APPEARANCES</span></div>${metricCell('KNOWN GOALS',goalMetric)}${metricCell('KNOWN ASSISTS',assistMetric)}<div><strong>${average}</strong><span>AVG · ${rated.length} RATED</span></div></div>`;
  const rows=profileHistory.map(x=>{
   const isHome=x.team===x.home,opponent=isHome?x.away:x.home,opponentName=name(opponent),own=x.score?.[isHome?0:1],other=x.score?.[isHome?1:0];
   const valid=Number.isFinite(own)&&Number.isFinite(other),result=valid?(own>other?'W':own<other?'L':'D'):'—';
   const score=valid?`${own} – ${other}`:'—',resultText={W:'Win',L:'Loss',D:'Draw at full time','—':'Result unavailable'}[result];
   const rating=x.rating?.rating!=null&&Number.isFinite(Number(x.rating.rating))?Number(x.rating.rating):null;
   const grade=rating===null?'unavailable':rating>=8?'excellent':rating<6?'low':'normal';
-  const counts=x.rating?.events||{},highlights=[counts.goals?`${esc(counts.goals)} G`:null,counts.assists?`${esc(counts.assists)} A`:null].filter(Boolean).join(' · '),highlightLabel=[counts.goals?`${esc(counts.goals)} goals`:null,counts.assists?`${esc(counts.assists)} assists`:null].filter(Boolean).join(', ');
-  const selected=x.fixture_id===profileSelectedMatch,detailId=`profile-match-detail-${x.fixture_id}`;
-  return `<div class="profile-match-entry"><button class="profile-match-row" data-profile-match="${esc(x.fixture_id)}" aria-expanded="${selected}" ${selected?`aria-controls="${esc(detailId)}"`:""}><span class="profile-match-crest"><b aria-hidden="true">${esc(opponentName.slice(0,1).toUpperCase())}</b><img src="${esc(clubLogo(opponentName))}" alt="" onerror="this.style.visibility='hidden'"></span><span class="profile-match-opponent"><strong>${esc(opponentName)}</strong><small>${esc(x.stage||'MATCH')}${x.round!=null?` · MD${esc(x.round)}`:''} · ${isHome?'HOME':'AWAY'}${x.rating?.starter===true?' · STARTER':x.rating?.starter===false?' · SUB':''}</small>${highlights?`<small class="profile-match-highlights" aria-label="${highlightLabel}">${highlights}</small>`:''}</span><span class="profile-match-result"><span class="profile-result ${result.toLowerCase()}" aria-label="${esc(resultText)}">${result}</span><b aria-label="${valid?`Team score ${own} to ${other}`:'Score unavailable'}">${score}</b></span><span class="profile-match-rating ${grade}" aria-label="${rating===null?'Rating unavailable':`Rating ${rating.toFixed(1)}`}">${rating===null?'—':rating.toFixed(1)}</span><span class="profile-match-chevron" aria-hidden="true">${selected?'−':'+'}</span></button>${selected?`<div class="profile-match-detail" id="${esc(detailId)}"><div class="profile-match-detail-head"><div><span>PLAYER PERFORMANCE</span><h3>MATCH BREAKDOWN</h3></div><small>${esc(name(x.team))} vs ${esc(opponentName)}</small></div>${playerMatchBreakdown(x.rating,x.performance_model)}</div>`:''}</div>`;
+  const goals=recordedMetric(x,'goals'),assists=recordedMetric(x,'assists'),starter=x.rating?.starter??x.starter;
+  const marker=metric=>metric.status==='recorded'?'*':'',highlights=[goals.covered&&goals.count?`${esc(goals.count)} G${marker(goals)}`:null,assists.covered&&assists.count?`${esc(assists.count)} A${marker(assists)}`:null].filter(Boolean).join(' · ');
+  const highlightLabel=[goals.covered&&goals.count?`${esc(goals.count)} recorded goals`:null,assists.covered&&assists.count?`${esc(assists.count)} recorded assists`:null].filter(Boolean).join(', ');
+  const incomplete=!goals.complete||!assists.complete,detailId=`profile-match-detail-${x.fixture_id}`,selected=x.fixture_id===profileSelectedMatch;
+  return `<div class="profile-match-entry"><button class="profile-match-row" data-profile-match="${esc(x.fixture_id)}" aria-expanded="${selected}" ${selected?`aria-controls="${esc(detailId)}"`:""}><span class="profile-match-crest"><b aria-hidden="true">${esc(opponentName.slice(0,1).toUpperCase())}</b><img src="${esc(clubLogo(opponentName))}" alt="" onerror="this.style.visibility='hidden'"></span><span class="profile-match-opponent"><strong>${esc(opponentName)}</strong><small>${esc(x.stage||'MATCH')}${x.round!=null?` · MD${esc(x.round)}`:''} · ${isHome?'HOME':'AWAY'}${starter===true?' · STARTER':starter===false?' · SUB':''}${incomplete?' · RECORD INCOMPLETE':''}</small>${highlights?`<small class="profile-match-highlights" aria-label="${highlightLabel}">${highlights}</small>`:''}</span><span class="profile-match-result"><span class="profile-result ${result.toLowerCase()}" aria-label="${esc(resultText)}">${result}</span><b aria-label="${valid?`Team score ${own} to ${other}`:'Score unavailable'}">${score}</b></span><span class="profile-match-rating ${grade}" aria-label="${rating===null?'Rating unavailable':`Rating ${rating.toFixed(1)}`}">${rating===null?'—':rating.toFixed(1)}</span><span class="profile-match-chevron" aria-hidden="true">${selected?'−':'+'}</span></button>${selected?`<div class="profile-match-detail" id="${esc(detailId)}"><div class="profile-match-detail-head"><div><span>PLAYER PERFORMANCE</span><h3>MATCH BREAKDOWN</h3></div><small>${esc(name(x.team))} vs ${esc(opponentName)}</small></div>${playerMatchBreakdown(x.rating,x.performance_model,x.recorded,x)}</div>`:''}</div>`;
  }).join('');
- return `${summary}<div class="profile-history-caption"><span>RECENT MATCHES</span><small>Most recent first · Score shown from player's team</small></div><div class="profile-match-list" tabindex="0" role="region" aria-label="Match history">${rows}</div><p class="profile-history-footnote">Based on recorded appearances; older matches may be incomplete. Ratings are game estimates.${!full?' Goals and assists totals are unavailable without complete recorded statistics.':''}</p>`;
+ const partial=!goalMetric.definitive||!assistMetric.definitive;
+ const coverageNote=`<strong>Coverage:</strong> goals ${goalMetric.covered}/${apps} appearances (${goalMetric.complete} complete), assists ${assistMetric.covered}/${apps} (${assistMetric.complete} complete). ${partial?'* Known recorded totals only, not definitive career totals; older reports may omit credits.':'All listed appearances have complete goal and assist records.'} Ratings are game estimates.`;
+ return `${summary}<div class="profile-history-caption"><span>RECENT MATCHES</span><small>Most recent first · Score shown from player's team</small></div><div class="profile-match-list" tabindex="0" role="region" aria-label="Match history">${rows}</div><p class="profile-history-footnote">${coverageNote}</p>`;
 }
 function patchProfileMatchHistory(fixtureId){
  const content=document.querySelector('.profile-history-content');if(!content)return;

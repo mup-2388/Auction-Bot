@@ -298,15 +298,22 @@ async def player(pid: str):
 async def player_match_history(pid: str):
     if not public_player(pid): raise HTTPException(404,'Player not found.')
     state=store.read();history=[];fixtures={f['id']:f for f in state.get('fixtures',[])}
-    for match in reversed(state.get('match_history',[])):
+    for match in reversed(state.get('match_history',[]) or []):
         for uid in (match['home'],match['away']):
-            row=next((r for r in match.get('ratings',{}).get(uid,[]) if r.get('player')==pid),None)
-            appeared=bool(row or pid in match.get('lineups',{}).get(uid,[]) or
-                          any(e.get('player')==pid and e.get('team')==uid for e in match.get('events',[])))
+            ratings=match.get('ratings') or {};lineups=match.get('lineups') or {};events=match.get('events') or []
+            row=next((r for r in ratings.get(uid,[]) or [] if isinstance(r,dict) and r.get('player')==pid),None)
+            performance=match.get('performance') if isinstance(match.get('performance'),dict) else {}
+            performance_row=performance.get(uid,{}).get(pid) if isinstance(performance.get(uid),dict) else None
+            appeared=bool(row or pid in (lineups.get(uid) or []) or performance_row is not None or
+                          any(isinstance(e,dict) and e.get('team')==uid and
+                              (sim._recorded_event_player(e)==pid or any(e.get(k)==pid for k in ('assist','assist_id','assister')))
+                              for e in events))
             if appeared:
                 fixture=fixtures.get(match['fixture_id'],{})
+                starter=row.get('starter') if isinstance(row,dict) and 'starter' in row else performance_row.get('starter') if isinstance(performance_row,dict) else None
                 history.append({'fixture_id':match['fixture_id'],'round':fixture.get('round'),'stage':fixture.get('stage'),'home':match['home'],'away':match['away'],
-                                'score':match['score'],'team':uid,'rating':row,
+                                'score':match['score'],'team':uid,'rating':row,'starter':starter,
+                                'recorded':sim.appearance_recorded_totals(match,uid,pid,row),
                                 'performance_model':match.get('performance_model')})
     return history
 
