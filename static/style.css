@@ -430,7 +430,18 @@ html:has(.match-centre){scrollbar-gutter:stable}
 
 /* Full match report: actual starting formations, recorded incidents and an
    independent player dialog. The pitch becomes vertical on phones. */
-.post-card-event{font-size:12px;margin:4px 0}.post-card-event strong span{color:var(--gold)}
+/* Bookings occupy their own row below both goal columns, with quieter type. */
+.post-goals.has-bookings{border-bottom:0;padding-bottom:9px}
+.post-bookings{padding:0 12% 18px;border-bottom:1px solid #302e37}
+.post-bookings-title{display:flex;align-items:center;gap:10px;justify-content:center;color:#aaa3ad;font:9px JetBrains,monospace;letter-spacing:.14em;margin:0 0 8px}
+.post-bookings-title:before,.post-bookings-title:after{content:"";height:1px;flex:1;background:#39353d}
+.post-bookings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;text-align:right}
+.post-bookings-grid>div:last-child{text-align:left}
+.post-card-event{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin:5px 0;color:#c8c1cb;font:11px/1.45 JetBrains,monospace;overflow-wrap:anywhere}
+.post-bookings-grid>div:last-child .post-card-event{justify-content:flex-start}
+.post-card-event strong{font-weight:500;min-width:0}.post-card-event strong span{color:#e4b983}
+.post-card-event .report-card-icon{flex:none;align-self:baseline}
+@media(max-width:700px){.post-goals.has-bookings{padding-bottom:8px}.post-bookings{padding:0 8% 16px}.post-bookings-grid{gap:15px}.post-card-event{font-size:10px}}
 .report-card-icon{display:inline-block;width:9px;height:13px;border-radius:2px;vertical-align:-2px;border:1px solid #ffffff77;box-shadow:0 1px 3px #0008}
 .report-card-icon.yellow{background:#f4ce37}.report-card-icon.red{background:#e64c46}
 .report-tabs{display:flex;gap:4px;padding:0 28px;border-bottom:1px solid #37343b;background:#18181f}

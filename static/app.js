@@ -105,19 +105,24 @@ function postGoalInfo(events,index,uid){
 }
 function reportMinute(event){return event.minute_label!=null?`${event.minute_label}′`:event.minute!=null?`${event.minute}′`:''}
 function postMatchGoals(match,uid){
- const events=match.events||[],items=events.map((event,index)=>({event,index})).filter(({event:e})=>e.team===uid&&['goal','yellow_card','red_card','manager_yellow','manager_red'].includes(e.type)).sort((a,b)=>(a.event.type==='goal'?0:1)-(b.event.type==='goal'?0:1)||a.index-b.index);
- const goals=items.filter(({event:e})=>e.type==='goal').length,score=match.score?.[uid===match.home?0:1];
+ const events=match.events||[],items=events.map((event,index)=>({event,index})).filter(({event:e})=>e.team===uid&&e.type==='goal');
+ const goals=items.length,score=match.score?.[uid===match.home?0:1];
  const missing=Number.isFinite(score)?score>goals:!goals;
  return (missing?`<span class="post-no-goals">${goals?'Some scorer details unavailable':'Scorer details unavailable'}</span>`:goals?'':'<span class="post-no-goals">No goals</span>')+items.map(({event:e,index})=>{
-  const minute=reportMinute(e);
-  if(e.type==='goal'){
-   const {penalty}=postGoalInfo(events,index,uid);
-   return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(minute)}</span></strong></div>`;
-  }
-  const red=e.type==='red_card'||e.type==='manager_red',official=e.type.startsWith('manager_');
-  const who=official?(state?.managers?.[uid]?.name||'Manager'):(e.player?player(e.player).name:'Unknown player');
-  return `<div class="post-card-event"><span class="report-card-icon ${red?'red':'yellow'}" role="img" aria-label="${red?'Red':'Yellow'} card"></span> <strong>${esc(who)} <span>${esc(minute)}</span></strong></div>`;
+  const {penalty}=postGoalInfo(events,index,uid),minute=reportMinute(e);
+  return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(minute)}</span></strong></div>`;
  }).join('');
+}
+function postMatchBookings(match,uid){
+ return (match.events||[]).filter(e=>e.team===uid&&['yellow_card','red_card','manager_yellow','manager_red'].includes(e.type)).map(e=>{
+  const red=e.type==='red_card'||e.type==='manager_red',official=e.type.startsWith('manager_'),minute=reportMinute(e);
+  const who=official?(state?.managers?.[uid]?.name||'Manager'):(e.player?player(e.player).name:'Unknown player');
+  return `<div class="post-card-event"><span class="report-card-icon ${red?'red':'yellow'}" role="img" aria-label="${red?'Red':'Yellow'} card"></span><strong>${esc(who)} <span>${esc(minute)}</span></strong></div>`;
+ }).join('');
+}
+function postMatchScoreDetails(match){
+ const homeCards=postMatchBookings(match,match.home),awayCards=postMatchBookings(match,match.away),hasCards=!!(homeCards||awayCards);
+ return `<section class="post-goals${hasCards?' has-bookings':''}" aria-label="Goals"><div role="group" aria-label="${esc(name(match.home))} goals">${postMatchGoals(match,match.home)}</div><div role="group" aria-label="${esc(name(match.away))} goals">${postMatchGoals(match,match.away)}</div></section>${hasCards?`<section class="post-bookings" aria-label="Bookings"><div class="post-bookings-title" aria-hidden="true">BOOKINGS</div><div class="post-bookings-grid"><div role="group" aria-label="${esc(name(match.home))} bookings">${homeCards}</div><div role="group" aria-label="${esc(name(match.away))} bookings">${awayCards}</div></div></section>`:''}`;
 }
 function reportStartingXI(m,uid){
  const original=m.starting_lineups?.[uid];if(Array.isArray(original)&&original.length===11&&original.every(Boolean)&&new Set(original).size===11)return original;
@@ -251,7 +256,7 @@ function drawPostMatch(){
  const fixture=state.fixtures.find(f=>f.id===m.fixture_id),winner=fixture?.winner||(home>away?m.home:away>home?m.away:null);
  const result=preview?'MATCH PREVIEW':winner?(home===away?`${name(winner)} WIN ON PENALTIES`:`${name(winner)} WIN`):'MATCH DRAWN';
  const sections=[['lineups','LINEUPS'],['stats','STATS'],['commentary','COMMENTARY']];
- el.innerHTML=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / ${preview?'UPCOMING':'FULL TIME'}</div><h2 id="post-match-heading">${esc(result)}</h2></div>${closable?'<button type="button" class="report-close" data-report-close aria-label="Close and return to fixtures">×</button>':'<span class="post-final">FINAL RESULT</span>'}</header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-number">${preview?'VS':`${esc(home)} <span>–</span> ${esc(away)}`}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section>${preview?'<p class="report-preview-note">Current saved lineups · subject to change before kick-off</p>':`<section class="post-goals" aria-label="Goals and cards"><div>${postMatchGoals(m,m.home)}</div><div>${postMatchGoals(m,m.away)}</div></section>`}${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some events or lineup details may be missing.</p>':''}${preview?'':`<div class="report-tabs" role="tablist" aria-label="Match report sections">${sections.map(([id,label])=>`<button type="button" role="tab" id="report-tab-${id}" data-report-section="${id}" aria-selected="${id===postMatchSection}" aria-controls="report-section" tabindex="${id===postMatchSection?'0':'-1'}">${label}</button>`).join('')}</div>`}<div id="report-section" ${preview?'':'role="tabpanel" aria-labelledby="report-tab-'+postMatchSection+'"'}>${reportSection(m,postMatchSection)}</div>${closable?'':`<footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer>`}</div>`;
+ el.innerHTML=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / ${preview?'UPCOMING':'FULL TIME'}</div><h2 id="post-match-heading">${esc(result)}</h2></div>${closable?'<button type="button" class="report-close" data-report-close aria-label="Close and return to fixtures">×</button>':'<span class="post-final">FINAL RESULT</span>'}</header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-number">${preview?'VS':`${esc(home)} <span>–</span> ${esc(away)}`}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section>${preview?'<p class="report-preview-note">Current saved lineups · subject to change before kick-off</p>':postMatchScoreDetails(m)}${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some events or lineup details may be missing.</p>':''}${preview?'':`<div class="report-tabs" role="tablist" aria-label="Match report sections">${sections.map(([id,label])=>`<button type="button" role="tab" id="report-tab-${id}" data-report-section="${id}" aria-selected="${id===postMatchSection}" aria-controls="report-section" tabindex="${id===postMatchSection?'0':'-1'}">${label}</button>`).join('')}</div>`}<div id="report-section" ${preview?'':'role="tabpanel" aria-labelledby="report-tab-'+postMatchSection+'"'}>${reportSection(m,postMatchSection)}</div>${closable?'':`<footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer>`}</div>`;
  el.classList.add('visible');
 }
 function switchPostMatchSection(section){

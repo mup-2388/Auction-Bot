@@ -42,7 +42,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
     events:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:20,set_piece:'penalty'}, {type:'yellow_card',team:'a',player:'p1',minute:35},{type:'red_card',team:'a',player:'p2',minute:44},{type:'substitution',team:'a',player:'sub1',players_in:['sub1','sub2'],players_out:['p1','a0'],minute:90,minute_label:'90+2',text:'Two substitutions'}],
     ratings:{a:[...home.map((id,i)=>({player:id,starter:true,rating:i?5.7:7.1,events:{goals:i?0:1,shots:2,xg:.4,passes:3,completed_passes:2}})),...bench.slice(0,2).map(id=>({player:id,starter:false,rating:6.5,events:{}}))],b:away.map(player=>({player,starter:true,rating:6.4,events:{}}))}};
   `);
-  w.eval(`window.report.lineups.a=[...window.report.starting_lineups.a];window.report.lineups.a[0]='sub1';window.report.lineups.a[2]='sub2';[window.report.lineups.a[4],window.report.lineups.a[5]]=[window.report.lineups.a[5],window.report.lineups.a[4]];window.report.events.unshift({type:'yellow_card',team:'a',player:'a1',minute:2},{type:'goal',team:'a',player:'p1',assist:'p2',minute:7},{type:'goal',team:'a',player:'sub2',minute:73},{type:'goal',team:'a',player:'sub2',minute:78})`);
+  w.eval(`window.report.lineups.a=[...window.report.starting_lineups.a];window.report.lineups.a[0]='sub1';window.report.lineups.a[2]='sub2';[window.report.lineups.a[4],window.report.lineups.a[5]]=[window.report.lineups.a[5],window.report.lineups.a[4]];window.report.events.unshift({type:'yellow_card',team:'a',player:'a1',minute:2},{type:'goal',team:'a',player:'p1',assist:'p2',minute:7},{type:'goal',team:'a',player:'sub2',minute:73},{type:'goal',team:'a',player:'sub2',minute:78},{type:'goal',team:'b',player:'b0',minute:82},{type:'manager_red',team:'b',minute:85})`);
   await w.eval('showFullTime(window.report,true)');
   let box=w.document.querySelector('#fulltime-notice');
   assert(box.classList.contains('visible'));assert.equal(w.sessionStorage.getItem('postMatchFixture'),'fixture');
@@ -67,7 +67,13 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.equal(box.querySelector('.report-coach-avatar').getAttribute('src'),'/api/managers/a/avatar');
   assert(box.textContent.includes('Scorer (P)')&&box.textContent.includes('Creator')&&box.textContent.includes('35′')&&box.textContent.includes('44′'));
   assert(!box.querySelector('.post-goals .assist-boot')&&![...box.querySelectorAll('.post-goal')].some(x=>x.textContent.includes('Creator')),'scoreboard omits assist names');
-  const incidents=[...box.querySelectorAll('.post-goals .post-goal,.post-goals .post-card-event')];assert(incidents.slice(0,4).every(x=>x.classList.contains('post-goal'))&&incidents.slice(4).every(x=>x.classList.contains('post-card-event')),'goals precede cards even when a card occurred first');
+  const goals=box.querySelector('.post-goals'),bookings=box.querySelector('.post-bookings');assert(goals&&bookings);assert(!goals.querySelector('.post-card-event')&&!bookings.querySelector('.post-goal'));
+  assert(goals.compareDocumentPosition(bookings)&w.Node.DOCUMENT_POSITION_FOLLOWING,'all bookings follow both teams’ goals');
+  assert.equal(goals.querySelectorAll('.post-goal').length,5);assert.equal(bookings.querySelectorAll('.post-card-event').length,4);
+  assert.equal(bookings.querySelectorAll('.report-card-icon.yellow').length,2);assert.equal(bookings.querySelectorAll('.report-card-icon.red').length,2);
+  assert(bookings.querySelector('[aria-label="Alpha bookings"]').textContent.includes('Manager'),'manager bookings remain on the correct side');
+  assert.equal(w.eval("postMatchScoreDetails({home:'a',away:'b',score:[0,0],events:[]})").includes('post-bookings'),false,'omit empty booking section');
+  const missingScorers=w.eval("postMatchScoreDetails({home:'a',away:'b',score:[1,0],events:[{type:'yellow_card',team:'b',player:'b0',minute:22}]})");assert(missingScorers.includes('Scorer details unavailable')&&missingScorers.includes('post-bookings'),'cards still follow unavailable scorer details');
   assert.equal(box.querySelector('.report-pitch [data-post-player="p1"]').parentElement.style.left,'6.50%','starter remains in original slot after a substitution and swap');
   assert(box.querySelector('.report-pitch [data-post-player="p1"] .sub_out .report-sub-arrow.off'));assert(!box.querySelector('.report-pitch [data-post-player="sub1"]'));assert(box.querySelector('.report-roster-player[data-post-player="sub1"]'));assert(!box.textContent.includes('EARLIER STARTERS'));
   assert.equal(box.querySelector('.report-ball').getAttribute('src'),'/assets/icons/soccer-ball-77569.svg');
