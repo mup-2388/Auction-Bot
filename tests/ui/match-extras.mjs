@@ -22,15 +22,25 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
   window.fetch=async url=>({ok:true,json:async()=>url.endsWith('/matches')?[{fixture_id:'f',home:'a',away:'b',team:'a',score:[1,0],rating:row,performance_model:2}]:profile});render();
  });
  await p.waitForTimeout(650);
- const seated=await p.evaluate(()=>{const a=document.querySelector('[data-coach="home"]').getBoundingClientRect(),b=document.querySelector('.home-dugout').getBoundingClientRect();return {behavior:document.querySelector('[data-coach="home"]').dataset.behavior,overlap:a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom}});
- assert.equal(seated.behavior,'seated');assert(seated.overlap,`${width}: seated manager not in dugout`);
- const pose=await p.evaluate(()=>{
-  const coach=document.querySelector('[data-coach="home"]');
-  const legs=coach.querySelector('.manager-legs').getBoundingClientRect(),body=coach.querySelector('.manager-body').getBoundingClientRect(),stand=document.querySelector('[data-stand="south-home"]').getBoundingClientRect();
-  return {legsTop:legs.top,bodyTop:body.top,bottom:coach.getBoundingClientRect().bottom,standTop:stand.top};
- });
- assert(pose.legsTop<pose.bodyTop,`${width}: seated feet do not face the pitch`);
- assert(pose.bottom<=pose.standTop+1,`${width}: seated manager overlaps the stands`);
+ // Both managers must be upright in their dugouts, not merely have feet
+ // somewhere above the torso (which previously allowed an inverted figure).
+ await p.evaluate(()=>{window.savedMatchPose={score:state.match.score,events:state.match.events};state.match.score=[0,0];state.match.events=[];patchMatchPage()});
+ await p.waitForTimeout(650);
+ for(const side of ['home','away']){
+  const pose=await p.evaluate(side=>{
+   const coach=document.querySelector(`[data-coach="${side}"]`),bench=document.querySelector(`.${side}-dugout`);
+   const legs=coach.querySelector('.manager-legs').getBoundingClientRect(),body=coach.querySelector('.manager-body').getBoundingClientRect(),head=coach.querySelector('.manager-head').getBoundingClientRect();
+   const figure=coach.getBoundingClientRect(),seat=bench.getBoundingClientRect(),stand=document.querySelector('[data-stand="south-home"]').getBoundingClientRect();
+   const toe=getComputedStyle(coach.querySelector('.manager-legs'),'::before').backgroundImage;
+   return {behavior:coach.dataset.behavior,overlap:figure.right>seat.left&&figure.left<seat.right&&figure.bottom>seat.top&&figure.top<seat.bottom,
+    legsTop:legs.top,bodyTop:body.top,headBottom:head.bottom,toe,bottom:figure.bottom,standTop:stand.top};
+  },side);
+  assert.equal(pose.behavior,'seated');assert(pose.overlap,`${width}: ${side} manager not in dugout`);
+  assert(pose.headBottom<=pose.bodyTop+1 && pose.bodyTop<pose.legsTop,`${width}: ${side} manager is not upright`);
+  assert.match(pose.toe,/^linear-gradient\((?:180deg, )?rgb\(20, 25, 29\)/,`${width}: seated toe caps do not face the pitch`);
+  assert(pose.bottom<=pose.standTop+1,`${width}: ${side} manager overlaps the stands`);
+ }
+ await p.evaluate(()=>{state.match.score=window.savedMatchPose.score;state.match.events=window.savedMatchPose.events;patchMatchPage()});
  const behaviors=await p.evaluate(()=>{
   const events=state.match.events;state.match.events=[];state.match.score=[0,0];const values=[];
   for(let minute=0;minute<48;minute+=6){state.match.minute=minute;patchMatchPage();values.push(document.querySelector('[data-coach="home"]').dataset.behavior)}

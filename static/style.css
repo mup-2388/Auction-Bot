@@ -307,18 +307,18 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .touchline-manager{z-index:4;transition:transform .55s ease,opacity .3s ease}
 .touchline-manager[data-behavior=seated]{transform:translate(-36px,3px) scale(.76)}
 .touchline-manager.away[data-behavior=seated]{transform:translate(36px,3px) scale(.76)}
-/* Seen from above while seated: feet extend towards the pitch (up-screen),
-   not into the stand. Hair covers the face, as the manager faces away. */
-.touchline-manager[data-behavior=seated] .manager-legs{top:8px;left:5px;height:13px;transform:none}
-.touchline-manager[data-behavior=seated] .manager-legs:before,.touchline-manager[data-behavior=seated] .manager-legs:after{content:'';position:absolute;top:-2px;width:5px;height:3px;background:#16191e;border-radius:2px}
-.touchline-manager[data-behavior=seated] .manager-legs:before{left:-4px}.touchline-manager[data-behavior=seated] .manager-legs:after{right:-4px}
-.touchline-manager[data-behavior=seated] .manager-body{top:20px;height:12px;border-top:0;transform:none;border-radius:5px}
-.touchline-manager[data-behavior=seated] .manager-body:after{display:none}
-.touchline-manager[data-behavior=seated] .manager-head{top:27px;z-index:1;border-radius:50%}
+/* Keep the manager upright, viewed from behind. Short, bent legs rest
+   below the torso; their dark toe caps point back toward the pitch. */
+.touchline-manager[data-behavior=seated] .manager-head{top:2px;z-index:1;border-radius:50%}
 .touchline-manager[data-behavior=seated] .manager-head:after{display:none}
-.touchline-manager[data-behavior=seated] .manager-hair{top:26px;left:4px;width:12px;height:9px;border-radius:50%;z-index:2}
+.touchline-manager[data-behavior=seated] .manager-hair{top:0;left:4px;width:12px;height:9px;border-radius:7px 7px 4px 4px;z-index:2}
 .touchline-manager[data-behavior=seated] .manager-hair:after{display:none}
-.touchline-manager[data-behavior=seated] .manager-arm{top:20px;height:11px}
+.touchline-manager[data-behavior=seated] .manager-body{top:12px;height:15px;transform:none;border-radius:5px 5px 3px 3px}
+.touchline-manager[data-behavior=seated] .manager-body:after{display:none}
+.touchline-manager[data-behavior=seated] .manager-arm{top:13px;height:11px}
+.touchline-manager[data-behavior=seated] .manager-legs{top:25px;left:4px;width:12px;height:7px;border:0;transform:none}
+.touchline-manager[data-behavior=seated] .manager-legs:before,.touchline-manager[data-behavior=seated] .manager-legs:after{content:'';position:absolute;top:0;width:5px;height:7px;border-radius:2px;background:linear-gradient(to bottom,#14191d 0 2px,#30343c 2px 100%)}
+.touchline-manager[data-behavior=seated] .manager-legs:before{left:0}.touchline-manager[data-behavior=seated] .manager-legs:after{right:0}
 .touchline-manager[data-behavior=instructing] .manager-arm.right,.touchline-manager[data-behavior=protesting] .manager-arm.right{animation:coach-instruct .8s ease-in-out infinite alternate}
 .touchline-manager[data-behavior=frustrated] .manager-arm.left,.touchline-manager[data-behavior=booked] .manager-arm.left{animation:coach-frustrated .55s ease-in-out infinite alternate}
 .touchline-manager[data-behavior=celebrating]{animation:manager-cheer .65s ease-in-out infinite alternate}
