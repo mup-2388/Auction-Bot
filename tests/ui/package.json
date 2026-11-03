@@ -2,7 +2,8 @@
   "name": "auction-bot-ui-tests",
   "private": true,
   "scripts": {
-    "test": "node post-match.cjs",
+    "test": "node post-match.cjs && node profile-history-coverage.cjs",
+    "test:coverage": "node profile-history-coverage.cjs",
     "test:layout": "node fulltime-layout.mjs",
     "test:extras": "node match-extras.mjs",
     "test:history": "node history-scroll.mjs"

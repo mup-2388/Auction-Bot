@@ -266,6 +266,128 @@ def record_performance(m,uid,pid,key,amount=1):
     if row is not None:row[key]=round(row.get(key,0)+amount,4)
 
 
+# Events which break an older report's shot-to-goal assist chain. Older spatial
+# reports put the assister on the shot, while newer ones put it on the goal;
+# the legacy 0.2 engine put an explicit (possibly null) assist on every goal.
+ASSIST_CHAIN_BREAKS = {
+    'goal','save','catch','block','interception','tackle','foul','offside','out',
+    'throw_in','corner','goal_kick','free_kick','penalty','kickoff','halftime',
+    'fulltime','added_time','substitution','lineup_change','penalties',
+    'yellow_card','red_card','manager_yellow','manager_red','ball_recovery','turnover',
+    'pass','carry',
+}
+
+
+def _recorded_event_player(event):
+    for key in ('player','pid','player_id'):
+        value=event.get(key)
+        if isinstance(value,str) and value:return value
+    return None
+
+
+def _recorded_assist(event):
+    """Return (is_explicitly_recorded, player_id); never infer an assister."""
+    explicit_null=False
+    for key in ('assist','assist_id','assister'):
+        if key not in event:continue
+        value=event.get(key)
+        if value is None or value=='':explicit_null=True
+        elif isinstance(value,str) and value in CATALOG:return True,value
+    return (True,None) if explicit_null else (False,None)
+
+
+def _correlated_shot(events,index,goal):
+    """Find the nearest uninterrupted shot by the same team and scorer."""
+    for previous in reversed(events[:index]):
+        if not isinstance(previous,dict):return None
+        kind=previous.get('type')
+        if kind=='shot':
+            if previous.get('team')==goal.get('team') and _recorded_event_player(previous)==_recorded_event_player(goal):
+                return previous
+            return None
+        if kind in ASSIST_CHAIN_BREAKS:return None
+    return None
+
+
+def _appearance_goal_evidence(match):
+    """Inspect the persisted report once: deduplicated goals, explicit assists and coverage."""
+    events=match.get('events') if isinstance(match.get('events'),list) else []
+    teams={match.get('home'),match.get('away')}
+    goals=[];seen=set()
+    for index,event in enumerate(events):
+        if not isinstance(event,dict) or event.get('type')!='goal':continue
+        identity=('id',str(event.get('id'))) if event.get('id') is not None else ('index',index)
+        if identity in seen:continue
+        seen.add(identity)
+        player=_recorded_event_player(event)
+        known,assist=_recorded_assist(event)
+        if not known:
+            shot=_correlated_shot(events,index,event)
+            known,assist=_recorded_assist(shot) if shot else (False,None)
+        if assist==player:known,assist=True,None
+        goals.append({'team':event.get('team'),'player':player,'assist':assist,'assist_known':known})
+    score=match.get('score');score_total=None
+    if isinstance(score,(list,tuple)) and len(score)>=2:
+        try:
+            total=sum(float(x) for x in score[:2])
+            if total>=0 and total.is_integer():score_total=int(total)
+        except (TypeError,ValueError):pass
+    full_log=any(isinstance(e,dict) and e.get('type')=='fulltime' for e in events)
+    goals_complete=bool(full_log and score_total is not None and len(goals)==score_total and
+                        all(g['team'] in teams and g['player'] in CATALOG for g in goals))
+    assists_complete=goals_complete and all(g['assist_known'] for g in goals)
+    return goals,goals_complete,assists_complete
+
+
+def _recorded_count(value):
+    try:
+        number=float(value)
+        return int(number) if number>=0 and number.is_integer() else 0
+    except (TypeError,ValueError):return 0
+
+
+def appearance_recorded_totals(match,uid,pid,row=None):
+    """Coverage-aware goals/assists for one appearance, without mutating persisted data.
+
+    A complete model-2 ledger is authoritative, including its known zeroes. Older
+    appearances use the union of explicit per-player ledger counters and goal
+    events, taking a maximum rather than a sum so one contribution is never
+    counted twice. `complete` means definitive for that appearance; `recorded`
+    means a known lower bound from incomplete records; `unavailable` means that
+    a zero would be an invention.
+    """
+    performance=match.get('performance')
+    performance_row=performance.get(uid,{}).get(pid) if isinstance(performance,dict) else None
+    ledger=None
+    if match.get('performance_model')==2:
+        if isinstance(row,dict) and isinstance(row.get('events'),dict):ledger=row['events']
+        elif isinstance(performance_row,dict):ledger=performance_row
+    if ledger is not None:
+        result={}
+        for key in ('goals','assists'):
+            count=_recorded_count(ledger.get(key))
+            result[key]={'count':count,'status':'complete','source':'performance','known_zero':count==0}
+        return result
+    goals,goals_complete,_=_appearance_goal_evidence(match)
+    own_goals=[g for g in goals if g['team']==uid]
+    event_goals=sum(g['player']==pid for g in own_goals)
+    event_assists=sum(g['assist']==pid and g['assist_known'] for g in own_goals)
+    partial=row.get('events') if isinstance(row,dict) and isinstance(row.get('events'),dict) else performance_row
+    ledger_goals=_recorded_count(partial.get('goals')) if isinstance(partial,dict) and 'goals' in partial else None
+    ledger_assists=_recorded_count(partial.get('assists')) if isinstance(partial,dict) and 'assists' in partial else None
+    goal_count=max(event_goals,ledger_goals or 0)
+    assist_count=max(event_assists,ledger_assists or 0)
+    assists_complete=goals_complete and all(g['assist_known'] for g in own_goals)
+    goal_known=goals_complete or bool(own_goals) or ledger_goals is not None
+    assist_known=assists_complete or event_assists>0 or ledger_assists is not None or any(g['assist_known'] for g in own_goals)
+    source='events+ledger' if isinstance(partial,dict) and goals else 'events' if goals else 'ledger' if isinstance(partial,dict) else None
+    return {
+        'goals':{'count':goal_count,'status':'complete' if goals_complete else 'recorded' if goal_known else 'unavailable',
+                 'source':source,'known_zero':goals_complete and goal_count==0},
+        'assists':{'count':assist_count,'status':'complete' if assists_complete else 'recorded' if assist_known else 'unavailable',
+                   'source':source,'known_zero':assists_complete and assist_count==0},
+    }
+
 
 def manager_dissent(m, ev, steps):
     """Occasional separate, seeded touchline incident; never consumes the physics RNG."""

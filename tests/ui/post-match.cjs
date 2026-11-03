@@ -94,14 +94,21 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(hrows[2].textContent.includes('1 – 1')&&hrows[2].querySelector('.profile-result.d'));
   assert.equal(hrows[2].querySelector('.profile-match-rating').textContent,'—');
   assert(historyEl.textContent.includes('6.9')&&historyEl.textContent.includes('2 RATED'));
-  assert(historyEl.textContent.includes('totals are unavailable'));
+  assert(historyEl.textContent.includes('Known recorded totals only, not definitive career totals'),'partial coverage is explicit');
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['3','2*','1*','6.9']);
+  assert(historyEl.textContent.includes('KNOWN GOALS')&&historyEl.textContent.includes('2/3 RECORDED'));
+  assert(hrows[2].textContent.includes('RECORD INCOMPLETE'),'incomplete appearance is marked');
   assert(!hrows[2].textContent.includes('SUB'),'unknown appearance role must not be guessed');
   w.eval(`profileHistory=profileHistory.slice(0,2)`);historyEl.innerHTML=w.eval('profileMatchHistory()');
   assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['2','2','1','6.9']);
+  assert(historyEl.textContent.includes('2/2 COMPLETE')&&!historyEl.textContent.includes('not definitive'));
   assert(historyEl.querySelector('.profile-match-highlights').getAttribute('aria-label').includes('goals'));
 
   w.eval(`profileHistory=[{fixture_id:'n',home:'a',away:'b',team:'a',score:[0,0],rating:{rating:null,events:{}},performance_model:2}];`);
   historyMarkup=w.eval('profileMatchHistory()');assert(historyMarkup.includes('AVG · 0 RATED'));assert(!historyMarkup.includes('0.0'));
+  historyEl.innerHTML=historyMarkup;
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['1','0','0','—'],'known zero is shown as zero');
+  assert(historyEl.textContent.includes('1/1 COMPLETE'));
   assert(w.eval(`playerMatchBreakdown({events:{}},2)`).includes('RATING UNAVAILABLE'));
   w.eval(`profileHistory=[]`);assert(w.eval('profileMatchHistory()').includes('No recorded appearances yet'));
 
