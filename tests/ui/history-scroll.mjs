@@ -15,31 +15,44 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
  await p.evaluate(()=>{
   state={version:1,managers:{a:{id:'a',club:'Real Madrid',players:[]},b:{id:'b',club:'Tottenham Hotspur',players:[]}},fixtures:[{id:'f',round:1,stage:'League'}],sold:[],unsold:[],queue:[],match:null};me={user:{id:'a'},is_admin:false};
-  for(let i=0;i<16;i++)cache.set('p'+i,{id:'p'+i,name:'Player '+i,position:'CF',ovr:85,all_stats:{Finishing:85},position_ratings:{CF:2},skills:[]});
+  for(let i=0;i<36;i++)cache.set('p'+i,{id:'p'+i,name:'Player '+i,position:'CF',ovr:85,all_stats:{Finishing:85},position_ratings:{CF:2},skills:[]});
+  window.formations={'4-3-3':{rows:[{y:.83,slots:[{pos:'GK',x:.5}]},{y:.67,slots:[.12,.36,.64,.88].map(x=>({pos:'CB',x}))},{y:.36,slots:[.25,.5,.75].map(x=>({pos:'CM',x}))},{y:.04,slots:[.14,.5,.86].map(x=>({pos:'CF',x}))}]}};
   const rows=Array.from({length:16},(_,i)=>({player:'p'+i,starter:i<11,rating:7.1,events:{goals:i===6?1:0,shots:1}}));
-  window.report={id:'m',fixture_id:'f',home:'a',away:'b',score:[1,0],events:[...Array.from({length:12},(_,i)=>({type:'goal',team:'a',player:'p0',minute:i,text:'Goal '+i})),...Array.from({length:40},(_,i)=>({type:'pass',minute:i,text:'Match event '+i}))],stats:{a:{},b:{}},ratings:{a:rows,b:rows},performance_model:2};
+  window.report={id:'m',fixture_id:'f',home:'a',away:'b',score:[1,0],formations:{a:'4-3-3',b:'4-3-3'},starting_lineups:{a:Array.from({length:11},(_,i)=>'p'+i),b:Array.from({length:11},(_,i)=>'p'+(i+16))},starting_bench:{a:Array.from({length:5},(_,i)=>'p'+(i+11)),b:Array.from({length:5},(_,i)=>'p'+(i+27))},events:[...Array.from({length:12},(_,i)=>({type:'goal',team:'a',player:'p0',minute:i,text:'Goal '+i})),...Array.from({length:40},(_,i)=>({type:'pass',minute:i,text:'Match event '+i}))],stats:{a:{},b:{}},ratings:{a:rows,b:Array.from({length:11},(_,i)=>({player:'p'+(i+16),starter:true,rating:6.5,events:{}}))},performance_model:2};
  });
  await p.evaluate(()=>showFullTime(window.report,true));
  assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),0,`${width}: report must open at top`);
  assert.equal(await p.evaluate(()=>document.activeElement.className),'post-match-card');
- await p.evaluate(()=>{const box=document.querySelector('.post-match-card');const timeline=box.querySelector('.post-timeline');timeline.open=true;timeline.querySelector('div').scrollTop=80;box.scrollTop=box.querySelector('.post-team-tabs').getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-60;box.querySelector('.post-player-list').scrollTop=130});
- let before=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,inner:document.querySelector('.post-player-list').scrollTop,timeline:document.querySelector('.post-timeline>div').scrollTop}));
- assert(before.outer>0&&before.inner>0&&before.timeline>0,`${width}: test needs real scrollable content ${JSON.stringify(before)}`);
- // The item is visible in the scrolled list. Browser click additionally exercises focus behavior.
- await p.locator('[data-post-player="p6"]').click();
- let after=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,open:document.querySelector('.post-timeline').open,timeline:document.querySelector('.post-timeline>div').scrollTop,focus:document.activeElement.hasAttribute('data-post-player-back')}));
- assert.equal(after.outer,before.outer,`${width}: opening a player moved the report`);assert(after.open&&after.focus);assert.equal(after.timeline,before.timeline);
- await p.locator('[data-post-player-back]').click();
- after=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,inner:document.querySelector('.post-player-list').scrollTop,focus:document.activeElement.dataset.postPlayer}));
- assert.equal(after.outer,before.outer,`${width}: back moved the report`);assert.equal(after.inner,before.inner);assert.equal(after.focus,'p6');
- await p.locator('[data-report-team="b"]').click();
- assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),before.outer,`${width}: switching team moved the report`);
- assert(await p.evaluate(()=>document.querySelector('.post-timeline').open));
- await p.locator('[data-report-team="a"]').click();assert.equal(await p.evaluate(()=>document.querySelector('.post-player-list').scrollTop),before.inner);
- // The timeline summary participates in the modal's keyboard loop.
- await p.evaluate(()=>document.querySelector('.post-timeline summary').focus({preventScroll:true}));
- await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Match timeline events');
- await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement.id),'post-match-next');
+ assert.equal(await p.locator('.report-pitch-player').count(),22);
+ const dimensions=await p.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,pitch:document.querySelector('.report-pitch').scrollWidth,wrap:document.querySelector('.report-pitch-scroll').clientWidth}));
+ assert(dimensions.doc<=dimensions.viewport,`${width}: report causes page overflow`);assert(dimensions.pitch>=1100);
+ if(width<700)assert(dimensions.pitch>dimensions.wrap,`${width}: pitch should be swipeable`);
+ await p.evaluate(()=>{const card=document.querySelector('.post-match-card');const player=card.querySelector('[data-post-player="p6"]');player.scrollIntoView({block:'center',inline:'nearest'});player.focus({preventScroll:true})});
+ let before=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,pitch:document.querySelector('.report-pitch-scroll').scrollLeft}));
+ assert(before.outer>0,`${width}: test needs a scrolled report`);
+ // Native click without automation scrolling the ancestor again.
+ await p.evaluate(()=>document.querySelector('[data-post-player="p6"]').click());
+ let after=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,pitch:document.querySelector('.report-pitch-scroll').scrollLeft,focus:document.activeElement.hasAttribute('data-post-player-done')}));
+ assert.equal(after.outer,before.outer,`${width}: opening a player moved the report`);assert.equal(after.pitch,before.pitch);assert(after.focus);
+ await p.keyboard.press('Shift+Tab');assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Player match statistics');
+ await p.keyboard.press('Escape');
+ after=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop,pitch:document.querySelector('.report-pitch-scroll').scrollLeft,focus:document.activeElement.dataset.postPlayer}));
+ assert.equal(after.outer,before.outer,`${width}: closing moved the report`);assert.equal(after.pitch,before.pitch);assert.equal(after.focus,'p6');
+ await p.evaluate(()=>document.querySelector('[data-post-player="p6"]').click());
+ await p.locator('[data-post-player-nav="next"]').click();assert.equal(await p.locator('#report-player-title').textContent(),'Player 7');
+ await p.locator('[data-post-player-done]').click();assert.equal(await p.evaluate(()=>document.activeElement.dataset.postPlayer),'p6');
+ assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),before.outer);
+ await p.evaluate(()=>document.querySelector('[data-post-player="p6"]').click());await p.evaluate(()=>document.querySelector('.report-player-overlay').click());assert.equal(await p.locator('.report-player-dialog').count(),0);
+ // Switch tabs with native keyboard; all sections use recorded information.
+ await p.evaluate(()=>{document.querySelector('[data-report-section="lineups"]').focus({preventScroll:true});document.querySelector('.post-match-card').scrollTop=250});
+ before=await p.evaluate(()=>({outer:document.querySelector('.post-match-card').scrollTop}));
+ await p.keyboard.press('ArrowRight');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'stats');assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),before.outer);
+ await p.keyboard.press('ArrowRight');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'commentary');assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),before.outer);
+ await p.evaluate(()=>document.querySelector('.report-commentary-list').scrollTop=100);
+ assert(await p.evaluate(()=>document.querySelector('.report-commentary-list').scrollTop>0));
+ await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'stats');
+ await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'lineups');
+ if(width===390||width===1440){await p.evaluate(()=>{document.querySelector('.post-match-card').scrollTop=230;document.querySelector('.report-pitch-scroll').scrollLeft=0});await p.screenshot({path:`/home/user/report-lineup-${width}.png`});}
  await p.evaluate(()=>{
   closeFullTime(false);page='detail';detailId='p0';profileHistoryStatus='ready';profileSelectedMatch=null;
   profileHistory=Array.from({length:18},(_,i)=>({fixture_id:'f'+i,round:18-i,stage:'League',home:i%2?'b':'a',away:i%2?'a':'b',team:'a',score:[2,1],rating:{starter:true,rating:7.2,events:{goals:1,assists:1}},performance_model:2}));render();
@@ -70,6 +83,6 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: partial coverage overflows`);
 
  if(width===390)await p.screenshot({path:'/home/user/history-mobile.png',fullPage:true});
- console.log(`${width}x${height}: report, timeline, nested scroll, focus and profile history passed`);
+ console.log(`${width}x${height}: report, sections, nested scroll, focus and profile history passed`);
  await browser.close();
 }

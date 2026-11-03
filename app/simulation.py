@@ -44,6 +44,10 @@ def start(s, fixture_id):
         need(len(m['lineup']) == 11 and all(x in m['players'] for x in m['lineup']), f"{m['club']} needs a valid starting XI.")
     from app.tactics import from_saved
     s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: from_saved(home['tactics']), away['id']: from_saved(away['tactics'])}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
+    # Immutable matchday squad snapshots support accurate full-time lineups,
+    # even after substitutions or positional swaps alter the live XI.
+    s['match']['starting_lineups']={uid:players[:] for uid,players in s['match']['lineups'].items()}
+    s['match']['starting_bench']={uid:players[:] for uid,players in s['match']['bench'].items()}
     s['match']['rating_model']=2
     s['match']['performance_model']=2
     s['match']['touchline_model']=1
@@ -111,12 +115,16 @@ def apply_subs(m):
             m['subs'][uid]+=len(incoming)
             for pid in incoming:
                 if 'performance' in m:m['performance'][uid].setdefault(pid,{'starter':False})
+            # Record identities, rather than parsing commentary or pairing
+            # multiple substitutions by list order. Old snapshots remain valid.
+            sub_details={'players_in':incoming[:],'players_out':outgoing[:]} if 'starting_lineups' in m else {}
             if len(incoming)==1:
-                add(m,'substitution',f"{CATALOG[incoming[0]]['name']} replaces {CATALOG[outgoing[0]]['name']}.",uid,incoming[0])
+                add(m,'substitution',f"{CATALOG[incoming[0]]['name']} replaces {CATALOG[outgoing[0]]['name']}.",uid,incoming[0],**sub_details)
             elif incoming:
-                add(m,'substitution',f"{', '.join(CATALOG[p]['name'] for p in incoming)} replace {', '.join(CATALOG[p]['name'] for p in outgoing)}.",uid)
+                add(m,'substitution',f"{', '.join(CATALOG[p]['name'] for p in incoming)} replace {', '.join(CATALOG[p]['name'] for p in outgoing)}.",uid,incoming[0],**sub_details)
             if not incoming or any(current.index(pid)!=m['lineups'][uid].index(pid) for pid in current if pid in m['lineups'][uid]):
-                add(m,'lineup_change','Players change positions on the pitch.',uid)
+                details={'lineup_before':current[:],'lineup_after':change['lineup'][:]} if 'starting_lineups' in m else {}
+                add(m,'lineup_change','Players change positions on the pitch.',uid,**details)
         del m['pending'][uid]
 
 

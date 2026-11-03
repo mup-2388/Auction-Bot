@@ -59,10 +59,10 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>{state.match.presentation={kind:'restart',restart:'penalty',team:'a'};patchMatchPage()});
  assert(await p.locator('.penalty-card').isVisible());assert(await p.locator('.penalty-card').textContent().then(x=>x.includes('PENALTY!')));
  await p.evaluate(()=>showFullTime(state.match,true));assert((await p.locator('.post-goals').textContent()).includes('(P)'));
- assert((await p.locator('.post-comparison').textContent()).includes('Offsides'));
- await p.locator('[data-post-player="p1"]').click();assert((await p.locator('.post-player-list').textContent()).includes('0.76'));
- assert((await p.locator('.post-player-list').textContent()).includes('Shots on target'));
- await p.locator('[data-post-player-back]').click();await p.locator('#post-match-next').click();
+ await p.locator('[data-report-section="stats"]').click();assert((await p.locator('.report-team-stats').textContent()).includes('Offsides'));
+ await p.locator('[data-report-section="lineups"]').click();await p.locator('[data-post-player="p1"]').click();assert((await p.locator('.report-player-dialog').textContent()).includes('0.76'));
+ assert((await p.locator('.report-player-dialog').textContent()).includes('Shots on target'));
+ await p.locator('[data-post-player-done]').click();await p.locator('#post-match-next').click();
  await p.evaluate(()=>showPlayer('p1'));await p.locator('[data-profile-match="f"]').click();
  assert((await p.locator('.profile-match-detail').textContent()).includes('0.76'));
  assert((await p.locator('.profile-match-detail').textContent()).includes('Minutes, distance and other untracked metrics are unavailable'));

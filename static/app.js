@@ -2,7 +2,7 @@ const app=document.querySelector('#app');
 let state=null, pitchLoop=false, me={user:null,is_admin:false}, page='auction', tab='team', players=[], total=0, offset=0, query='', era='', ws, retry, renderPending=false;
 let selectedRound=null, manualRoundSelection=false, viewSquadId=null, scorerRows=[], watchIds=[], filters={position:'',nation:'',status:'',min_ovr:'',max_age:'',club:''}, nations=[], matchDraft=null, matchPick=null, matchReturnFocus=null;
 let squadDraft=null, squadSelection=null, detailId=null, saleTimer=null, fulltimeDelayTimer=null, fulltimeMatchId=null, fillPreview=null, fillReturnFocus=null;
-let postMatch=null, postMatchTeam=null, postMatchToken=0, postMatchPlayer=null, postMatchListScroll={};
+let postMatch=null, postMatchToken=0, postMatchPlayer=null, postMatchSection='lineups', postPlayerOrigin=null;
 let profileHistory=[], profileHistoryStatus='idle', profileSelectedMatch=null;
 const cache=new Map();
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -47,8 +47,8 @@ function firstPostMatchTeam(match){
   const winner=fixture?.winner||(match.score[0]>match.score[1]?match.home:match.score[1]>match.score[0]?match.away:null);
   return winner||([match.home,match.away].sort((a,b)=>name(a).localeCompare(name(b))||String(a).localeCompare(String(b)))[0]);
 }
-// Locally hosted, Apache-2.0 football cleat; see static/assets/icons/NOTICE.md.
-const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/assist-boot.svg" alt="Assist">`;
+// Locally hosted rendering of the requested SVG Repo CC0 boot; see icon notice.
+const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/football-boots-25573.png" alt="Assist">`;
 const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
 function playerMatchBreakdown(row,model){
  if(!row?.events)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match.</p>';
@@ -94,56 +94,193 @@ function patchProfileMatchHistory(fixtureId){
  if(window.scrollY!==scrollY)window.scrollTo({left:window.scrollX,top:scrollY,behavior:'instant'});
 }
 
-function postMatchGoals(match,uid){
- const events=match.events||[],goals=events.map((event,index)=>({event,index})).filter(x=>x.event.type==='goal'&&x.event.team===uid);
- return goals.length?goals.map(({event:e,index})=>{
-  // Older reports recorded the assist on the shot, not the subsequent goal.
-  // Only use the immediately preceding uninterrupted shot by this scorer.
-  let assist=e.assist,penalty=e.set_piece==='penalty';
-  if(!assist||!penalty){for(let i=index-1;i>=0;i--){const prev=events[i];if(prev.type==='shot'){if(prev.team===uid&&prev.player===e.player){assist=assist||prev.assist;penalty=penalty||prev.set_piece==='penalty'}break}if(['goal','save','block','interception','tackle','foul','offside','throw_in','corner','goal_kick','free_kick','penalty','kickoff','halftime'].includes(prev.type))break}}
-  return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(e.minute_label??e.minute)}′</span></strong>${assist?`<small>${assistBoot()} ${esc(player(assist).name)}</small>`:''}</div>`
- }).join(''):'<span class="post-no-goals">No goals</span>';
+// Goal details use the same conservative legacy assist fallback as player history.
+function postGoalInfo(events,index,uid){
+ const event=events[index];let assist=event.assist,penalty=event.set_piece==='penalty';
+ if(!assist||!penalty){
+  const interruptions=['goal','save','catch','pass','block','interception','tackle','ball_recovery','foul','offside','throw_in','corner','goal_kick','free_kick','penalty','kickoff','halftime','fulltime','substitution','lineup_change','penalties'];
+  for(let i=index-1;i>=0;i--){const prev=events[i];if(prev.type==='shot'){if(prev.team===uid&&prev.player===event.player){assist=assist||prev.assist;penalty=penalty||prev.set_piece==='penalty'}break}if(interruptions.includes(prev.type))break}
+ }
+ return {assist:assist!==event.player?assist:null,penalty};
 }
-function drawPostMatch({squadOnly=false,listScroll=0}={}){
+function reportMinute(event){return event.minute_label!=null?`${event.minute_label}′`:event.minute!=null?`${event.minute}′`:''}
+function postMatchGoals(match,uid){
+ const events=match.events||[],items=events.map((event,index)=>({event,index})).filter(({event:e})=>e.team===uid&&['goal','yellow_card','red_card','manager_yellow','manager_red'].includes(e.type));
+ const goals=items.filter(({event:e})=>e.type==='goal').length,score=match.score?.[uid===match.home?0:1];
+ const missing=Number.isFinite(score)?score>goals:!goals;
+ return (missing?`<span class="post-no-goals">${goals?'Some scorer details unavailable':'Scorer details unavailable'}</span>`:goals?'':'<span class="post-no-goals">No goals</span>')+items.map(({event:e,index})=>{
+  const minute=reportMinute(e);
+  if(e.type==='goal'){
+   const {assist,penalty}=postGoalInfo(events,index,uid);
+   return `<div class="post-goal"><strong>${esc(player(e.player).name)}${penalty?'<span aria-label="Penalty"> (P)</span>':''} <span>${esc(minute)}</span></strong>${assist?`<small>${assistBoot()} ${esc(player(assist).name)}</small>`:''}</div>`;
+  }
+  const red=e.type==='red_card'||e.type==='manager_red',official=e.type.startsWith('manager_');
+  const who=official?(state?.managers?.[uid]?.name||'Manager'):(e.player?player(e.player).name:'Unknown player');
+  return `<div class="post-card-event"><span class="report-card-icon ${red?'red':'yellow'}" role="img" aria-label="${red?'Red':'Yellow'} card"></span> <strong>${esc(who)} <span>${esc(minute)}</span></strong></div>`;
+ }).join('');
+}
+function reportStartingXI(m,uid){
+ const original=m.starting_lineups?.[uid];if(Array.isArray(original)&&original.length===11)return original;
+ // A complete older report with no lineup changes can safely use its final XI.
+ const final=m.lineups?.[uid],events=m.events||[],changed=events.some(e=>e.team===uid&&['substitution','lineup_change'].includes(e.type));
+ const rated=m.ratings?.[uid]||[];
+ const complete=events.some(e=>e.type==='kickoff')&&events.some(e=>e.type==='fulltime')&&[m.home,m.away].every((team,i)=>Number.isFinite(m.score?.[i])&&events.filter(e=>e.type==='goal'&&e.team===team).length===m.score[i]);
+ if(!m.reportIncomplete&&complete&&!changed&&Array.isArray(final)&&final.length===11&&!rated.some(r=>r.starter===false&&final.includes(r.player)))return final;
+ return null;
+}
+function reportBench(m,uid){
+ const original=m.starting_bench?.[uid];
+ if(Array.isArray(original))return {players:original,complete:!m.reportIncomplete};
+ return {players:(m.ratings?.[uid]||[]).filter(r=>r.starter===false).map(r=>r.player),complete:false};
+}
+function reportPlayerEvents(m,uid,pid){
+ const out=[],events=m.events||[];
+ events.forEach((e,i)=>{
+  if(e.team!==uid)return;
+  if(e.type==='goal'){
+   const detail=postGoalInfo(events,i,uid);
+   if(e.player===pid)out.push({kind:'goal',label:detail.penalty?'Penalty goal':'Goal',minute:reportMinute(e)});
+   if(detail.assist===pid)out.push({kind:'assist',label:'Assist',minute:reportMinute(e)});
+  }else if(e.player===pid&&['yellow_card','red_card'].includes(e.type))out.push({kind:e.type,label:e.type==='yellow_card'?'Yellow card':'Red card',minute:reportMinute(e)});
+  else if(e.type==='substitution'){
+   if(Array.isArray(e.players_in)?e.players_in.includes(pid):e.player===pid)out.push({kind:'sub_in',label:'Substituted on',minute:reportMinute(e)});
+   if(Array.isArray(e.players_out)&&e.players_out.includes(pid))out.push({kind:'sub_out',label:'Substituted off',minute:reportMinute(e)});
+  }
+ });
+ return out;
+}
+function reportEventIcon(item){
+ const title=`${item.label}${item.minute?' · '+item.minute:''}`;
+ const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<svg class="report-ball" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#202329" stroke-width="1.5"/><path d="M12 6 16 9 14.5 14H9.5L8 9Z M2 9l3-1 2 3-1 3-3 1M22 9l-3-1-2 3 1 3 3 1M7 20l1-3 3-1 1 2-1 4m6-2-1-3-3-1-1 2 1 4" fill="#24272a"/></svg>':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
+ return `<span class="report-event-icon ${esc(item.kind)}" role="img" aria-label="${esc(title)}" title="${esc(title)}">${graphic}${item.kind.startsWith('sub_')&&item.minute?`<b>${esc(item.minute)}</b>`:''}</span>`;
+}
+function reportRating(m,uid,pid){return (m.ratings?.[uid]||[]).find(r=>r.player===pid)}
+function reportRatingBadge(row){
+ const n=row?.rating!=null&&Number.isFinite(Number(row.rating))?Number(row.rating):null;
+ return `<span class="post-rating ${n===null?'unavailable':n>=8?'excellent':n<6?'low':''}" aria-label="${n===null?'Rating unavailable':`Rating ${n.toFixed(1)}`}">${n===null?'—':n.toFixed(1)}</span>`;
+}
+function reportPlayerButton(m,uid,pid,position='',pitch=false){
+ const p=player(pid),row=reportRating(m,uid,pid),events=reportPlayerEvents(m,uid,pid);
+ const description=[p.name,position,row?.rating!=null&&Number.isFinite(Number(row.rating))?`rating ${Number(row.rating).toFixed(1)}`:'rating unavailable',...events.map(x=>`${x.label}${x.minute?' '+x.minute:''}`)].filter(Boolean).join(', ');
+ const icons=events.map(reportEventIcon).join('');
+ if(pitch)return `<button class="report-pitch-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}" title="${esc(description)}"><span class="report-pitch-avatar">${img(p.face,'report-player-face')}${reportRatingBadge(row)}</span><span class="report-pitch-name">${esc(p.name)}</span>${icons?`<span class="report-player-icons" aria-hidden="true">${icons}</span>`:''}</button>`;
+ return `<button class="post-player report-roster-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}">${img(p.face,'post-player-face')}<span class="report-roster-copy"><strong>${esc(p.name)}</strong><small>${esc(position||p.position||'Player')}</small></span><span class="report-roster-icons" aria-hidden="true">${icons}</span>${reportRatingBadge(row)}</button>`;
+}
+function reportFormationSlots(m,uid){
+ if(typeof formationSlots!=='function')return [];
+ const slots=formationSlots(m.formations?.[uid]);return slots.length===11?slots:[];
+}
+function reportParticipants(m){
+ const result=[];
+ for(const uid of [m.home,m.away]){
+  const starters=reportStartingXI(m,uid)||(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player);
+  const ids=[...starters,...reportBench(m,uid).players,...(m.ratings?.[uid]||[]).map(r=>r.player)];
+  for(const pid of ids)if(pid&&!result.some(x=>x.uid===uid&&x.pid===pid))result.push({uid,pid});
+ }
+ return result;
+}
+function reportLineups(m){
+ const home=reportStartingXI(m,m.home),away=reportStartingXI(m,m.away),hSlots=reportFormationSlots(m,m.home),aSlots=reportFormationSlots(m,m.away);
+ const full=home&&away&&hSlots.length===11&&aSlots.length===11;
+ let starters;
+ if(full){
+  const markers=[...[[m.home,home,hSlots,false],[m.away,away,aSlots,true]].flatMap(([uid,players,slots,reverse])=>players.map((pid,i)=>{
+   // Preserve the recorded formation's row order and lateral placement,
+   // spreading its lines evenly so densely packed formations stay readable.
+   const slot=slots[i],rows=[...new Set(slots.map(s=>s.y))];const x=.065+.37*rows.indexOf(slot.y)/Math.max(1,rows.length-1),y=.08+slot.x*.84;
+   return `<div class="report-pitch-position" style="left:${((reverse?1-x:x)*100).toFixed(2)}%;top:${((reverse?1-y:y)*100).toFixed(2)}%">${reportPlayerButton(m,uid,pid,slot.pos,true)}</div>`;
+  }))].join('');
+  starters=`<div class="report-pitch-head"><span>${esc(name(m.home))} · ${esc(m.formations[m.home])}</span><span>${esc(name(m.away))} · ${esc(m.formations[m.away])}</span></div><div class="report-pitch-scroll" tabindex="0" role="region" aria-label="Starting lineups pitch, scroll horizontally if necessary"><div class="report-pitch"><div class="report-pitch-line center"></div><div class="report-pitch-circle"></div><div class="report-pitch-box left"></div><div class="report-pitch-box right"></div>${markers}</div></div><p class="report-pitch-hint">Starting formations · swipe sideways to view the full pitch on small screens. Select a player for recorded match stats.</p>`;
+ }else{
+  starters=`<p class="post-unavailable report-legacy-note">Starting pitch positions are unavailable for this report. Showing recorded participants without guessing their positions.</p><div class="report-roster-columns">${[m.home,m.away].map(uid=>{
+   const ids=reportStartingXI(m,uid)||(m.ratings?.[uid]||[]).filter(r=>r.starter===true).map(r=>r.player);
+   return `<section><h4>${esc(name(uid))} · STARTERS</h4>${ids.length?ids.map(pid=>reportPlayerButton(m,uid,pid,'Starter')).join(''):'<p class="post-unavailable">Starting players were not recorded.</p>'}</section>`;
+  }).join('')}</div>`;
+ }
+ const first=firstPostMatchTeam(m),teams=[first,first===m.home?m.away:m.home];
+ const unknown=[m.home,m.away].map(uid=>({uid,rows:(m.ratings?.[uid]||[]).filter(r=>r.starter!==true&&r.starter!==false)})).filter(x=>x.rows.length);
+ const other=unknown.length?`<div class="report-subs-head"><h3>OTHER RECORDED PLAYERS</h3><span>Starting status unavailable</span></div><div class="report-roster-columns">${unknown.map(({uid,rows})=>`<section><h4>${esc(name(uid))}</h4>${rows.map(r=>reportPlayerButton(m,uid,r.player,'Appearance')).join('')}</section>`).join('')}</div>`:'';
+ const subs=`<div class="report-subs-head"><h3>SUBSTITUTES</h3><span>Recorded matchday bench</span></div><div class="report-roster-columns">${teams.map(uid=>{
+  const bench=reportBench(m,uid);return `<section><h4>${esc(name(uid))}</h4>${bench.players.length?bench.players.map(pid=>{
+   const row=reportRating(m,uid,pid);return reportPlayerButton(m,uid,pid,row?'Substitute':bench.complete?'Unused':'Appearance unavailable');
+  }).join(''):`<p class="post-unavailable">${bench.complete?'No substitutes recorded.':'Bench details unavailable in this older report.'}</p>`}${!bench.complete?'<p class="post-unavailable">Only recorded substitute appearances are shown; the full bench or substitution times may be unavailable.</p>':''}</section>`;
+ }).join('')}</div>`;
+ return `<section class="report-lineups"><div class="report-section-title"><div><span>THE MATCHDAY XI</span><h3>LINEUPS</h3></div></div>${starters}${subs}${other}<p class="post-rating-note">Ratings are game estimates based on recorded events. Substitution times and incidents are shown only when recorded.</p></section>`;
+}
+function reportStats(m){
+ const h=m.stats?.[m.home]||{},a=m.stats?.[m.away]||{};
+ const value=(s,k,decimals=0)=>s[k]!=null&&Number.isFinite(Number(s[k]))?Number(s[k]).toFixed(decimals):'—';
+ const total=Number(h.possession_ticks)+Number(a.possession_ticks);
+ const possession=h.possession_ticks!=null&&a.possession_ticks!=null&&total>0?Math.round(Number(h.possession_ticks)*100/total):null;
+ const pass=s=>s.completed_passes!=null&&s.passes!=null?`${value(s,'completed_passes')} / ${value(s,'passes')}`:'—';
+ const rows=[['Possession',possession===null?'—':`${possession}%`,possession===null?'—':`${100-possession}%`],...[
+  ['Shots','shots'],['On target','on_target'],['xG','xg',2],['xA','xa',2],['Tackles','tackles'],['Fouls','fouls'],['Offsides','offsides'],['Yellow cards','yellow_cards'],['Red cards','red_cards'],['Saves','saves'],['Corners','corners'],['Throw-ins','throw_ins']
+ ].map(([label,key,precision])=>[label,value(h,key,precision),value(a,key,precision)])];
+ rows.splice(5,0,['Passes completed',pass(h),pass(a)]);
+ return `<div class="match-stats"><div class="report-stat-teams"><b>${esc(name(m.home))}</b><b>${esc(name(m.away))}</b></div>${rows.map(([label,x,y])=>`<div class="match-stat"><b>${esc(x)}</b><span>${label}</span><b>${esc(y)}</b></div>`).join('')}<p class="hint">Only recorded team statistics are shown. Possession measures time on the ball; xG and xA are game estimates, not real-world statistics. A dash means the statistic was unavailable.</p></div>`;
+}
+function reportSection(m,section){
+ if(section==='stats')return `<section class="report-team-stats"><div class="report-section-title"><div><span>THE NUMBERS</span><h3>MATCH STATS</h3></div></div>${reportStats(m)}</section>`;
+ if(section==='commentary')return `<section class="report-commentary"><div class="report-section-title"><div><span>THE MATCH</span><h3>COMMENTARY</h3></div><small>Recorded events</small></div><div class="report-commentary-list" tabindex="0" role="region" aria-label="Match commentary events">${(m.events||[]).map(e=>`<div class="post-timeline-event"><b>${esc(reportMinute(e))}</b><span>${esc(e.text||e.type||'Match event')}</span></div>`).join('')||'<p class="post-unavailable">No commentary events were recorded.</p>'}</div></section>`;
+ return reportLineups(m);
+}
+function drawPostMatch(){
  if(!postMatch)return;
  const m=postMatch,el=document.querySelector('#fulltime-notice'),[home,away]=m.score;
  const fixture=state.fixtures.find(f=>f.id===m.fixture_id),winner=fixture?.winner||(home>away?m.home:away>home?m.away:null);
  const result=winner?(home===away?`${name(winner)} WIN ON PENALTIES`:`${name(winner)} WIN`):'MATCH DRAWN';
- const rows=m.ratings?.[postMatchTeam];
- const ratingList=rows?.length?rows.map(r=>{const p=player(r.player),v=Number(r.rating);return `<button class="post-player" data-post-player="${esc(r.player)}">${img(p.face,'post-player-face')}<span><strong>${esc(p.name)}</strong><small>${esc(p.position)} · ${r.starter?'STARTER':'SUBSTITUTE'}</small></span><b class="post-rating ${v>=8?'excellent':v<6?'low':''}">${v.toFixed(1)}</b></button>`}).join(''):'<p class="post-unavailable">Player ratings are unavailable for this older match. No ratings have been invented.</p>';
- const markup=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / FULL TIME</div><h2 id="post-match-heading">${esc(result)}</h2></div><span class="post-final">FINAL RESULT</span></header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-number">${home} <span>–</span> ${away}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section><section class="post-goals" aria-label="Goalscorers"><div>${postMatchGoals(m,m.home)}</div><div>${postMatchGoals(m,m.away)}</div></section>${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some goals or assists may be missing.</p>':''}<div class="post-content"><section class="post-comparison"><div class="post-section-head"><div><span>THE NUMBERS</span><h3>MATCH STATS</h3></div><small>HOME / AWAY</small></div>${matchStats(m)}</section><aside class="post-squad"><div class="post-section-head"><div><span>PLAYER PERFORMANCE</span><h3>MATCH RATINGS</h3></div><small>${postMatchTeam===firstPostMatchTeam(m)?'1':'2'} / 2</small></div><div class="post-team-tabs" role="group" aria-label="Select team ratings">${[firstPostMatchTeam(m),firstPostMatchTeam(m)===m.home?m.away:m.home].map(uid=>`<button type="button" data-report-team="${esc(uid)}" aria-pressed="${uid===postMatchTeam}">${esc(name(uid))}</button>`).join('')}</div><div class="post-player-list ${Object.values(m.ratings||{}).some(r=>r?.length)?'has-ratings':''}" tabindex="0" role="region" aria-label="Player ratings">${postMatchPlayer?`<button class="btn small" data-post-player-back>← ALL PLAYERS</button><h3>${esc(player(postMatchPlayer).name)}</h3>${playerMatchBreakdown(rows?.find(r=>r.player===postMatchPlayer),m.performance_model)}`:ratingList}</div><p class="post-rating-note">Game estimates from recorded events; ratings can rise or fall from 6.0. Unused substitutes are omitted.</p></aside></div><details class="post-timeline"><summary>MATCH TIMELINE <span>VIEW ALL EVENTS</span></summary><div tabindex="0" role="region" aria-label="Match timeline events">${(m.events||[]).map(e=>`<div class="post-timeline-event"><b>${esc(e.minute_label??e.minute)}′</b><span>${esc(e.text)}</span></div>`).join('')||'<p class="post-unavailable">No events available.</p>'}</div></details><footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer></div>`;
- if(squadOnly&&el.querySelector('.post-squad')){
-  // Do not replace the report itself: doing so resets its scroll, timeline,
-  // and the independently scrolling rating list every time a tab is clicked.
-  const tmp=document.createElement('div');tmp.innerHTML=markup;
-  el.querySelector('.post-squad').innerHTML=tmp.querySelector('.post-squad').innerHTML;
-  const list=el.querySelector('.post-player-list');if(list)list.scrollTop=listScroll;
- }else el.innerHTML=markup;
+ const sections=[['lineups','LINEUPS'],['stats','STATS'],['commentary','COMMENTARY']];
+ el.innerHTML=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / FULL TIME</div><h2 id="post-match-heading">${esc(result)}</h2></div><span class="post-final">FINAL RESULT</span></header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-number">${esc(home)} <span>–</span> ${esc(away)}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section><section class="post-goals" aria-label="Goals and cards"><div>${postMatchGoals(m,m.home)}</div><div>${postMatchGoals(m,m.away)}</div></section>${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some events or lineup details may be missing.</p>':''}<div class="report-tabs" role="tablist" aria-label="Match report sections">${sections.map(([id,label])=>`<button type="button" role="tab" id="report-tab-${id}" data-report-section="${id}" aria-selected="${id===postMatchSection}" aria-controls="report-section" tabindex="${id===postMatchSection?'0':'-1'}">${label}</button>`).join('')}</div><div id="report-section" role="tabpanel" aria-labelledby="report-tab-${postMatchSection}">${reportSection(m,postMatchSection)}</div><footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer></div>`;
  el.classList.add('visible');
 }
-function updatePostMatchSquad(listScroll,focusTarget){
- const overlay=document.querySelector('#fulltime-notice'),card=overlay.querySelector('.post-match-card'),top=card.scrollTop,overlayTop=overlay.scrollTop;
- drawPostMatch({squadOnly:true,listScroll});
- focusTarget()?.focus({preventScroll:true});
- // The fixed-height rating viewport keeps the report height stable. Restore
- // both scroll containers as a fallback for browsers with different scroll anchoring.
- card.scrollTop=top;overlay.scrollTop=overlayTop;
+function switchPostMatchSection(section){
+ if(!postMatch||!['lineups','stats','commentary'].includes(section)||section===postMatchSection)return;
+ const card=document.querySelector('.post-match-card'),top=card.scrollTop,body=card.querySelector('#report-section');
+ postMatchSection=section;body.innerHTML=reportSection(postMatch,section);body.setAttribute('aria-labelledby',`report-tab-${section}`);
+ card.querySelectorAll('[data-report-section]').forEach(btn=>{const selected=btn.dataset.reportSection===section;btn.setAttribute('aria-selected',String(selected));btn.tabIndex=selected?0:-1});
+ card.querySelector(`[data-report-section="${section}"]`)?.focus({preventScroll:true});card.scrollTop=top;
 }
+function showPostMatchPlayer(uid,pid,origin=null){
+ if(!postMatch)return;const people=reportParticipants(postMatch),index=people.findIndex(x=>x.uid===uid&&x.pid===pid);if(index<0)return;
+ if(!postMatchPlayer)postPlayerOrigin=origin||document.activeElement;
+ postMatchPlayer={uid,pid};const p=player(pid),row=reportRating(postMatch,uid,pid),overlay=document.querySelector('#fulltime-notice');
+ let popup=overlay.querySelector('.report-player-overlay');if(!popup){popup=document.createElement('div');popup.className='report-player-overlay';popup.dataset.playerOverlay='';overlay.appendChild(popup)}
+ popup.innerHTML=`<div class="report-player-dialog" role="dialog" aria-modal="true" aria-labelledby="report-player-title"><header class="report-player-head"><button class="report-player-nav" data-post-player-nav="prev" aria-label="Previous player" ${index===0?'disabled':''}>‹</button><div>${img(p.face,'report-player-large')}${reportRatingBadge(row)}<h3 id="report-player-title">${esc(p.name)}</h3><span>${esc(name(uid))} · ${esc(p.position||'Player')}</span></div><button class="report-player-nav" data-post-player-nav="next" aria-label="Next player" ${index===people.length-1?'disabled':''}>›</button></header><div class="report-player-details" tabindex="0" role="region" aria-label="Player match statistics">${playerMatchBreakdown(row,postMatch.performance_model)}</div><footer class="report-player-footer"><span>Recorded match statistics</span><button class="btn primary" data-post-player-done>DONE</button></footer></div>`;
+ popup.querySelector('[data-post-player-done]').focus({preventScroll:true});
+}
+function closePostMatchPlayer(){
+ const popup=document.querySelector('.report-player-overlay');if(!popup)return;
+ popup.remove();postMatchPlayer=null;
+ if(postPlayerOrigin?.isConnected)postPlayerOrigin.focus({preventScroll:true});else document.querySelector('.post-match-card')?.focus({preventScroll:true});
+ postPlayerOrigin=null;
+}
+
 async function showFullTime(match,complete=false){
  const token=++postMatchToken;let report=match;
  if(!complete){try{report=await api('/api/matches/'+encodeURIComponent(match.fixture_id))}catch(e){report={...match,reportIncomplete:true}}}
- const ids=[...(report.events||[]).flatMap(e=>[e.player,e.assist]),...Object.values(report.ratings||{}).flatMap(rows=>rows.map(r=>r.player))];
+ const ids=[...(report.events||[]).flatMap(e=>[e.player,e.assist,...(e.players_in||[]),...(e.players_out||[])]),...Object.values(report.ratings||{}).flatMap(rows=>rows.map(r=>r.player)),...Object.values(report.starting_lineups||{}).flat(),...Object.values(report.starting_bench||{}).flat(),...Object.values(report.lineups||{}).flat()];
  await loadPlayers(ids);if(token!==postMatchToken)return;
- postMatch=report;postMatchTeam=firstPostMatchTeam(report);postMatchPlayer=null;postMatchListScroll={};fulltimeMatchId=report.id;
+ postMatch=report;postMatchPlayer=null;postPlayerOrigin=null;postMatchSection='lineups';fulltimeMatchId=report.id;
  try{sessionStorage.setItem('postMatchFixture',report.fixture_id)}catch(e){}
  drawPostMatch();document.body.classList.add('post-match-open');document.querySelector('#fulltime-notice').scrollTop=0;document.querySelector('.post-match-card')?.focus({preventScroll:true});
 }
 function closeFullTime(goFixtures=true){
  ++postMatchToken;clearTimeout(fulltimeDelayTimer);document.querySelector('#fulltime-notice').classList.remove('visible');document.body.classList.remove('post-match-open');
- postMatch=null;postMatchTeam=null;postMatchPlayer=null;postMatchListScroll={};fulltimeMatchId=null;try{sessionStorage.removeItem('postMatchFixture')}catch(e){}
+ postMatch=null;postMatchPlayer=null;postPlayerOrigin=null;postMatchSection='lineups';document.querySelector('.report-player-overlay')?.remove();fulltimeMatchId=null;try{sessionStorage.removeItem('postMatchFixture')}catch(e){}
  if(goFixtures){page='fixtures';selectedRound=null;manualRoundSelection=false;render();window.scrollTo(0,0);app.focus()}
 }
-document.addEventListener('keydown',e=>{if(e.key!=='Tab'||!postMatch)return;const controls=[...document.querySelectorAll('#fulltime-notice button:not([disabled]), #fulltime-notice summary, #fulltime-notice a[href], #fulltime-notice [tabindex="0"]')];const i=controls.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();controls.at(-1)?.focus()}else if(!e.shiftKey&&(i===controls.length-1||i<0)){e.preventDefault();controls[0]?.focus()}});
+document.addEventListener('keydown',e=>{
+ if(!postMatch)return;
+ if(e.key==='Escape'&&postMatchPlayer){e.preventDefault();closePostMatchPlayer();return}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  const tab=document.activeElement?.closest('[data-report-section]');
+  if(tab&&!postMatchPlayer){const names=['lineups','stats','commentary'],index=names.indexOf(tab.dataset.reportSection);e.preventDefault();switchPostMatchSection(names[(index+(e.key==='ArrowRight'?1:2))%3]);return}
+ }
+ if(e.key!=='Tab')return;
+ const root=postMatchPlayer?document.querySelector('.report-player-dialog'):document.querySelector('.post-match-card');
+ const controls=[...root.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]')].filter(el=>!el.hasAttribute('data-report-section')||el.getAttribute('aria-selected')==='true');
+ const i=controls.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();controls.at(-1)?.focus()}else if(!e.shiftKey&&(i===controls.length-1||i<0)){e.preventDefault();controls[0]?.focus()}
+});
 
 function showFillPreview(){
   fillReturnFocus=document.activeElement;
@@ -422,15 +559,17 @@ async function showPlayer(id){
  try{const history=await api('/api/players/'+encodeURIComponent(id)+'/matches');if(detailId!==id||page!=='detail')return;profileHistory=history;profileHistoryStatus='ready'}
  catch(e){if(detailId!==id||page!=='detail')return;profileHistoryStatus='error'}render();
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.id==='post-match-next')closeFullTime();else if(b.hasAttribute('data-post-player-back')){
- const previous=postMatchPlayer;postMatchPlayer=null;updatePostMatchSquad(postMatchListScroll[postMatchTeam]||0,()=>[...document.querySelectorAll('[data-post-player]')].find(el=>el.dataset.postPlayer===previous));
-}else if(b.dataset.postPlayer){
- postMatchListScroll[postMatchTeam]=document.querySelector('.post-player-list')?.scrollTop||0;postMatchPlayer=b.dataset.postPlayer;
- updatePostMatchSquad(0,()=>document.querySelector('[data-post-player-back]'));
-}else if(b.dataset.profileMatch){profileSelectedMatch=profileSelectedMatch===b.dataset.profileMatch?null:b.dataset.profileMatch;patchProfileMatchHistory(b.dataset.profileMatch)}else if(b.dataset.reportTeam){
- if(!postMatchPlayer)postMatchListScroll[postMatchTeam]=document.querySelector('.post-player-list')?.scrollTop||0;
- postMatchPlayer=null;postMatchTeam=b.dataset.reportTeam;updatePostMatchSquad(postMatchListScroll[postMatchTeam]||0,()=>[...document.querySelectorAll('[data-report-team]')].find(el=>el.dataset.reportTeam===postMatchTeam));
-}else if(b.id==='sale-close'){document.querySelector('#sale-notice').classList.remove('visible');clearTimeout(saleTimer)}else if(b.dataset.lineupSlot!==undefined)pickLineup('slot',Number(b.dataset.lineupSlot));else if(b.dataset.lineupBench!==undefined)pickLineup('bench',Number(b.dataset.lineupBench));else if(b.id==='lineup-reset'){squadDraft=null;squadSelection=null;render()}else if(b.id==='lineup-remove'){if(squadSelection?.location==='slot'){squadDraft.slots[squadSelection.index]=null;squadDraft.dirty=true;squadSelection=null;render()}}else if(b.dataset.viewSquad){viewSquadId=b.dataset.viewSquad;page='club';render();window.scrollTo(0,0)}else if(b.dataset.round){selectedRound=Number(b.dataset.round);manualRoundSelection=true;render()}else if(b.dataset.page){page=b.dataset.page;if(page==='fixtures'){selectedRound=null;manualRoundSelection=false}render();if(page==='players'){if(me.user&&own())await loadWatchlist();await search()}if(page==='scorers')await loadScorers();if(page==='watchlist')await loadWatchlist();window.scrollTo(0,0)}else if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.dataset.quick){let l=state.lot;await action('bid',{amount:l.leader?l.price+Number(b.dataset.quick):l.price,lot_id:l.id,key:crypto.randomUUID()})}else if(b.dataset.player)await showPlayer(b.dataset.player);else if(b.dataset.queue)await action('queue_add',{player_id:b.dataset.queue});else if(b.dataset.queueRemove)await action('queue_remove',{player_id:b.dataset.queueRemove});else if(b.dataset.undo){if(confirm('Reverse the most recent sale and refund it?'))await action('undo_sale',{lot_id:b.dataset.undo})}else if(b.dataset.report){let report=await api('/api/matches/'+encodeURIComponent(b.dataset.report));await showFullTime(report,true)}else if(b.dataset.nominate){if(confirm('Nominate this player for auction?'))await action('nominate',{player_id:b.dataset.nominate})}else if(b.dataset.action){if(!b.dataset.confirm||confirm(b.dataset.confirm))await action(b.dataset.action)}else if(b.dataset.draw)await action('draw',{all:b.dataset.draw==='all'});else if(b.dataset.speed)await action('speed',{speed:Number(b.dataset.speed)});else if(b.dataset.start){const result=await action('start_match',{fixture_id:b.dataset.start});if(result){page='match';await receive(await api('/api/state'));render();window.scrollTo(0,0)}}else if(b.dataset.trading)await action('trades_enabled',{enabled:b.dataset.trading==='true'});else if(b.id==='match-editor-open')openMatchEditor();else if(b.id==='match-editor-close')closeMatchEditor();else if(b.id==='match-editor-submit')await submitMatchEditor();else if(b.dataset.matchSlot!==undefined)pickMatch('slot',Number(b.dataset.matchSlot));else if(b.dataset.matchBench!==undefined)pickMatch('bench',Number(b.dataset.matchBench));else if(b.hasAttribute('data-clear-filters')){query='';era='';filters={position:'',nation:'',status:'',min_ovr:'',max_age:'',club:''};offset=0;await search()}else if(b.dataset.pageNumber){offset=(Number(b.dataset.pageNumber)-1)*30;await search();window.scrollTo(0,0)}else if(b.dataset.watch){const result=await action('watch',{player_id:b.dataset.watch});if(result){await loadWatchlist();alertUser('Watchlist updated.')}}else if(b.hasAttribute('data-page-prev')){offset=Math.max(0,offset-30);await search()}else if(b.hasAttribute('data-page-next')){offset+=30;await search()}else if(b.dataset.fillUndo){if(confirm('Undo this squad fill and refund all its signings?'))await action('fill_undo',{fill_id:b.dataset.fillUndo})}else if(b.id==='demo-login'){await api('/auth/demo/1',{method:'POST'});location.reload()}else if(b.id==='fill-preview'){fillPreview=await api('/api/admin/fill-preview');let count=fillPreview.plan.reduce((n,x)=>n+x.players.length,0);if(!count){alertUser('All squads are full.');return}await loadPlayers(fillPreview.plan.flatMap(x=>x.players));showFillPreview()}else if(b.id==='fill-close'||b.hasAttribute('data-fill-close')){closeFillPreview()}else if(b.id==='fill-confirm'){if(!fillPreview)return;const result=await action('fill_apply',{version:fillPreview.version});if(result)closeFillPreview()}else if(b.id==='logout'){await api('/auth/logout',{method:'POST',headers:{'X-CSRF-Token':me.csrf}});location.reload()}}catch(err){alertUser(err.message)}});
+document.addEventListener('click',async e=>{
+ if(e.target.hasAttribute?.('data-player-overlay')){closePostMatchPlayer();return}
+ const b=e.target.closest('button');if(!b)return;try{
+ if(b.id==='post-match-next')closeFullTime();
+ else if(b.hasAttribute('data-post-player-done'))closePostMatchPlayer();
+ else if(b.dataset.postPlayerNav){
+  const people=reportParticipants(postMatch),i=people.findIndex(x=>x.uid===postMatchPlayer?.uid&&x.pid===postMatchPlayer?.pid),next=people[i+(b.dataset.postPlayerNav==='next'?1:-1)];
+  if(next)showPostMatchPlayer(next.uid,next.pid);
+ }else if(b.dataset.reportSection)switchPostMatchSection(b.dataset.reportSection);
+ else if(b.dataset.postPlayer)showPostMatchPlayer(b.dataset.postPlayerTeam,b.dataset.postPlayer,b);
+ else if(b.dataset.profileMatch){profileSelectedMatch=profileSelectedMatch===b.dataset.profileMatch?null:b.dataset.profileMatch;patchProfileMatchHistory(b.dataset.profileMatch)}else if(b.id==='sale-close'){document.querySelector('#sale-notice').classList.remove('visible');clearTimeout(saleTimer)}else if(b.dataset.lineupSlot!==undefined)pickLineup('slot',Number(b.dataset.lineupSlot));else if(b.dataset.lineupBench!==undefined)pickLineup('bench',Number(b.dataset.lineupBench));else if(b.id==='lineup-reset'){squadDraft=null;squadSelection=null;render()}else if(b.id==='lineup-remove'){if(squadSelection?.location==='slot'){squadDraft.slots[squadSelection.index]=null;squadDraft.dirty=true;squadSelection=null;render()}}else if(b.dataset.viewSquad){viewSquadId=b.dataset.viewSquad;page='club';render();window.scrollTo(0,0)}else if(b.dataset.round){selectedRound=Number(b.dataset.round);manualRoundSelection=true;render()}else if(b.dataset.page){page=b.dataset.page;if(page==='fixtures'){selectedRound=null;manualRoundSelection=false}render();if(page==='players'){if(me.user&&own())await loadWatchlist();await search()}if(page==='scorers')await loadScorers();if(page==='watchlist')await loadWatchlist();window.scrollTo(0,0)}else if(b.dataset.tab){tab=b.dataset.tab;render()}else if(b.dataset.quick){let l=state.lot;await action('bid',{amount:l.leader?l.price+Number(b.dataset.quick):l.price,lot_id:l.id,key:crypto.randomUUID()})}else if(b.dataset.player)await showPlayer(b.dataset.player);else if(b.dataset.queue)await action('queue_add',{player_id:b.dataset.queue});else if(b.dataset.queueRemove)await action('queue_remove',{player_id:b.dataset.queueRemove});else if(b.dataset.undo){if(confirm('Reverse the most recent sale and refund it?'))await action('undo_sale',{lot_id:b.dataset.undo})}else if(b.dataset.report){let report=await api('/api/matches/'+encodeURIComponent(b.dataset.report));await showFullTime(report,true)}else if(b.dataset.nominate){if(confirm('Nominate this player for auction?'))await action('nominate',{player_id:b.dataset.nominate})}else if(b.dataset.action){if(!b.dataset.confirm||confirm(b.dataset.confirm))await action(b.dataset.action)}else if(b.dataset.draw)await action('draw',{all:b.dataset.draw==='all'});else if(b.dataset.speed)await action('speed',{speed:Number(b.dataset.speed)});else if(b.dataset.start){const result=await action('start_match',{fixture_id:b.dataset.start});if(result){page='match';await receive(await api('/api/state'));render();window.scrollTo(0,0)}}else if(b.dataset.trading)await action('trades_enabled',{enabled:b.dataset.trading==='true'});else if(b.id==='match-editor-open')openMatchEditor();else if(b.id==='match-editor-close')closeMatchEditor();else if(b.id==='match-editor-submit')await submitMatchEditor();else if(b.dataset.matchSlot!==undefined)pickMatch('slot',Number(b.dataset.matchSlot));else if(b.dataset.matchBench!==undefined)pickMatch('bench',Number(b.dataset.matchBench));else if(b.hasAttribute('data-clear-filters')){query='';era='';filters={position:'',nation:'',status:'',min_ovr:'',max_age:'',club:''};offset=0;await search()}else if(b.dataset.pageNumber){offset=(Number(b.dataset.pageNumber)-1)*30;await search();window.scrollTo(0,0)}else if(b.dataset.watch){const result=await action('watch',{player_id:b.dataset.watch});if(result){await loadWatchlist();alertUser('Watchlist updated.')}}else if(b.hasAttribute('data-page-prev')){offset=Math.max(0,offset-30);await search()}else if(b.hasAttribute('data-page-next')){offset+=30;await search()}else if(b.dataset.fillUndo){if(confirm('Undo this squad fill and refund all its signings?'))await action('fill_undo',{fill_id:b.dataset.fillUndo})}else if(b.id==='demo-login'){await api('/auth/demo/1',{method:'POST'});location.reload()}else if(b.id==='fill-preview'){fillPreview=await api('/api/admin/fill-preview');let count=fillPreview.plan.reduce((n,x)=>n+x.players.length,0);if(!count){alertUser('All squads are full.');return}await loadPlayers(fillPreview.plan.flatMap(x=>x.players));showFillPreview()}else if(b.id==='fill-close'||b.hasAttribute('data-fill-close')){closeFillPreview()}else if(b.id==='fill-confirm'){if(!fillPreview)return;const result=await action('fill_apply',{version:fillPreview.version});if(result)closeFillPreview()}else if(b.id==='logout'){await api('/auth/logout',{method:'POST',headers:{'X-CSRF-Token':me.csrf}});location.reload()}}catch(err){alertUser(err.message)}});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target, data=new FormData(f);if(f.id==='bid-form')await action('bid',{amount:Number(data.get('amount')),lot_id:state.lot.id,key:crypto.randomUUID()});if(f.id==='search-form'){query=data.get('q');era=data.get('era');for(const k of Object.keys(filters))filters[k]=data.get(k)||'';offset=0;await search()}if(f.id==='register-form')await action('register',{user_id:data.get('user_id'),name:data.get('name')});if(f.id==='competition-form')await action('create_fixtures',{format:data.get('format')});if(f.id==='lineup-form'){const result=await action('lineup',{formation:squadDraft.formation,lineup:squadDraft.slots,tactics:squadDraft.tactics});if(result){squadDraft=null;squadSelection=null;render()}}});
 (async()=>{try{[me,window.formations,window.tacticsConfig]=await Promise.all([api('/api/me'),api('/api/formations'),api('/api/tactics-config')]);let s=await api('/api/state');s.receivedAt=Date.now()/1000;await receive(s);connect();let saved;try{saved=sessionStorage.getItem('postMatchFixture')}catch(e){}if(saved){try{const report=await api('/api/matches/'+encodeURIComponent(saved));await showFullTime(report,true)}catch(e){try{sessionStorage.removeItem('postMatchFixture')}catch(e){}}}}catch(e){app.innerHTML=`<div class="notice">Unable to connect: ${esc(e.message)}</div>`}})();
 
