@@ -38,9 +38,11 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  // separate from the score. Their existing actions remain functional.
  async function assertActionPosition(selector){
   const r=await p.locator(selector).evaluate(button=>{
-   const card=button.closest('.fixture-card').getBoundingClientRect(),score=button.closest('.fixture-card').querySelector('.fixture-score').getBoundingClientRect(),btn=button.getBoundingClientRect();
-   return {cardLeft:card.left,cardRight:card.right,scoreBottom:score.bottom,buttonLeft:btn.left,buttonRight:btn.right,buttonTop:btn.top};
+   const card=button.closest('.fixture-card').getBoundingClientRect(),score=button.closest('.fixture-card').querySelector('.fixture-score').getBoundingClientRect(),meta=button.closest('.fixture-card').querySelector('.fixture-meta').getBoundingClientRect(),btn=button.getBoundingClientRect();
+   return {cardLeft:card.left,cardRight:card.right,scoreBottom:score.bottom,metaLeft:meta.left,metaRight:meta.right,buttonLeft:btn.left,buttonRight:btn.right,buttonTop:btn.top};
   });
+  assert(Math.abs((r.metaLeft+r.metaRight-r.cardLeft-r.cardRight)/2)<1,`${width}: league label is not centered`);
+  assert(r.metaRight<=r.buttonLeft,`${width}: label overlaps action`);
   assert(r.buttonLeft>=(r.cardLeft+r.cardRight)/2,`${width}: action remains in the middle`);
   assert(r.buttonRight<=r.cardRight && r.buttonTop>=r.scoreBottom,`${width}: action overlaps score or leaves card`);
  }
@@ -53,6 +55,8 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert(await p.locator('#fulltime-notice .post-match-card').isVisible(),`${width}: report did not open`);
  await p.locator('#post-match-next').click();
  await p.evaluate(()=>{window.fetch=window.fixtureTestFetch;me.is_admin=true;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render();window.fixtureTestAction=action;action=async (name,data)=>{window.fixtureStarted={name,data};return null}});
+ await assertActionPosition('[data-start="f17-1"]');
+ await p.evaluate(()=>{const f=state.fixtures.find(f=>f.id==='f17-1');f.stage='Group';f.group='A';render()});
  await assertActionPosition('[data-start="f17-1"]');
  assert.match(await p.locator('[data-start="f17-1"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
  await p.locator('[data-start="f17-1"]').click();

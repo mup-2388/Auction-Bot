@@ -421,8 +421,9 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .md-pill:focus-visible{outline:2px solid #ffdf99;outline-offset:2px}
 
 /* Keep fixture actions out of the score line, anchored at the card's edge. */
-.fixture-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #ffffff10;padding-top:10px;min-width:0}
-.fixture-footer .fixture-meta{grid-column:auto;text-align:left;overflow-wrap:anywhere}
+.fixture-footer{grid-column:1/-1;display:grid;grid-template-columns:minmax(82px,1fr) minmax(0,auto) minmax(82px,1fr);align-items:center;gap:8px;border-top:1px solid #ffffff10;padding-top:10px;min-width:0}
+.fixture-footer .fixture-meta{grid-column:2;text-align:center;min-width:0;overflow-wrap:anywhere}
+.fixture-footer .fixture-action,.fixture-footer .fixture-live{grid-column:3;justify-self:end}
 .fixture-action{flex:none;display:inline-flex;align-items:center;gap:7px;margin:0;min-height:32px}
 .fixture-action span{color:var(--gold);font-size:14px;line-height:1}
 .fixture-live{flex:none;color:#e4bc6a;font:700 10px var(--body);letter-spacing:.08em}
