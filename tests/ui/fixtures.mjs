@@ -65,6 +65,9 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  assert.equal(await p.evaluate(()=>document.activeElement.dataset.report),'f17-0');
  await p.evaluate(()=>{window.fetch=window.fixtureTestFetch;me.is_admin=true;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render();window.fixtureTestAction=action;action=async (name,data)=>{window.fixtureStarted={name,data};return null}});
  await assertActionPosition('[data-start="f17-1"]','left');await assertActionPosition('[data-fixture-lineup="f17-1"]');
+ assert.equal(await p.locator('[data-quick-sim-fixture="f17-1"]').count(),1);
+ await p.evaluate(()=>{window.confirm=()=>true});await p.locator('[data-quick-sim-fixture="f17-1"]').click();
+ assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'quick_sim',data:{fixture_id:'f17-1'}});
  await p.evaluate(()=>{const f=state.fixtures.find(f=>f.id==='f17-1');f.stage='Group';f.group='A';render()});
  await assertActionPosition('[data-start="f17-1"]','left');await assertActionPosition('[data-fixture-lineup="f17-1"]');
  assert.match(await p.locator('[data-start="f17-1"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
@@ -88,7 +91,7 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.locator('[data-start="f17-1"]').click();
  assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'start_match',data:{fixture_id:'f17-1'}});
  await p.evaluate(()=>{action=window.fixtureTestAction;me.is_admin=false;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render()});
- assert.equal(await p.locator('[data-start="f17-1"]').count(),0,'spectators cannot start matches');
+ assert.equal(await p.locator('[data-start="f17-1"]').count(),0,'spectators cannot start matches');assert.equal(await p.locator('[data-quick-sim-fixture]').count(),0,'spectators cannot quick sim');
  assert.equal(await p.locator('[data-fixture-lineup="f17-1"]').count(),1,'spectators can view saved lineups');
  await p.evaluate(()=>{state.fixtures.find(f=>f.id==='f17-1').status='live';render()});
  assert.equal(await p.locator('.fixture-live').count(),1,'live state stays visible without an action button');

@@ -44,6 +44,7 @@ CLIENT_ID = os.getenv('DISCORD_CLIENT_ID','')
 CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET','')
 REDIRECT_URI = os.getenv('DISCORD_REDIRECT_URI','')
 connections: set[WebSocket] = set()
+quick_sim_tasks: set[asyncio.Task] = set()
 membership_cache: dict[str,float] = {}
 storage_failed_at = None
 
@@ -107,20 +108,22 @@ async def scheduler():
                         recovered['queue_remaining'] = max(0, recovered['next_at'] - storage_failed_at); recovered['next_at'] = None; recovered['queue_paused'] = True
                         d.note(recovered, 'Queued auction paused after a storage interruption.', 'pause')
                     if match and match['status'] == 'live':
-                        match['status'] = 'paused'; d.note(recovered, 'Match paused after a storage interruption.', 'pause')
+                        match['status'] = 'paused'
+                        if match.get('quick_sim',{}).get('status')=='running':match['quick_sim']['status']='interrupted'
+                        d.note(recovered, 'Match paused after a storage interruption.', 'pause')
                 storage_failed_at = None
                 await broadcast(); continue
             lot = state['lot']; match = state['match']; t = time.time()
             expire = lot and lot['status'] == 'live' and lot['deadline'] <= t
             advance = bool(state.get('next_at') and state['next_at'] <= t and not state.get('queue_paused'))
-            playing = match and match['status'] == 'live' and t - match['last_tick'] >= 1
+            playing = match and match['status'] == 'live' and match.get('quick_sim',{}).get('status') != 'running' and t - match['last_tick'] >= 1
             if not expire and not playing and not advance: continue
             def advance_tick():
                 with store.transaction() as s:
                     lot = s['lot']; match = s['match']; t = time.time()
                     if lot and lot['status'] == 'live' and lot['deadline'] <= t: d.settle(s)
                     if advance: d.advance_queue(s)
-                    if match and match['status'] == 'live':
+                    if match and match['status'] == 'live' and match.get('quick_sim',{}).get('status') != 'running':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
                         if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12'):
@@ -147,7 +150,9 @@ async def lifespan(app):
     if (state.get('match') and state['match']['status'] == 'live') or (state.get('lot') and state['lot']['status'] == 'live') or state.get('next_at'):
         with store.transaction() as s:
             if s.get('match') and s['match']['status'] == 'live':
-                s['match']['status'] = 'paused'; d.note(s, 'Match paused after server restart. Organizer can resume.', 'pause')
+                s['match']['status'] = 'paused'
+                if s['match'].get('quick_sim',{}).get('status')=='running':s['match']['quick_sim']['status']='interrupted'
+                d.note(s, 'Match paused after server restart. Organizer can resume.', 'pause')
             if s.get('lot') and s['lot']['status'] == 'live':
                 lot=s['lot']; lot['remaining']=max(0,lot['deadline']-time.time()); lot['deadline']=None; lot['status']='paused'
                 d.note(s, 'Auction paused after server restart. Organizer can resume.', 'pause')
@@ -157,6 +162,8 @@ async def lifespan(app):
     task = asyncio.create_task(scheduler())
     yield
     task.cancel()
+    for quick_task in list(quick_sim_tasks):quick_task.cancel()
+    await asyncio.gather(*list(quick_sim_tasks),return_exceptions=True)
     try: await task
     except asyncio.CancelledError: pass
 
@@ -443,8 +450,10 @@ async def club_logo(club: str): return {'url':logo(club)}
 
 def perform(s, action, payload, actor, is_admin):
     uid = str(actor['id'])
-    admin_actions={'register','draw','nominate','pause_auction','resume_auction','unsold','undo_sale','create_fixtures','advance','start_match','pause_match','resume_match','speed','trades_enabled','queue_add','queue_remove','queue_next','fill_apply','fill_undo'}
+    admin_actions={'register','draw','nominate','pause_auction','resume_auction','unsold','undo_sale','create_fixtures','advance','start_match','quick_sim','pause_match','resume_match','speed','trades_enabled','queue_add','queue_remove','queue_next','fill_apply','fill_undo'}
     if action in admin_actions and not is_admin: raise HTTPException(403,'Organizer access required.')
+    if action in ('start_match','quick_sim','pause_match','resume_match','speed','substitute','match_lineup'):
+        d.need(not (s.get('match') and s['match'].get('quick_sim',{}).get('status')=='running'), 'Quick sim is already running; match controls are unavailable.')
     if action == 'register':
         target=str(payload.get('user_id','')); d.need(target.isdigit() and 1 <= len(target) <= 20, 'Enter a valid Discord user ID.'); d.register(s,target,payload.get('name',''))
     elif action == 'draw': d.draw(s, bool(payload.get('all',True)))
@@ -462,9 +471,20 @@ def perform(s, action, payload, actor, is_admin):
     elif action == 'create_fixtures': d.league_fixtures(s,payload.get('format'))
     elif action == 'advance': d.advance(s)
     elif action == 'start_match': sim.start(s,payload.get('fixture_id'))
+    elif action == 'quick_sim':
+        if payload.get('fixture_id'):
+            sim.start(s,payload['fixture_id'])
+        else:
+            m=s.get('match');d.need(m and m['status'] in ('live','paused'), 'No active match.')
+            d.need(payload.get('match_id')==m['id'], 'The match changed; reopen match centre.')
+        m=s['match'];m['status']='live';m['last_tick']=time.time()
+        m['quick_sim']={'status':'running','iterations':0}
+        d.note(s, 'Organizer started quick sim. Pending changes apply at a stoppage if possible.', 'match')
     elif action in ('pause_match','resume_match'):
         m=s.get('match'); d.need(m and m['status'] in ('live','paused'),'No active match.')
-        m['status']='paused' if action=='pause_match' else 'live'; m['last_tick']=time.time(); d.note(s, f"Match {m['status']} by organizer.", 'pause')
+        m['status']='paused' if action=='pause_match' else 'live'; m['last_tick']=time.time()
+        if action=='resume_match' and m.get('quick_sim',{}).get('status') in ('failed','interrupted'):m.pop('quick_sim',None)
+        d.note(s, f"Match {m['status']} by organizer.", 'pause')
     elif action == 'speed':
         m=s.get('match'); speed=payload.get('speed'); d.need(m and m['status'] in ('live','paused'),'No active match.'); d.need(type(speed) is int and speed in (1,2,4),'Choose 1×, 2× or 4×.')
         m['speed']=speed; m['last_tick']=time.time()
@@ -491,7 +511,7 @@ def perform(s, action, payload, actor, is_admin):
     else: raise HTTPException(404,'Unknown action.')
     if action in admin_actions:
         s['audit'].append({'at':time.time(),'actor':uid,'action':action,'payload':payload}); s['audit']=s['audit'][-1000:]
-    return {'ok':True}
+    return {'ok':True, **({'match_id':s['match']['id']} if action=='quick_sim' else {})}
 
 
 @app.get('/api/my-watchlist')
@@ -518,6 +538,65 @@ async def fill_preview(request: Request):
     if str(user['id']) not in ADMIN_IDS: raise HTTPException(403,'Organizer access required.')
     s=store.read(); return {'version':s['version'], 'plan':d.fill_plan(s)}
 
+def quick_sim_batch(match_id):
+    """Run bounded normal engine advances in an atomic stored batch."""
+    from app import spatial
+    with store.transaction() as s:
+        m=s.get('match')
+        if not m or m.get('id')!=match_id or m.get('status')!='live' or m.get('quick_sim',{}).get('status')!='running':
+            return 'stopped'
+        job=m['quick_sim']
+        for _ in range(4):
+            if m['status']!='live':break
+            if job['iterations']>=2000:
+                m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
+            job['iterations']+=1
+            engine=m.get('engine_version')
+            if engine in {f'spatial-{n}' for n in range(1,13)}:
+                spatial.advance(s,4)
+            elif engine in (None,'0.2'):
+                sim.step(s)
+            else:
+                raise RuntimeError(f'Unsupported match engine: {engine}')
+        if m['status']=='finished':
+            job['status']='complete'
+            # The saved match history shares this job dict until the transaction serializes.
+            return 'finished'
+        m['last_tick']=time.time()
+        return 'running'
+
+
+async def run_quick_sim(match_id):
+    try:
+        while True:
+            result=await asyncio.to_thread(quick_sim_batch,match_id)
+            if result!='running':
+                await broadcast();return
+            await asyncio.sleep(.01)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        global storage_failed_at
+        if isinstance(exc,SQLAlchemyError):storage_failed_at=storage_failed_at or time.time()
+        print('Quick sim failed; last committed match state is preserved:',exc,flush=True)
+        try:
+            def pause_failed():
+                with store.transaction() as s:
+                    m=s.get('match')
+                    if m and m.get('id')==match_id and m.get('quick_sim',{}).get('status')=='running':
+                        m['status']='paused';m['quick_sim']['status']='failed';d.note(s,'Quick sim failed; the match was paused. Organizer can resume or retry.','pause')
+            await asyncio.to_thread(pause_failed)
+            await broadcast()
+        except Exception as failure:
+            if isinstance(failure,SQLAlchemyError):storage_failed_at=storage_failed_at or time.time()
+            print('Could not save quick sim failure state:',failure,flush=True)
+
+
+def launch_quick_sim(match_id):
+    task=asyncio.create_task(run_quick_sim(match_id))
+    quick_sim_tasks.add(task);task.add_done_callback(quick_sim_tasks.discard)
+
+
 @app.post('/api/action/{action}')
 async def action(action: str, request: Request):
     verify_csrf(request); user=await current_user(request)
@@ -531,7 +610,9 @@ async def action(action: str, request: Request):
     except SQLAlchemyError:
         storage_failed_at = storage_failed_at or time.time()
         raise HTTPException(503,'Event storage is unavailable; no bid was accepted. Please wait.')
-    await broadcast(); return result
+    if action=='quick_sim':launch_quick_sim(result['match_id'])
+    await broadcast()
+    return result
 
 @app.get('/internal/trades/{uid}')
 async def internal_trades(uid: str, request: Request):
@@ -548,7 +629,9 @@ async def internal_action(action: str, request: Request):
     data=await request.json(); actor=data.get('actor',{}); payload=data.get('payload',{})
     if not isinstance(actor,dict) or not str(actor.get('id','')).isdigit(): raise HTTPException(400,'Invalid actor.')
     with store.transaction() as s: result=perform(s,action,payload,actor,str(actor['id']) in ADMIN_IDS)
-    await broadcast(); return result
+    if action=='quick_sim':launch_quick_sim(result['match_id'])
+    await broadcast()
+    return result
 
 @app.websocket('/ws')
 async def websocket(ws: WebSocket):

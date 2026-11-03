@@ -561,3 +561,12 @@ html:has(.match-centre){scrollbar-gutter:stable}
 @media(max-width:700px){
  .report-pitch-avatar .report-face-events.assists .report-event-icon+.report-event-icon{margin-bottom:-8.8px}
 }
+
+/* Quick simulation keeps PLAY at the fixture edge and reports background work. */
+.fixture-quick-row{grid-column:1/-1;display:flex;justify-content:flex-start;margin-top:8px}
+.quick-sim-button{border-color:#66542f;color:#f4d98c;background:#2b251a}
+.quick-sim-button:not(:disabled):hover{background:#40331d;border-color:#c6a352}
+.quick-sim-status{margin:8px 0 0;color:#e6c777;font-size:11px;line-height:1.4}
+.quick-sim-status[hidden]{display:none}
+.match-centre .speed-controls{flex-wrap:wrap}
+@media(max-width:700px){.match-centre .speed-controls{gap:5px}.match-centre .speed-controls .btn{padding:7px 8px;min-height:36px;font-size:10px}.match-centre .speed-controls .label{font-size:9px}}
