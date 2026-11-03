@@ -5,6 +5,11 @@ const {JSDOM} = require('jsdom');
 const root = path.resolve(__dirname, '../..');
 const styles=fs.readFileSync(path.join(root,'static/style.css'),'utf8');
 assert.match(styles,/\.post-club\.away\{justify-content:flex-end;flex-direction:row-reverse\}/,'away team is aligned toward the score');
+const assistSvg=fs.readFileSync(path.join(root,'static/assets/icons/assist-boot.svg'),'utf8');
+assert.match(assistSvg,/id="mdi-shoe-cleat"/,'assist uses the football cleat icon');
+assert.match(assistSvg,/fill="#fff" stroke="#111"/,'assist boot is black and white');
+assert.match(styles,/\.assist-boot\{[^}]*width:19px[^}]*height:13px/,'cleat stays legible and compact');
+assert(fs.existsSync(path.join(root,'static/assets/icons/APACHE-2.0.txt')),'icon license is included');
 const html = fs.readFileSync(path.join(root, 'static/index.html'), 'utf8').replace(/<script[^>]+><\/script>/g, '');
 const dom = new JSDOM(html, {url:'http://localhost:8000/', runScripts:'dangerously'});
 const w = dom.window;
@@ -21,6 +26,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   window.report={id:'m',fixture_id:'fixture',home:'a',away:'b',score:[1,2],engine_version:'spatial-9',stats:{a:{shots:3,goals:1},b:{shots:4,goals:2}},events:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:20}],ratings:{a:[{player:'p1',starter:true,rating:7.1}],b:[{player:'p2',starter:false,rating:5.7}]}}`);
   const goalWithAssist=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',assist:'p2',team:'a',score:[1,0]},home:'a',away:'b'})`);
   assert(goalWithAssist.includes('assist-boot') && goalWithAssist.includes('Creator') && !goalWithAssist.includes('ASSIST ·'));
+  assert(goalWithAssist.includes('/assets/icons/assist-boot.svg') && goalWithAssist.includes('alt="Assist"'),'locally hosted boot remains accessible');
   const soloGoal=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',team:'a',score:[1,0]},home:'a',away:'b'})`);
   assert(!soloGoal.includes('goal-assist'));
   w.eval(`cache.set('p2',{id:'p2',name:'<img src=x>',position:'CM'})`);
@@ -34,6 +40,8 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   let box=w.document.querySelector('#fulltime-notice');
   assert(box.classList.contains('visible'));
   assert(box.textContent.includes('Scorer') && box.querySelector('.assist-boot') && box.textContent.includes('Creator'));
+  assert.equal(box.querySelector('.assist-boot').getAttribute('src'),'/assets/icons/assist-boot.svg');
+  assert.equal(box.querySelector('.assist-boot').getAttribute('alt'),'Assist');
   assert(box.textContent.includes('MATCH STATS') && box.textContent.includes('7.1'));
   assert.equal(box.querySelector('[data-report-team][aria-pressed="true"]').dataset.reportTeam,'a', 'manager team first');
   assert.equal(w.sessionStorage.getItem('postMatchFixture'),'fixture');
