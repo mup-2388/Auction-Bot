@@ -297,3 +297,8 @@ body.post-match-open{overflow:hidden}
 .stadium[data-paused=true] .touchline-manager{animation-play-state:paused!important}
 @media(max-width:900px){.technical-areas{height:32px;gap:6px}.technical-managers{gap:6px}.touchline-manager{scale:.68}.dugout{width:clamp(66px,23vw,90px);height:23px;padding-inline:3px}.dugout-seats{gap:2px}.dugout-seat{width:10px}.bench-player-figure{width:7px;left:0}.bench-player-figure:before{left:1px}}
 @media(prefers-reduced-motion:reduce){.stadium .touchline-manager{animation:none!important}}
+/* Reserve the longest match-status label so a full-time update cannot reflow the heading and move the pitch. */
+.match-centre .page-top .tag{flex:0 0 auto;min-width:100px;text-align:center}
+@media(max-width:380px){.match-centre .page-top{gap:8px}}
+/* Keep the viewport width when the full-time dialog locks background scrolling. */
+html:has(.match-centre){scrollbar-gutter:stable}
