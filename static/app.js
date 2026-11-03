@@ -155,9 +155,9 @@ function reportEventIcon(item){
  return `<span class="report-event-icon ${esc(item.kind)}" role="img" aria-label="${esc(title)}" title="${esc(title)}">${graphic}${item.kind.startsWith('sub_')&&item.minute?`<b>${esc(item.minute)}</b>`:''}</span>`;
 }
 function reportRating(m,uid,pid){return (m.ratings?.[uid]||[]).find(r=>r.player===pid)}
-function reportRatingBadge(row){
+function reportRatingBadge(row,label='Rating',detail=''){
  const n=row?.rating!=null&&Number.isFinite(Number(row.rating))?Number(row.rating):null;
- return `<span class="post-rating ${n===null?'unavailable':n>=8?'excellent':n<6?'low':''}" aria-label="${n===null?'Rating unavailable':`Rating ${n.toFixed(1)}`}">${n===null?'—':n.toFixed(1)}</span>`;
+ return `<span class="post-rating ${n===null?'unavailable':n>=8?'excellent':n<6?'low':''}" aria-label="${esc(n===null?`${label} unavailable`:`${label} ${n.toFixed(1)}${detail}`)}">${n===null?'—':n.toFixed(1)}</span>`;
 }
 // Shorten only the pitch label; accessible names and player details stay complete.
 function reportPitchName(value){const words=String(value||'').trim().split(/\s+/);return words[words.length-1]||'—'}
@@ -191,7 +191,7 @@ function reportCoaches(m){
 function reportTeamHeading(m,uid,side){
  const rows=(m.ratings?.[uid]||[]).filter(r=>r?.rating!=null&&String(r.rating).trim()!==''&&Number.isFinite(Number(r.rating)));
  const avg=rows.length?rows.reduce((sum,r)=>sum+Number(r.rating),0)/rows.length:null;
- const rating=m.preview?'':`<small class="report-team-average" title="Average of ${rows.length} recorded player ratings, including substitutes" aria-label="${avg===null?'Team rating unavailable':`Average of ${rows.length} recorded player ratings, ${avg.toFixed(1)}`}">AVG <strong>${avg===null?'—':avg.toFixed(1)}</strong><span> · ${rows.length} rated</span></small>`;
+ const rating=m.preview?'':`<small class="report-team-average" title="Average of ${rows.length} recorded player rating${rows.length===1?'':'s'}, including substitutes">${reportRatingBadge({rating:avg},'Team average rating',` from ${rows.length} recorded player rating${rows.length===1?'':'s'}`)}</small>`;
  return `<div class="report-pitch-team ${side}"><img src="${esc(clubLogo(name(uid)))}" alt="" onerror="this.style.display='none'"><div><strong>${esc(name(uid))}</strong><small>${esc(m.formations?.[uid]||'Formation unavailable')}</small>${rating}</div></div>`;
 }
 function reportLineups(m){

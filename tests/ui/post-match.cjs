@@ -49,12 +49,15 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.equal(box.querySelector('[role="tab"][aria-selected="true"]').dataset.reportSection,'lineups');
   assert.equal(box.querySelectorAll('.report-pitch-player').length,22);
   assert.equal(box.querySelectorAll('.report-pitch-team img').length,2,'both pitch heading crests');
-  assert(box.querySelector('.report-team-average').getAttribute('aria-label').includes('13 recorded player ratings'));
+  assert(box.querySelector('.report-team-average .post-rating').getAttribute('aria-label').includes('13 recorded player ratings'));assert.match(box.querySelector('.report-team-average').textContent,/^\d+\.\d$/);
   assert.equal(w.eval("reportPitchName('Erling Haaland')"),'Haaland');assert.equal(w.eval("reportPitchName('Pelé')"),'Pelé');assert.equal(w.eval("reportPitchName('Steven Gerrard')"),'Gerrard');
   assert.equal(box.querySelector('.report-pitch [data-post-player="p1"] .report-pitch-name').textContent,'Scorer');
   assert(box.querySelector('.report-pitch [data-post-player="p1"]').getAttribute('aria-label').includes('Scorer'));
-  assert(w.eval("reportTeamHeading({ratings:{a:[{rating:7},{rating:null},{rating:''}]},formations:{}},'a','home')").includes('1 rated'),'average excludes missing ratings');
-  assert(w.eval("reportTeamHeading({ratings:{},formations:{}},'a','home')").includes('rating unavailable'),'missing averages are not fabricated');
+  const teamHeading=ratings=>{const wrap=w.document.createElement('div');w.eval(`window.headingRatings=${JSON.stringify(ratings)}`);wrap.innerHTML=w.eval("reportTeamHeading({ratings:{a:window.headingRatings},formations:{}},'a','home')");return wrap};
+  const mixed=teamHeading([{rating:7},{rating:null},{rating:''}]);assert.equal(mixed.querySelector('.report-team-average').textContent,'7.0');assert(mixed.querySelector('.post-rating').getAttribute('aria-label').includes('1 recorded player rating'),'average excludes missing ratings');
+  for(const [value,grade] of [[5.9,'low'],[6,''],[7.9,''],[8,'excellent']]){const badge=teamHeading([{rating:value}]).querySelector('.report-team-average .post-rating');assert.equal(badge.textContent,value.toFixed(1));assert.equal(badge.classList.contains('low'),grade==='low');assert.equal(badge.classList.contains('excellent'),grade==='excellent')}
+  const missing=teamHeading([]).querySelector('.report-team-average .post-rating');assert.equal(missing.textContent,'—');assert(missing.classList.contains('unavailable'));assert(missing.getAttribute('aria-label').includes('unavailable'));
+  assert(!w.eval("reportTeamHeading({preview:true,ratings:{a:[{rating:7}]},formations:{}},'a','home')").includes('report-team-average'),'previews do not show invented averages');
   assert(box.querySelector('[data-post-player="p1"] .report-pitch-avatar .report-face-events.goals'));
   assert(box.querySelector('[data-post-player="p2"] .report-pitch-avatar .report-face-events.assists'));
   assert.equal(box.querySelectorAll('[data-post-player="p1"] .report-face-events.goals .report-event-icon').length,2);
