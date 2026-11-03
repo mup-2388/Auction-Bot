@@ -21,6 +21,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import domain as d, simulation as sim, store
 from app.catalog import CATALOG, public_player, logo
 from app.formations import FORMATIONS
+from app.report_recovery import recover_report
 
 DEMO = os.getenv('DEMO_MODE', '').lower() == 'true'
 SECRET = os.getenv('SESSION_SECRET', '')
@@ -411,6 +412,7 @@ async def match_report(fixture_id: str):
     s=store.read(); match=next((m for m in s.get('match_history',[]) if m['fixture_id']==fixture_id),None)
     if not match: raise HTTPException(404,'No completed match report.')
     result={k:v for k,v in match.items() if k not in ('spatial_private','spatial_last_pass','spatial_shot_assist')}
+    result.update(recover_report(match))
     # Complete historical spatial event logs can reconstruct the team count;
     # leave legacy models without recorded offsides explicitly unavailable.
     if (match.get('engine_version') or '').startswith('spatial-'):

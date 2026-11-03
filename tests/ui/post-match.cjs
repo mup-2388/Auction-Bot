@@ -74,6 +74,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(box.querySelector('[data-post-player="p1"]').getAttribute('aria-label').includes('Substituted off 90+2′'));
   assert(box.querySelector('[data-post-player="sub2"]').getAttribute('aria-label').includes('Substituted on 90+2′'));
   assert(box.querySelector('.post-rating.low'));assert(box.textContent.includes('Unused'));
+  w.eval(`window.report.rating_model=3;drawPostMatch()`);assert(box.querySelector('.report-lineups .post-rating-note').textContent.includes('winning team receive a small result bonus'));w.eval(`delete window.report.rating_model;drawPostMatch()`);
   assert.equal(box.querySelector('.report-roster-columns section h4').textContent,'Zulu','manager bench first');
   const card=box.querySelector('.post-match-card');card.scrollTop=300;
   const origin=box.querySelector('[data-post-player="p1"]');origin.focus();origin.click();
@@ -98,6 +99,11 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(!box.textContent.includes('EARLIER STARTERS')&&!box.textContent.includes('LAST RECORDED LINEUPS'));
   assert(!box.querySelector('[data-post-player="p1"]').getAttribute('aria-label').includes('Substituted off'),'legacy outgoing time is not fabricated');
   assert(box.querySelector('[data-post-player="sub1"]').getAttribute('aria-label').includes('Substituted on 70′'));
+  // A report with verified backend-recovered starter slots and old sub identities
+  // must show the original XI, not the final XI, on both sides of the pitch.
+  w.eval(`window.report.starting_lineups={a:window.report.ratings.a.filter(r=>r.starter).map(r=>r.player),b:window.report.ratings.b.filter(r=>r.starter).map(r=>r.player)};window.report.events[2].players_in=['sub1'];window.report.events[2].players_out=['p1'];drawPostMatch()`);
+  assert.equal(box.querySelectorAll('.report-pitch-player').length,22);assert(box.querySelector('.report-pitch [data-post-player="p1"] .sub_out .report-sub-arrow.off'));assert(box.querySelector('.report-pitch [data-post-player="p1"]').getAttribute('aria-label').includes('Substituted off 70′'));assert(!box.querySelector('.report-pitch [data-post-player="sub1"]'));assert(box.querySelector('.report-roster-player[data-post-player="sub1"]'));
+  w.eval(`delete window.report.starting_lineups;delete window.report.events[2].players_in;delete window.report.events[2].players_out;drawPostMatch()`);
   w.eval(`window.report.events.splice(1,0,{type:'interception',minute:20})`);w.eval('drawPostMatch()');
   assert(!box.querySelector('[data-post-player="p2"] .report-face-events.assists'),'interrupted play does not inherit an old assist');
   assert(box.classList.contains('visible'),'report remains open without a timer');

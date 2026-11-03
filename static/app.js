@@ -226,7 +226,7 @@ function reportLineups(m){
    const row=reportRating(m,uid,pid);return reportPlayerButton(m,uid,pid,m.preview?'Squad':row?'Substitute':bench.complete?'Unused':'Appearance unavailable');
   }).join(''):`<p class="post-unavailable">${bench.complete?'No substitutes recorded.':'Bench details unavailable in this older report.'}</p>`}${!bench.complete?'<p class="post-unavailable">Only recorded substitute appearances are shown; the full bench or substitution times may be unavailable.</p>':''}</section>`;
  }).join('')}</div>`;
- return `<section class="report-lineups"><div class="report-section-title"><div><span>${m.preview?'PRE-MATCH':'THE MATCHDAY XI'}</span><h3>LINEUPS</h3></div></div>${starters}${reportCoaches(m)}${subs}${other}${m.preview?'':`<p class="post-rating-note">Ratings are game estimates based on recorded events. Substitution times and incidents are shown only when recorded.</p>`}</section>`;
+ return `<section class="report-lineups"><div class="report-section-title"><div><span>${m.preview?'PRE-MATCH':'THE MATCHDAY XI'}</span><h3>LINEUPS</h3></div></div>${starters}${reportCoaches(m)}${subs}${other}${m.preview?'':`<p class="post-rating-note">Ratings are game estimates based on recorded events.${m.rating_model===3?' Participants on the winning team receive a small result bonus.':''} Substitution times and incidents are shown only when recorded.</p>`}</section>`;
 }
 function reportStats(m){
  const h=m.stats?.[m.home]||{},a=m.stats?.[m.away]||{};

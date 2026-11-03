@@ -44,7 +44,7 @@ def test_loose_ball_challenge_and_saved_or_blocked_non_penalty_are_not_penalized
       {'type':'shot','uid':uid,'pid':pid,'xg':.1,'outcome':'blocked','t':3}])
     row=m['performance'][uid][pid];assert not row.get('tackles_lost')
     assert row.get('missed_shots',0)==0 and row.get('missed_penalties',0)==0
-    assert sim.player_ratings(m)[uid][3]['rating']==6.0
+    assert sim.player_ratings(m)[uid][3]['rating']==6.4
 
 
 def test_unfinished_and_offside_passes_not_charged_as_failed_passes():
@@ -76,3 +76,32 @@ def test_physical_wide_shot_is_penalized_after_serialized_flight_once():
     assert m['performance'][uid][pid]['missed_shots']==1
     for _ in range(5):spatial.advance(s,.2)
     assert m['performance'][uid][pid]['missed_shots']==1
+
+
+def test_new_rating_model_rewards_wins_and_goal_contributions_without_inventing_events():
+    m={'rating_model':3,'home':'a','away':'b','score':[2,1],
+       'performance':{'a':{'quiet':{'starter':True},'goal':{'goals':1},'assist':{'assists':1},
+                           'two_goals':{'goals':2},'two_assists':{'assists':2},
+                           'hat_trick':{'goals':3},'involved':{'goals':2,'assists':1},
+                           'poor':{'red_cards':1,'failed_passes':8,'missed_penalties':1},
+                           'sub':{'starter':False}},
+                      'b':{'quiet':{'starter':True}}}}
+    rows={uid:{r['player']:r for r in players} for uid,players in sim.player_ratings(m).items()}
+    assert rows['a']['quiet']['rating']==7.0 and rows['b']['quiet']['rating']==6.4
+    assert rows['a']['goal']['rating']>=8 and rows['a']['assist']['rating']>=8
+    assert rows['a']['two_goals']['rating']>=9 and rows['a']['two_assists']['rating']>=9
+    assert rows['a']['hat_trick']['rating']==10 and rows['a']['involved']['rating']==10
+    assert rows['a']['poor']['rating']<6 and rows['a']['sub']['rating']==7.0
+    assert rows['a']['quiet']['events']=={'starter':True}
+    m['score']=[1,1];rows={uid:{r['player']:r for r in players} for uid,players in sim.player_ratings(m).items()}
+    assert rows['a']['quiet']['rating']==rows['b']['quiet']['rating']==6.4
+    m['score']=[1,2];rows={uid:{r['player']:r for r in players} for uid,players in sim.player_ratings(m).items()}
+    assert rows['a']['quiet']['rating']==6.4 and rows['b']['quiet']['rating']==7.0
+
+
+def test_already_running_v2_keeps_formula_after_new_model_is_introduced():
+    m={'rating_model':2,'home':'a','away':'b','score':[3,0],
+       'performance':{'a':{'p':{'goals':1,'assists':1,'failed_passes':2}}}}
+    assert sim.player_ratings(m)['a'][0]['rating']==7.1
+    m['rating_model']=3
+    assert sim.player_ratings(m)['a'][0]['rating']==9.2

@@ -58,7 +58,7 @@ def test_goal_assist_and_ratings_use_recorded_events_across_batches():
     assert 'performance' not in public_match(restored) and 'spatial_shot_assist' not in public_match(restored)
     sim.finish_match(s,restored,123)
     ratings={r['player']:r for r in restored['ratings'][uid]}
-    assert ratings[shooter]['rating']==6.8 and ratings[passer]['rating']==6.6
+    assert ratings[shooter]['rating']==7.6 and ratings[passer]['rating']==7.6
     assert ratings[passer]['events']['assists']==1
     assert s['match_history'][-1]['events'][-2]['assist']==passer
 
@@ -75,7 +75,7 @@ def test_ratings_track_substitutes_not_unused_bench_and_legacy_has_no_fabricated
     new=old[:];new[4]=on;sim.request_lineup_change(s,uid,new,old);sim.apply_subs(m)
     sim.record_performance(m,uid,on,'goals');sim.finish_match(s,m,1)
     rows={r['player']:r for r in m['ratings'][uid]}
-    assert rows[off]['starter'] and not rows[on]['starter'] and rows[on]['rating']==6.8
+    assert rows[off]['starter'] and not rows[on]['starter'] and rows[on]['rating']==7.6
     assert all(pid not in rows for pid in m['bench'][uid])
     legacy=make_match_for_changes();m=legacy['match'];m.pop('performance');sim.finish_match(legacy,m,1)
     assert 'ratings' not in m and 'ratings' not in legacy['match_history'][-1]

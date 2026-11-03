@@ -48,7 +48,7 @@ def start(s, fixture_id):
     # even after substitutions or positional swaps alter the live XI.
     s['match']['starting_lineups']={uid:players[:] for uid,players in s['match']['lineups'].items()}
     s['match']['starting_bench']={uid:players[:] for uid,players in s['match']['bench'].items()}
-    s['match']['rating_model']=2
+    s['match']['rating_model']=3
     s['match']['performance_model']=2
     s['match']['touchline_model']=1
     s['match']['manager_discipline']={uid:{'yellows':0,'sent_off':False} for uid in (home['id'],away['id'])}
@@ -297,7 +297,17 @@ def player_ratings(m):
     for uid,players in m.get('performance',{}).items():
         ratings[uid]=[]
         for pid,counts in players.items():
-            value=(6.0 + .8*counts.get('goals',0) + .55*counts.get('assists',0)
+            model=m.get('rating_model')
+            if model==3:
+                # Short simulations record fewer actions than a real 90-minute
+                # match. All actual participants benefit from a modest win bonus.
+                score=m.get('score',[])
+                won=(len(score)==2 and uid in (m.get('home'),m.get('away')) and
+                     score[0 if uid==m.get('home') else 1]>score[1 if uid==m.get('home') else 0])
+                base,goal,assist=6.4+(.55 if won else 0),1.2,1.2
+            else:
+                base,goal,assist=6.0,.8,.55
+            value=(base + goal*counts.get('goals',0) + assist*counts.get('assists',0)
                    + min(.6,.015*counts.get('completed_passes',0))
                    + min(.7,.12*counts.get('tackles_won',0)+.10*counts.get('interceptions',0)+.08*counts.get('blocks',0))
                    + min(.9,.18*counts.get('saves',0))
@@ -305,7 +315,7 @@ def player_ratings(m):
                    - .7*counts.get('red_cards',0) - .04*counts.get('offsides',0))
             # Matches started before these outcomes were tracked keep their old
             # formula instead of receiving misleading partial-match penalties.
-            if m.get('rating_model')==2:
+            if model in (2,3):
                 value-=min(.8,.10*counts.get('failed_passes',0))
                 value-=min(.6,.12*counts.get('missed_shots',0))+.55*counts.get('missed_penalties',0)
             ratings[uid].append({'player':pid,'starter':counts.get('starter',False),
