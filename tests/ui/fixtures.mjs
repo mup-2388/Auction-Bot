@@ -33,6 +33,34 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  const visible=await p.evaluate(()=>{const strip=document.querySelector('.md-pills').getBoundingClientRect(),selected=document.querySelector('.md-pill.active').getBoundingClientRect();return selected.left>=strip.left-1&&selected.right<=strip.right+1});
  assert(visible,`${width}: current matchday is hidden in the horizontal strip`);
  assert(await p.evaluate(()=>document.querySelector('.md-pills').scrollLeft>0));
+
+ // Report and organizer Play sit at the right edge of the card, below and
+ // separate from the score. Their existing actions remain functional.
+ async function assertActionPosition(selector){
+  const r=await p.locator(selector).evaluate(button=>{
+   const card=button.closest('.fixture-card').getBoundingClientRect(),score=button.closest('.fixture-card').querySelector('.fixture-score').getBoundingClientRect(),btn=button.getBoundingClientRect();
+   return {cardLeft:card.left,cardRight:card.right,scoreBottom:score.bottom,buttonLeft:btn.left,buttonRight:btn.right,buttonTop:btn.top};
+  });
+  assert(r.buttonLeft>=(r.cardLeft+r.cardRight)/2,`${width}: action remains in the middle`);
+  assert(r.buttonRight<=r.cardRight && r.buttonTop>=r.scoreBottom,`${width}: action overlaps score or leaves card`);
+ }
+ await assertActionPosition('[data-report="f17-0"]');
+ assert.match(await p.locator('[data-report="f17-0"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
+ await p.evaluate(()=>{
+  window.fixtureTestFetch=window.fetch;window.fetch=async()=>({ok:true,json:async()=>({id:'match17',fixture_id:'f17-0',home:'a',away:'b',score:[2,1],events:[],stats:{a:{},b:{}},ratings:{}})});
+ });
+ await p.locator('[data-report="f17-0"]').click();
+ assert(await p.locator('#fulltime-notice .post-match-card').isVisible(),`${width}: report did not open`);
+ await p.locator('#post-match-next').click();
+ await p.evaluate(()=>{window.fetch=window.fixtureTestFetch;me.is_admin=true;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render();window.fixtureTestAction=action;action=async (name,data)=>{window.fixtureStarted={name,data};return null}});
+ await assertActionPosition('[data-start="f17-1"]');
+ assert.match(await p.locator('[data-start="f17-1"]').getAttribute('aria-label'),/Arsenal vs Chelsea/);
+ await p.locator('[data-start="f17-1"]').click();
+ assert.deepEqual(await p.evaluate(()=>window.fixtureStarted),{name:'start_match',data:{fixture_id:'f17-1'}});
+ await p.evaluate(()=>{action=window.fixtureTestAction;me.is_admin=false;state.fixtures.find(f=>f.id==='f17-1').status='scheduled';render()});
+ assert.equal(await p.locator('[data-start="f17-1"]').count(),0,'spectators cannot start matches');
+ await p.evaluate(()=>{state.fixtures.find(f=>f.id==='f17-1').status='live';render()});
+ assert.equal(await p.locator('.fixture-live').count(),1,'live state stays visible without an action button');
  // Manual selection remains in place through updates, with keyboard focus retained.
  await p.evaluate(()=>{document.querySelector('[data-round="2"]').click()});
  assert.equal(await active().getAttribute('data-round'),'2');
