@@ -507,13 +507,12 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .post-rating.unavailable{background:#505056;color:#fff;border-color:#aaa}
 .report-pitch-avatar .post-rating{border-color:inherit}
 .report-pitch-name{margin-top:3px}
-/* Clip covered portions, including the boot image, rather than letting them
-   paint through a transparent goal or escape an overlapping assist badge. */
-.report-face-events .report-event-icon{overflow:hidden;flex:none}
-.report-face-events .report-event-icon:not(:last-child){clip-path:inset(75% 0 0 0)}
-.report-face-events .report-event-icon.goal{background:transparent;border-color:transparent;box-shadow:none}
-.report-face-events .report-ball{filter:drop-shadow(0 0 1px white)}
-.report-pitch-avatar .report-face-events .assist-boot{transform:rotate(-45deg)}
+/* Each complete circular badge is its own opaque layer. Later badges cover
+   earlier ones rather than clipping artwork or allowing a boot to show through. */
+.report-face-events .report-event-icon{position:relative;isolation:isolate;overflow:hidden;flex:none}
+.report-face-events .report-event-icon.goal{background:#2d704b;border-color:#080c09;box-shadow:0 1px 3px #0009}
+.report-face-events .report-ball{filter:none}
+.report-pitch-avatar .report-face-events .assist-boot{transform:rotate(-30deg)}
 
 .report-pitch-head{gap:8px}
 .report-pitch-team{display:flex;align-items:center;gap:7px;min-width:0}
