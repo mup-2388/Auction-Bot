@@ -302,3 +302,37 @@ body.post-match-open{overflow:hidden}
 @media(max-width:380px){.match-centre .page-top{gap:8px}}
 /* Keep the viewport width when the full-time dialog locks background scrolling. */
 html:has(.match-centre){scrollbar-gutter:stable}
+/* Touchline reactions: a calm manager sits at the inside edge of the dugout;
+   only the illustrative figure moves, never the match simulation. */
+.touchline-manager{z-index:4;transition:transform .55s ease,opacity .3s ease}
+.touchline-manager[data-behavior=seated]{transform:translate(-36px,13px) scale(.76)}
+.touchline-manager.away[data-behavior=seated]{transform:translate(36px,13px) scale(.76)}
+.touchline-manager[data-behavior=seated] .manager-legs{transform:rotate(-65deg);transform-origin:top center}
+.touchline-manager[data-behavior=instructing] .manager-arm.right,.touchline-manager[data-behavior=protesting] .manager-arm.right{animation:coach-instruct .8s ease-in-out infinite alternate}
+.touchline-manager[data-behavior=frustrated] .manager-arm.left,.touchline-manager[data-behavior=booked] .manager-arm.left{animation:coach-frustrated .55s ease-in-out infinite alternate}
+.touchline-manager[data-behavior=celebrating]{animation:manager-cheer .65s ease-in-out infinite alternate}
+.touchline-manager[data-behavior=celebrating] .manager-arm.left{transform:rotate(140deg)}
+.touchline-manager[data-behavior=celebrating] .manager-arm.right{transform:rotate(-140deg)}
+.touchline-manager[data-behavior=dismissed]{opacity:0;pointer-events:none}
+@keyframes coach-instruct{from{transform:rotate(-70deg)}to{transform:rotate(-135deg)}}
+@keyframes coach-frustrated{from{transform:rotate(35deg)}to{transform:rotate(130deg)}}
+.stadium[data-paused=true] .touchline-manager *{animation-play-state:paused!important}
+@media(max-width:900px){.touchline-manager[data-behavior=seated]{transform:translate(-31px,11px) scale(.76)}.touchline-manager.away[data-behavior=seated]{transform:translate(31px,11px) scale(.76)}}
+@media(prefers-reduced-motion:reduce){.stadium .touchline-manager,.stadium .touchline-manager *{animation:none!important;transition:none!important}}
+.penalty-card{border-color:#ffce60;background:linear-gradient(135deg,#302514,#15151e 65%)}
+.penalty-symbol{width:clamp(40px,7vw,70px);height:clamp(40px,7vw,70px);flex:none}.penalty-symbol svg{display:block;width:100%;height:100%}
+.penalty-card .incident-copy strong{font-size:clamp(28px,5vw,44px)}
+.assist-boot{display:inline-block;width:15px;height:15px;vertical-align:-3px;color:var(--gold)}
+.post-player{width:100%;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.post-player:hover,.profile-match-row:hover{background:#ffffff09}
+.player-match-summary{display:flex;justify-content:space-between;gap:8px;color:var(--gold);font-size:10px;margin:12px 0}
+.player-match-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px}
+.player-match-stats>div{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #30303a;font-size:11px}
+.player-match-stats span{color:var(--muted)}
+.profile-history{margin:16px 0}.profile-match-list{max-height:320px;overflow:auto;margin-top:12px}
+.profile-match-row{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px;border:0;border-bottom:1px solid #30303a;background:transparent;color:var(--ink);text-align:left}
+.profile-match-row[aria-pressed=true]{background:#30291d;color:var(--gold)}.profile-match-detail{margin-top:14px}.profile-match-detail h3{font-size:12px}
+/* A standing/winning personality animation must not override a seated pose. */
+.touchline-manager[data-behavior=seated][data-mood],.touchline-manager[data-behavior=protesting][data-mood],.touchline-manager[data-behavior=instructing][data-mood],.touchline-manager[data-behavior=frustrated][data-mood],.touchline-manager[data-behavior=booked][data-mood],.touchline-manager[data-behavior=dismissed][data-mood]{animation:none}
+.touchline-manager[data-behavior=seated] .manager-arm.left{transform:rotate(-15deg);animation:none}
+.touchline-manager[data-behavior=seated] .manager-arm.right{transform:rotate(15deg);animation:none}

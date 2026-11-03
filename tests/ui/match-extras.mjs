@@ -1,0 +1,44 @@
+// Optional browser check: CHROMIUM_PATH=/path/to/chromium npm run test:extras
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const executablePath=process.env.CHROMIUM_PATH;
+if(!executablePath)throw Error('Set CHROMIUM_PATH to an installed Chromium executable');
+const args=['--no-sandbox',...(process.env.CHROMIUM_EXTRA_ARGS||'').split(' ').filter(Boolean)];
+const html=fs.readFileSync(root+'/static/index.html','utf8').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
+let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,source.indexOf('(async()=>{try{[me,window.formations'));
+for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
+ const browser=await chromium.launch({executablePath,args,headless:true});
+ const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:2});
+ await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
+ await p.evaluate(()=>{
+  const profile={id:'p1',name:'Scorer',position:'CF',ovr:90,all_stats:{Finishing:90},position_ratings:{CF:2},skills:[]};
+  const row={player:'p1',starter:true,rating:7.4,events:{starter:true,goals:1,penalty_goals:1,shots:2,shots_on_target:1,xg:.76,passes:3,completed_passes:2}};
+  const match={id:'m',fixture_id:'f',home:'a',away:'b',status:'live',speed:1,score:[1,0],minute:12,events:[{id:1,type:'goal',team:'a',player:'p1',set_piece:'penalty',minute:12}],stats:{a:{offsides:2},b:{offsides:1}},formations:{},lineups:{a:[],b:[]},bench:{a:['x','y'],b:['z']},subs:{a:0,b:0},pending:{},performance_model:2,ratings:{a:[row],b:[]},world:{sequence:1,duration:1,frames:[{players:{a:[],b:[]},ball:[.5,.5]}]}};
+  state={version:1,managers:{a:{id:'a',name:'Manager A',club:'Zulu',players:[]},b:{id:'b',name:'Manager B',club:'Alpha',players:[]}},fixtures:[{id:'f',round:1,stage:'League',status:'finished',home:'a',away:'b',home_goals:1,away_goals:0}],sold:[],unsold:[],queue:[],match};me={user:{id:'a',name:'Manager A'},is_admin:false};page='match';cache.set('p1',profile);
+  window.fetch=async url=>({ok:true,json:async()=>url.endsWith('/matches')?[{fixture_id:'f',home:'a',away:'b',team:'a',score:[1,0],rating:row,performance_model:2}]:profile});render();
+ });
+ await p.waitForTimeout(650);
+ const seated=await p.evaluate(()=>{const a=document.querySelector('[data-coach="home"]').getBoundingClientRect(),b=document.querySelector('.home-dugout').getBoundingClientRect();return {behavior:document.querySelector('[data-coach="home"]').dataset.behavior,overlap:a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom}});
+ assert.equal(seated.behavior,'seated');assert(seated.overlap,`${width}: seated manager not in dugout`);
+ await p.evaluate(()=>{state.match.presentation={kind:'goal',team:'a',player:'p1',score:[1,0]};patchMatchPage()});
+ assert.equal(await p.locator('[data-coach="home"]').getAttribute('data-behavior'),'celebrating');
+ await p.evaluate(()=>{state.match.presentation={kind:'restart',restart:'penalty',team:'a'};patchMatchPage()});
+ assert(await p.locator('.penalty-card').isVisible());assert(await p.locator('.penalty-card').textContent().then(x=>x.includes('PENALTY!')));
+ await p.evaluate(()=>showFullTime(state.match,true));assert((await p.locator('.post-goals').textContent()).includes('(P)'));
+ assert((await p.locator('.post-comparison').textContent()).includes('Offsides'));
+ await p.locator('[data-post-player="p1"]').click();assert((await p.locator('.post-player-list').textContent()).includes('0.76'));
+ assert((await p.locator('.post-player-list').textContent()).includes('Shots on target'));
+ await p.locator('[data-post-player-back]').click();await p.locator('#post-match-next').click();
+ await p.evaluate(()=>showPlayer('p1'));await p.locator('[data-profile-match="f"]').click();
+ assert((await p.locator('.profile-match-detail').textContent()).includes('0.76'));
+ assert((await p.locator('.profile-match-detail').textContent()).includes('Minutes, distance and other untracked metrics are unavailable'));
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: horizontal overflow`);
+ await p.emulateMedia({reducedMotion:'reduce'});
+ const reduced=await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);assert(reduced);
+ console.log(`${width}x${height}: dugout, goal, penalty, report and player history passed`);
+ await browser.close();
+}

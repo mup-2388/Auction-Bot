@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node post-match.cjs",
-    "test:layout": "node fulltime-layout.mjs"
+    "test:layout": "node fulltime-layout.mjs",
+    "test:extras": "node match-extras.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",

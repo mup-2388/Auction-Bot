@@ -45,6 +45,10 @@ def start(s, fixture_id):
     from app.tactics import from_saved
     s['match'] = {'id': uuid.uuid4().hex, 'fixture_id': fixture_id, 'home': home['id'], 'away': away['id'], 'lineups': {home['id']: home['lineup'][:], away['id']: away['lineup'][:]}, 'bench': {home['id']: [p for p in home['players'] if p not in home['lineup']], away['id']: [p for p in away['players'] if p not in away['lineup']]}, 'tactics': {home['id']: from_saved(home['tactics']), away['id']: from_saved(away['tactics'])}, 'formations': {home['id']:home['formation'],away['id']:away['formation']}, 'subs': {home['id']: 0, away['id']: 0}, 'pending': {}, 'score': [0,0], 'minute': 0, 'tick': 0, 'seed': random.SystemRandom().randrange(2**32), 'engine_version': '0.2', 'status': 'live', 'speed': 1, 'last_tick': time.time(), 'elapsed': 0, 'events': [], 'stats': {home['id']: {'shots': 0, 'on_target': 0, 'goals': 0}, away['id']: {'shots': 0, 'on_target': 0, 'goals': 0}}}
     s['match']['rating_model']=2
+    s['match']['performance_model']=2
+    s['match']['touchline_model']=1
+    s['match']['manager_discipline']={uid:{'yellows':0,'sent_off':False} for uid in (home['id'],away['id'])}
+    for uid in (home['id'],away['id']): s['match']['stats'][uid]['offsides']=0
     s['match']['performance']={uid:{pid:{'starter':True} for pid in s['match']['lineups'][uid]} for uid in (home['id'],away['id'])}
     f['status'] = 'live'
     from app import spatial
@@ -256,11 +260,28 @@ def step(s):
 
 
 
-def record_performance(m,uid,pid,key):
+def record_performance(m,uid,pid,key,amount=1):
     """Only record observed events for a known participant; legacy matches lack this data."""
     row=m.get('performance',{}).get(uid,{}).get(pid)
-    if row is not None:row[key]=row.get(key,0)+1
+    if row is not None:row[key]=round(row.get(key,0)+amount,4)
 
+
+
+def manager_dissent(m, ev, steps):
+    """Occasional separate, seeded touchline incident; never consumes the physics RNG."""
+    if not m.get('touchline_model') or ev.get('type') not in ('foul', 'offside'):
+        return None
+    uid=ev.get('uid')
+    discipline=m.get('manager_discipline',{}).get(uid)
+    if not discipline or discipline.get('sent_off'):
+        return None
+    # Only a small share of referee decisions generate dissent, not every bad result.
+    if random.Random(f"{m['seed']}:{steps}:{uid}:manager-dissent").random() >= .035:
+        return None
+    discipline['yellows'] += 1
+    discipline['sent_off'] = discipline['yellows'] >= 2
+    return {'type':'manager_red' if discipline['sent_off'] else 'manager_yellow',
+            'uid':uid,'pid':None,'t':ev.get('t',0),'period':ev.get('period',1)}
 
 def player_ratings(m):
     """Transparent game estimate; not an objective real-world match rating."""
