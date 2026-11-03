@@ -46,13 +46,20 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.equal(box.querySelector('[data-report-team][aria-pressed="true"]').dataset.reportTeam,'a', 'manager team first');
   assert.equal(w.sessionStorage.getItem('postMatchFixture'),'fixture');
   w.eval(`postMatch.performance_model=2;postMatch.ratings.a[0].events={starter:true,goals:1,shots:2,xg:.4,passes:3,completed_passes:2};drawPostMatch()`);
+  box.querySelector('.post-match-card').scrollTop=300;const timeline=box.querySelector('.post-timeline');timeline.open=true;
+  box.querySelector('.post-player-list').scrollTop=87;
+
   box.querySelector('[data-post-player="p1"]').click();
+  assert.equal(box.querySelector('.post-match-card').scrollTop,300,'opening player preserves report scroll');assert.equal(box.querySelector('.post-timeline'),timeline);assert(timeline.open);
+  assert.equal(w.document.activeElement.dataset.postPlayerBack,'');
   assert(box.textContent.includes('Shots on target') && box.textContent.includes('0.40') && box.textContent.includes('Passes completed'));
   assert(box.textContent.includes('Minutes, distance and other untracked metrics are unavailable'));
-  box.querySelector('[data-post-player-back]').click();assert(box.querySelector('[data-post-player="p1"]'));
+  box.querySelector('[data-post-player-back]').click();assert(box.querySelector('[data-post-player="p1"]'));assert.equal(box.querySelector('.post-match-card').scrollTop,300);assert.equal(box.querySelector('.post-player-list').scrollTop,87);assert.equal(w.document.activeElement.dataset.postPlayer,'p1');
   w.eval(`postMatch.events[0].set_piece='penalty';drawPostMatch()`);assert(box.textContent.includes('Scorer (P)'));
   w.eval(`delete postMatch.events[0].set_piece;drawPostMatch()`);
+  box.querySelector('.post-match-card').scrollTop=290;const oldTimeline=box.querySelector('.post-timeline');oldTimeline.open=true;
   box.querySelector('[data-report-team="b"]').click();
+  assert.equal(box.querySelector('.post-match-card').scrollTop,290);assert.equal(box.querySelector('.post-timeline'),oldTimeline);assert(oldTimeline.open);
   assert.equal(box.querySelector('[data-report-team][aria-pressed="true"]').dataset.reportTeam,'b');
   assert(box.textContent.includes('5.7') && box.textContent.includes('2 / 2'));
   assert(box.querySelector('.post-rating.low'),'ratings below 6 receive the low-rating style');
@@ -75,6 +82,29 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   const history=w.eval(`profileHistoryStatus='ready';profileSelectedMatch='fixture';profileHistory=[{fixture_id:'fixture',home:'a',away:'b',score:[1,2],team:'a',rating:{starter:true,rating:7.1,events:{goals:1}},performance_model:2}];profileMatchHistory()`);
   assert(history.includes('MATCH BREAKDOWN') && history.includes('Goals') && history.includes('1.0')===false);
   assert(w.eval(`playerMatchBreakdown({starter:true,rating:6,events:{goals:1}},null)`).includes('other statistics are unavailable'));
+  w.eval(`profileHistory=[
+   {fixture_id:'a1',home:'a',away:'b',team:'a',score:[2,1],round:2,stage:'League',rating:{starter:true,rating:8.2,events:{goals:2}},performance_model:2},
+   {fixture_id:'a2',home:'b',away:'a',team:'a',score:[1,3],round:1,stage:'League',rating:{starter:false,rating:5.7,events:{assists:1}},performance_model:2},
+   {fixture_id:'a3',home:'b',away:'a',team:'a',score:[1,1],rating:null},
+  ];profileSelectedMatch=null;`);
+  let historyMarkup=w.eval('profileMatchHistory()');const historyEl=w.document.createElement('div');historyEl.innerHTML=historyMarkup;
+  const hrows=historyEl.querySelectorAll('.profile-match-row');assert.equal(hrows.length,3);
+  assert(hrows[0].textContent.includes('Alpha')&&hrows[0].textContent.includes('HOME')&&hrows[0].textContent.includes('2 – 1'));
+  assert(hrows[1].textContent.includes('AWAY')&&hrows[1].textContent.includes('3 – 1')&&hrows[1].textContent.includes('SUB'));
+  assert(hrows[2].textContent.includes('1 – 1')&&hrows[2].querySelector('.profile-result.d'));
+  assert.equal(hrows[2].querySelector('.profile-match-rating').textContent,'—');
+  assert(historyEl.textContent.includes('6.9')&&historyEl.textContent.includes('2 RATED'));
+  assert(historyEl.textContent.includes('totals are unavailable'));
+  assert(!hrows[2].textContent.includes('SUB'),'unknown appearance role must not be guessed');
+  w.eval(`profileHistory=profileHistory.slice(0,2)`);historyEl.innerHTML=w.eval('profileMatchHistory()');
+  assert.deepEqual([...historyEl.querySelectorAll('.profile-history-summary strong')].map(el=>el.textContent),['2','2','1','6.9']);
+  assert(historyEl.querySelector('.profile-match-highlights').getAttribute('aria-label').includes('goals'));
+
+  w.eval(`profileHistory=[{fixture_id:'n',home:'a',away:'b',team:'a',score:[0,0],rating:{rating:null,events:{}},performance_model:2}];`);
+  historyMarkup=w.eval('profileMatchHistory()');assert(historyMarkup.includes('AVG · 0 RATED'));assert(!historyMarkup.includes('0.0'));
+  assert(w.eval(`playerMatchBreakdown({events:{}},2)`).includes('RATING UNAVAILABLE'));
+  w.eval(`profileHistory=[]`);assert(w.eval('profileMatchHistory()').includes('No recorded appearances yet'));
+
   w.eval(`state.match={home:'a',away:'b',status:'live',speed:1,score:[1,0],events:[],stats:{a:{},b:{}},formations:{},lineups:{a:[],b:[]},bench:{a:['a1','a2','a3','a4','a5'],b:['b1','b2','b3']},subs:{a:0,b:0},pending:{}};
     page='match';app.innerHTML=matchPage();`);
   const stadium=w.document.querySelector('.stadium'),canvas=w.document.querySelector('#pitch-canvas');
