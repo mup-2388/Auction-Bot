@@ -24,6 +24,26 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.waitForTimeout(650);
  const seated=await p.evaluate(()=>{const a=document.querySelector('[data-coach="home"]').getBoundingClientRect(),b=document.querySelector('.home-dugout').getBoundingClientRect();return {behavior:document.querySelector('[data-coach="home"]').dataset.behavior,overlap:a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom}});
  assert.equal(seated.behavior,'seated');assert(seated.overlap,`${width}: seated manager not in dugout`);
+ const pose=await p.evaluate(()=>{
+  const coach=document.querySelector('[data-coach="home"]');
+  const legs=coach.querySelector('.manager-legs').getBoundingClientRect(),body=coach.querySelector('.manager-body').getBoundingClientRect(),stand=document.querySelector('[data-stand="south-home"]').getBoundingClientRect();
+  return {legsTop:legs.top,bodyTop:body.top,bottom:coach.getBoundingClientRect().bottom,standTop:stand.top};
+ });
+ assert(pose.legsTop<pose.bodyTop,`${width}: seated feet do not face the pitch`);
+ assert(pose.bottom<=pose.standTop+1,`${width}: seated manager overlaps the stands`);
+ const behaviors=await p.evaluate(()=>{
+  const events=state.match.events;state.match.events=[];state.match.score=[0,0];const values=[];
+  for(let minute=0;minute<48;minute+=6){state.match.minute=minute;patchMatchPage();values.push(document.querySelector('[data-coach="home"]').dataset.behavior)}
+  state.match.minute=12;state.match.score=[1,0];state.match.events=events;patchMatchPage();return values;
+ });
+ for(const behavior of ['seated','instructing','watching','pacing','clapping','crouching'])assert(behaviors.includes(behavior),`${width}: missing ${behavior}`);
+ await p.evaluate(()=>{const coach=document.querySelector('[data-coach="home"]');coach.dataset.behavior='pacing';document.querySelector('.stadium').dataset.paused='true'});
+ assert.equal(await p.locator('[data-coach="home"]').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+ await p.evaluate(()=>{document.querySelector('.stadium').dataset.paused='false';patchMatchPage()});
+ await p.emulateMedia({reducedMotion:'reduce'});
+ assert.equal(await p.locator('[data-coach="home"]').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await p.emulateMedia({reducedMotion:'no-preference'});
+
  await p.evaluate(()=>{state.match.presentation={kind:'goal',team:'a',player:'p1',score:[1,0]};patchMatchPage()});
  assert.equal(await p.locator('[data-coach="home"]').getAttribute('data-behavior'),'celebrating');
  await p.evaluate(()=>{state.match.presentation={kind:'restart',restart:'penalty',team:'a'};patchMatchPage()});

@@ -95,10 +95,11 @@ def test_existing_spatial9_retains_old_finishing_engine():
     assert type(spatial._restore(m)) is spatial.ThrowInMatchEngine
 
 
-def test_assisted_goal_reaches_live_popup_through_real_simulation():
+@pytest.mark.parametrize('version,seed',[('spatial-11',17),('spatial-12',0)])
+def test_assisted_goal_reaches_live_popup_through_real_simulation(version,seed):
     from app.store import initial
     from scripts.tactical_demo_data import populate_varied
-    s=initial();populate_varied(s);sim.start(s,s['fixtures'][0]['id']);m=s['match'];m['seed']=17;spatial.initialize(m);m['speed']=4
+    s=initial();populate_varied(s);sim.start(s,s['fixtures'][0]['id']);m=s['match'];m['seed']=seed;spatial.initialize(m,version=version);m['speed']=4
     for _ in range(160):
         spatial.advance(s,4);p=m.get('presentation',{})
         if p.get('kind')=='goal' and p.get('assist'):

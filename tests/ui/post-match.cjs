@@ -151,7 +151,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
 
   for(const [width,height] of [[282,176],[650,350],[100,400]]){const r=w.eval(`pitchBounds(${width},${height})`);assert(Math.abs(r.pw/r.ph-105/68)<1e-9);assert(r.l>=0&&r.top>=0&&r.r<=width&&r.bottom<=height)}
   assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'seated');
-  assert.equal(stadium.querySelector('[data-coach="away"]').dataset.behavior,'instructing');
+  assert(['instructing','pacing','watching','crouching'].includes(stadium.querySelector('[data-coach="away"]').dataset.behavior),'trailing manager has a live reaction');
   w.eval(`state.match.manager_discipline={a:{yellows:1,sent_off:false}};state.match.presentation={kind:'incident_pending',queue:[{type:'manager_yellow',team:'a'}]};patchMatchPage()`);
   assert.equal(stadium.querySelector('[data-coach="home"]').dataset.behavior,'protesting');
   w.eval(`state.match.manager_discipline={a:{yellows:2,sent_off:true}};state.match.presentation={kind:'incident',notice:{type:'manager_red',team:'a'}};patchMatchPage()`);

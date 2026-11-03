@@ -254,8 +254,13 @@ function coachBehavior(m,uid){
  const last=m.events?.at(-1);
  if(last?.team===uid&&['offside','foul'].includes(last.type))return 'frustrated';
  const own=uid===m.home?m.score[0]:m.score[1],other=uid===m.home?m.score[1]:m.score[0];
- if(own<other)return 'instructing';
- return Math.floor((m.minute||0)/6)%4===1?'instructing':'seated';
+ const phase=Math.floor((m.minute||0)/6)%8, persona=touchlineProfile(uid).index;
+ // Small, illustrative touchline actions change over the match. Incidents
+ // above take priority, and no gesture is used to drive the simulation.
+ if(own<other)return ['pacing','instructing','watching','crouching'][((phase+persona)%4)];
+ if(phase===0||phase===2||phase===7)return 'seated';
+ if(phase===1)return 'instructing';
+ return ['watching','pacing','clapping','crouching'][(phase+persona)%4];
 }
 function touchlineManager(m,side){
  const uid=side==='home'?m.home:m.away,p=touchlineProfile(uid),manager=state?.managers?.[uid]?.name||name(uid),behavior=coachBehavior(m,uid);
