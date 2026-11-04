@@ -463,6 +463,86 @@ def copy_faces(args):
         print('Some copied identities are still heuristic suggestions; inspect them before uploading.')
 
 
+def check_candidates(args):
+    """Check review candidates against the local pack, without copying images."""
+    report = Path(args.review).resolve()
+    candidates_path = Path(args.candidates).resolve()
+    facepack = Path(args.faces).resolve()
+    if not report.is_file() or not candidates_path.is_file() or report.parent != candidates_path.parent:
+        raise ValueError('review.csv and candidates.csv must be in the same report folder')
+    if not facepack.is_dir():
+        raise ValueError('Facepack must be an extracted directory')
+    meta_path, suggestions_path = report.parent/'scan.json', report.parent/'suggestions.json'
+    if not meta_path.is_file() or not suggestions_path.is_file():
+        raise ValueError('scan.json and suggestions.json must be in the report folder')
+    meta = json.loads(meta_path.read_text(encoding='utf-8'))
+    if file_hash(suggestions_path) != meta.get('suggestions_sha256'):
+        raise ValueError('Original suggestions.json is missing or changed; run a new scan')
+    suggestions = json.loads(suggestions_path.read_text(encoding='utf-8'))
+    players, digest = load_catalog()
+    if meta.get('schema') != 1 or meta.get('catalog_sha256') != digest:
+        raise ValueError('Catalogue changed since scan; no report was created. '
+                         f"Report SHA-256: {meta.get('catalog_sha256', 'missing')}; local SHA-256: {digest}.")
+    by_key = {p['key']:p for p in players}
+    reviews = {}
+    with report.open(encoding='utf-8-sig', newline='') as f:
+        reader = csv.DictReader(f)
+        if not {'catalog_key','status','suggested_uid'} <= set(reader.fieldnames or []):
+            raise ValueError('Review CSV missing required columns')
+        seen = set()
+        for row in reader:
+            key = row['catalog_key']
+            if key in seen or key not in by_key:
+                raise ValueError(f'Duplicate or unknown catalogue key: {key}')
+            seen.add(key)
+            original = suggestions.get(key)
+            if not original or row['status'] != original['status'] or row['suggested_uid'] != original['suggested_uid']:
+                raise ValueError(f'{key}: original status/suggested_uid was changed')
+            if row['status'] == 'review':
+                reviews[key] = row
+    with candidates_path.open(encoding='utf-8-sig', newline='') as f:
+        reader = csv.DictReader(f)
+        fields = reader.fieldnames or []
+        if not {'catalog_key','candidate_uid','image_status'} <= set(fields):
+            raise ValueError('Candidate CSV missing required columns')
+        rows = []
+        seen = set()
+        for row in reader:
+            key, uid = row['catalog_key'], row['candidate_uid']
+            if key not in reviews:
+                continue
+            if not uid.isascii() or not uid.isdecimal() or (key, uid) in seen:
+                raise ValueError(f'Invalid or duplicate candidate ID for {key}')
+            seen.add((key, uid))
+            rows.append(row)
+    if not rows:
+        raise ValueError('No review candidates found in the supplied report')
+    index = image_index(facepack, {r['candidate_uid'] for r in rows})
+    states_by_player = defaultdict(set)
+    for row in rows:
+        uid = row['candidate_uid']
+        row['image_status'] = image_state(index, uid)
+        row['image_paths'] = ' | '.join(str(p.relative_to(facepack)) for p in index.get(uid, []))
+        states_by_player[row['catalog_key']].add(row['image_status'])
+    player_counts = Counter()
+    for key in reviews:
+        states = states_by_player[key]
+        state = 'present' if 'present' in states else 'multiple_files' if 'multiple_files' in states else 'missing'
+        player_counts[state] += 1
+    if 'image_paths' not in fields:
+        fields = [*fields, 'image_paths']
+    out = check_output(Path(args.out), [facepack, report.parent])
+    save_csv(out/'candidates_checked.csv', fields, rows)
+    summary = {'schema':1, 'review_players':len(reviews), 'candidate_rows':len(rows),
+               'player_image_status':dict(player_counts),
+               'candidate_image_status':dict(Counter(r['image_status'] for r in rows)),
+               'note':'File availability only; no identity or photo has been verified. Candidate list is capped at ten per player.'}
+    (out/'summary.json').write_text(json.dumps(summary, indent=2)+'\n', encoding='utf-8')
+    print(f"Checked {len(rows)} candidate rows for {len(reviews)} review players; player image availability: {dict(player_counts)}.")
+    print(f'Report: {out / "candidates_checked.csv"}')
+    print('No faces copied or uploaded; candidates still need identity and photo review.')
+
+
 def fetch_github(args):
     out = Path(args.out).resolve()
     if out.exists(): raise ValueError(f'{out} already exists; refusing to overwrite')
@@ -501,6 +581,11 @@ def main(argv=None):
     lookup.add_argument('--faces', help='Optional extracted facepack folder; report actual image availability')
     lookup.add_argument('--top', type=int, default=0, help='Highest-OVR players to scan (default: all)')
     lookup.add_argument('--out', required=True, help='NEW report directory (never overwrite)')
+    check = sub.add_parser('check-candidates', help='Check review candidates for face availability without copying')
+    check.add_argument('--review', required=True, help='Original review.csv from scan')
+    check.add_argument('--candidates', required=True, help='candidates.csv in the same report folder')
+    check.add_argument('--faces', required=True, help='Extracted facepack directory')
+    check.add_argument('--out', required=True, help='NEW report directory (never overwrite)')
     copy = sub.add_parser('copy', help='Copy selected faces from an extracted pack into a NEW folder')
     copy.add_argument('--review', required=True, help='review.csv from scan')
     copy.add_argument('--faces', required=True, help='Extracted facepack directory')
@@ -508,7 +593,7 @@ def main(argv=None):
     copy.add_argument('--include-likely', action='store_true', help='Also copy unapproved likely matches; still review before publishing')
     args = parser.parse_args(argv)
     if args.command == 'scan' and args.top < 0: parser.error('--top must be 0 or greater')
-    {'fetch-data':fetch_github, 'scan':scan, 'copy':copy_faces}[args.command](args)
+    {'fetch-data':fetch_github, 'scan':scan, 'check-candidates':check_candidates, 'copy':copy_faces}[args.command](args)
 
 
 if __name__ == '__main__':

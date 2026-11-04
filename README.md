@@ -175,6 +175,14 @@ Omit `--drive` and its path if you did not download that dataset. Point `--faces
 
 The report warns on unknown/conflicting nationalities and large birth-year differences. Catalog ages/clubs may be stale, so lack of a conflict is not confirmation. The catalog fingerprint ignores Windows CRLF versus Unix LF line endings, but still rejects genuinely different catalog data; never bypass this check. If you reviewed a pre-pack report, a fresh scan creates a fresh review file; transfer decisions deliberately by `catalog_key`, not by row position.
 
+**Optional: check remaining review candidates against the pack without copying photos.** This works with an existing scan report and avoids redownloading the metadata:
+
+```powershell
+py -3 scripts/prepare_df11_faces.py check-candidates --review "C:\DF11-work\report-with-pack\review.csv" --candidates "C:\DF11-work\report-with-pack\candidates.csv" --faces "D:\DF11 Megapack" --out "C:\DF11-work\candidate-check"
+```
+
+This creates `candidates_checked.csv` and `summary.json` in a new folder. It reports file availability for up to ten already-ranked candidates per `review` player, including icons; it does not include the previously copied `likely` rows, copy photos, approve identities or prove an image belongs to a player. It does not find IDs that were absent from the original report. `image_paths` are relative to the pack; inspect candidates and photos before choosing an ID.
+
 **4. Copy only your approved images** to a separate, new folder:
 
 ```powershell
