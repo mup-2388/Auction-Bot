@@ -156,6 +156,8 @@ def test_faces_use_stable_keys_and_safe_config(monkeypatch):
         assert face_url('current-0') == ''
     monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
     monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
+    assert face_url('current-0') == 'https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
+    monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'off')
     assert face_url('current-0') == ''
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://ik.imagekit.io/account123/auction-bot-faces')
     assert face_url('current-0') == 'https://ik.imagekit.io/account123/auction-bot-faces/current-110718.png'

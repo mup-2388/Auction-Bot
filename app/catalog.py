@@ -8,6 +8,8 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Public endpoint; contains no upload credentials. Override or disable per deployment.
+DEFAULT_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-faces'
 
 
 def slug(value):
@@ -43,7 +45,11 @@ def face_url(pid):
     key = p.get('face_key', '') if p else ''
     if not re.fullmatch(r'(current|icon)-[0-9]+\.(png|jpg|jpeg|webp)', key):
         return ''
-    base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip() or os.getenv('R2_PUBLIC_BASE_URL', '').strip()).rstrip('/')
+    base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
+            or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
+            or DEFAULT_FACE_PUBLIC_BASE_URL).rstrip('/')
+    if base.lower() in ('off', 'none'):
+        return ''
     try:
         parsed = urlsplit(base)
         host = parsed.hostname or ''

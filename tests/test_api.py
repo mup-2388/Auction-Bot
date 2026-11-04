@@ -42,9 +42,21 @@ def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
         assert r.content.startswith(b'\x89PNG')
         assert c.get('/api/players/icon-0').json()['face']==''
         assert c.get('/api/faces/unknown').status_code==404
-        monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
-        monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
+        monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'off')
         assert c.get('/api/faces/current-0').content.startswith(b'\x89PNG')
+
+
+def test_imagekit_defaults_reach_search_detail_and_batch(monkeypatch):
+    monkeypatch.delenv('FACE_PUBLIC_BASE_URL', raising=False)
+    monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
+    expected='https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
+    with TestClient(app) as c:
+        assert c.get('/api/players/current-0').json()['face'] == expected
+        batch=c.get('/api/players/batch',params={'ids':'current-0,icon-0'}).json()
+        assert [p['face'] for p in batch] == [expected, '']
+        search=c.get('/api/players',params={'q':'Mbappé'}).json()
+        assert next(p for p in search['players'] if p['id']=='current-0')['face'] == expected
+        assert c.get('/api/faces/current-0',follow_redirects=False).headers['location'] == expected
 
 
 def test_main_demo_seed_replaces_only_recognized_demo(tmp_path):

@@ -79,22 +79,24 @@ Uploads are sequential; allow time and keep your computer online.
 
 ## Connect the application
 
-After uploading, set this on the **web backend**, replacing the example with
-your public URL endpoint:
+The web backend now defaults to this public URL base:
 
 ```text
-FACE_PUBLIC_BASE_URL=https://ik.imagekit.io/YOUR_ID/auction-bot-faces
+https://ik.imagekit.io/Mumu/auction-bot-faces
 ```
 
-Restart the backend. For local development set it in `.env` or the shell that
-starts the backend; for hosting set it in the host's environment settings. No
-ImageKit private key belongs in the app. Verify `/api/players/current-0`
-returns the public URL for `current-110718.png`, then check the website and a
-Discord `/player` embed. The bot already consumes the backend's absolute face
-URL. Unmapped players and icons have no mapped portrait; the website falls back
-to its silhouette. If ImageKit delivery fails, the website's image handler also
-falls back; Discord may omit the thumbnail. This setup has not yet been tested
-with a real ImageKit account or the user's local images.
+No ImageKit private key belongs in the app. New uploads are available as they
+finish; missing images fall back to a silhouette on the website. To use a
+different provider or account, set `FACE_PUBLIC_BASE_URL` in the web backend's
+environment and restart it. Set it to `off` to disable remote faces. The legacy
+`R2_PUBLIC_BASE_URL` environment variable remains supported when the new
+variable is empty. The website and Discord bot consume absolute public face
+URLs from the backend. Check `/api/players/current-0`, the website and a Discord
+`/player` embed. Unmapped players and icons have no mapped portrait. If ImageKit
+delivery fails, the website falls back; Discord may omit the thumbnail.
+
+Uploads and backend deployment are separate. The user's batch is still in
+progress; this does not verify the identity of images or their hosting rights.
 
 Documentation: [ImageKit upload API](https://imagekit.io/docs/api-reference/upload-file/upload-file)
 and [API authentication/rate limits](https://imagekit.io/docs/api-overview).
