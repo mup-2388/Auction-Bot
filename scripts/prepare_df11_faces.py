@@ -83,7 +83,10 @@ def load_catalog():
     data, h = [], hashlib.sha256()
     for era, filename in [('current', 'players_fl26.json'), ('icon', 'icons_fl26.json')]:
         raw = (ROOT / 'data' / filename).read_bytes()
-        h.update(era.encode() + b'\0' + raw)
+        # Git for Windows may check out text files with CRLF instead of LF.
+        # Hash canonical line endings, while retaining all content and ordering
+        # checks. Existing reports made on LF checkouts remain compatible.
+        h.update(era.encode() + b'\0' + raw.replace(b'\r\n', b'\n'))
         for i, p in enumerate(json.loads(raw)):
             pes_id = str(p.get('pes_id') or '')
             if not pes_id.isdecimal():
@@ -391,7 +394,9 @@ def copy_faces(args):
     suggestions = json.loads(suggestions_file.read_text(encoding='utf-8'))
     players, digest = load_catalog()
     if meta.get('schema') != 1 or meta.get('catalog_sha256') != digest:
-        raise ValueError('Catalogue changed since scan. Run a new scan; no images copied.')
+        raise ValueError('Catalogue changed since scan. Run a new scan; no images copied. '
+                         f"Report SHA-256: {meta.get('catalog_sha256', 'missing')}; "
+                         f'local SHA-256: {digest}.')
     by_key = {p['key']:p for p in players}
     selections = []
     seen = set()

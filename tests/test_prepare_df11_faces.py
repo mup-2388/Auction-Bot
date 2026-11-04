@@ -212,3 +212,18 @@ def test_sourced_priority_ranks_above_namesakes_but_still_requires_review(tmp_pa
     assert status=='review' and cs[0]['uid']=='3268' and len(cs)==2
     status,cs,_=df.find_candidates(p(name='Neymar Jr',country='Brazil',age=34),by,exact,last,set())
     assert status=='review' and cs[0]['uid']=='19024412' and cs[0]['alias_only']
+
+
+def test_catalog_fingerprint_ignores_windows_line_endings_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(df,'ROOT',tmp_path)
+    data=tmp_path/'data';data.mkdir()
+    sample=json.dumps([{'pes_id':123,'name':'Test Player','country':'France','age':25,'ovr':80}],indent=2).encode()
+    for name in ('players_fl26.json','icons_fl26.json'):
+        (data/name).write_bytes(sample)
+    players, unix_digest=df.load_catalog()
+    for name in ('players_fl26.json','icons_fl26.json'):
+        (data/name).write_bytes(sample.replace(b'\n',b'\r\n'))
+    win_players, windows_digest=df.load_catalog()
+    assert unix_digest==windows_digest and players==win_players
+    (data/'icons_fl26.json').write_bytes(sample.replace(b'"ovr": 80',b'"ovr": 81').replace(b'\n',b'\r\n'))
+    assert df.load_catalog()[1]!=unix_digest

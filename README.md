@@ -173,7 +173,7 @@ Omit `--drive` and its path if you did not download that dataset. Point `--faces
 - `chosen_uid`: leave blank to use the suggested FM UID, or enter the verified numeric FM UID with `approve` to choose a different candidate, including for a missing suggestion. Cross-check the player's identity, not just the name. The original suggested ID is never silently changed.
 - `chosen_file`: normally blank. If several files match one UID, first run `copy`, then use a relative path listed in `skipped.csv` here with `approve`, after inspecting it. It must be one of the files indexed for that UID; no arbitrary paths or symlinks are accepted.
 
-The report warns on unknown/conflicting nationalities and large birth-year differences. Catalog ages/clubs may be stale, so lack of a conflict is not confirmation. If you reviewed a pre-pack report, a fresh scan creates a fresh review file; transfer decisions deliberately by `catalog_key`, not by row position.
+The report warns on unknown/conflicting nationalities and large birth-year differences. Catalog ages/clubs may be stale, so lack of a conflict is not confirmation. The catalog fingerprint ignores Windows CRLF versus Unix LF line endings, but still rejects genuinely different catalog data; never bypass this check. If you reviewed a pre-pack report, a fresh scan creates a fresh review file; transfer decisions deliberately by `catalog_key`, not by row position.
 
 **4. Copy only your approved images** to a separate, new folder:
 
