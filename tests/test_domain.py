@@ -144,9 +144,11 @@ def test_force_fill_never_assigns_players_waiting_in_queue():
 
 def test_faces_use_stable_keys_and_safe_config(monkeypatch):
     from app.catalog import face_url, public_player
+    monkeypatch.delenv('FACE_FALLBACK_BASE_URL', raising=False)
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://faces.example.com/faces/')
     assert face_url('current-0') == 'https://faces.example.com/faces/current-110718.png'
     assert public_player('current-0')['face'] == face_url('current-0')
+    assert public_player('current-0')['face_fallback'] == ''
     assert all(not face_url(pid) for pid, player in CATALOG.items() if player['era'] == 'icon')
     assert face_url('unknown') == ''
     for bad in ('http://faces.example.com', 'https://127.0.0.1', 'https://user:pass@example.com',
@@ -156,9 +158,15 @@ def test_faces_use_stable_keys_and_safe_config(monkeypatch):
         assert face_url('current-0') == ''
     monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
     monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
-    assert face_url('current-0') == 'https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
+    assert face_url('current-0') == 'https://ik.imagekit.io/Mumu/auction-bot-cutouts/current-110718.png'
+    assert public_player('current-0')['face_fallback'] == 'https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
+    assert public_player('icon-0')['face_fallback'] == ''
+    monkeypatch.setenv('FACE_FALLBACK_BASE_URL', 'off')
+    assert public_player('current-0')['face_fallback'] == ''
+    monkeypatch.delenv('FACE_FALLBACK_BASE_URL')
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'off')
     assert face_url('current-0') == ''
+    assert public_player('current-0')['face_fallback'] == ''
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://ik.imagekit.io/account123/auction-bot-faces')
     assert face_url('current-0') == 'https://ik.imagekit.io/account123/auction-bot-faces/current-110718.png'
     monkeypatch.delenv('FACE_PUBLIC_BASE_URL')

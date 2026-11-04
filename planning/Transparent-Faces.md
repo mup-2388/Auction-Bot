@@ -76,10 +76,11 @@ that files have not subsequently been removed remotely.
 
 Do not delete `/auction-bot-faces` while uploads are running. After all uploads
 complete, verify the actual ImageKit folder, several public URLs, and website
-and Discord rendering. The current site defaults to `/auction-bot-faces`;
-switch its `FACE_PUBLIC_BASE_URL` to
-`https://ik.imagekit.io/Mumu/auction-bot-cutouts` and restart the backend, or
-update the default code in a subsequent step. Ensure the new images work first.
+and Discord rendering. The site now defaults to `/auction-bot-cutouts` and temporarily falls back to
+`/auction-bot-faces` for unavailable cutouts. Configured environment values
+override the default: update any existing `FACE_PUBLIC_BASE_URL` to
+`https://ik.imagekit.io/Mumu/auction-bot-cutouts` and restart the backend.
+Ensure the new images work first.
 Only then, after explicit verification, may the user delete the earlier
 `/auction-bot-faces` folder in ImageKit. Deleting cloud content is destructive;
 do not delete the new cutout folder, local originals, upload logs, or unrelated
