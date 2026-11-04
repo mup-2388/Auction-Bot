@@ -31,7 +31,7 @@ def test_catalog_batch_limit_and_snapshots():
 
 
 def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
-    monkeypatch.setenv('R2_PUBLIC_BASE_URL', 'https://faces.example.com/faces')
+    monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://faces.example.com/faces')
     with TestClient(app) as c:
         r=c.get('/api/faces/current-0', follow_redirects=False)
         assert r.status_code==307
@@ -42,7 +42,8 @@ def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
         assert r.content.startswith(b'\x89PNG')
         assert c.get('/api/players/icon-0').json()['face']==''
         assert c.get('/api/faces/unknown').status_code==404
-        monkeypatch.delenv('R2_PUBLIC_BASE_URL')
+        monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
+        monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
         assert c.get('/api/faces/current-0').content.startswith(b'\x89PNG')
 
 

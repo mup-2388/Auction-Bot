@@ -38,12 +38,12 @@ def logo(club):
 
 
 def face_url(pid):
-    """Public R2 URL built only from configured HTTPS base and bundled object key."""
+    """Public image URL built only from configured HTTPS base and bundled object key."""
     p = CATALOG.get(pid)
     key = p.get('face_key', '') if p else ''
     if not re.fullmatch(r'(current|icon)-[0-9]+\.(png|jpg|jpeg|webp)', key):
         return ''
-    base = os.getenv('R2_PUBLIC_BASE_URL', '').strip().rstrip('/')
+    base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip() or os.getenv('R2_PUBLIC_BASE_URL', '').strip()).rstrip('/')
     try:
         parsed = urlsplit(base)
         host = parsed.hostname or ''

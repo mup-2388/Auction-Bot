@@ -1,7 +1,7 @@
 # Publish the first DF11 current-player batch on R2
 
 The app uses `data/df11_face_manifest.json` (7,179 current players) and
-`R2_PUBLIC_BASE_URL`. Keys are based on stable catalog PES IDs, not names or
+`FACE_PUBLIC_BASE_URL`. Keys are based on stable catalog PES IDs, not names or
 FM IDs. All were selected as `likely_unverified`: a file being present does
 **not** establish identity or that its photo is correct. Icons and skipped
 players are not included. Verify portraits and permission to host/display
@@ -90,7 +90,7 @@ Set the **web backend** environment variable to the public bucket/custom-domain
 URL **including** `/faces` (no trailing filename), for example:
 
 ```text
-R2_PUBLIC_BASE_URL=https://YOUR-PUBLIC-URL/faces
+FACE_PUBLIC_BASE_URL=https://YOUR-PUBLIC-URL/faces
 ```
 
 Restart the backend. Local development can set it in `.env` or in the shell

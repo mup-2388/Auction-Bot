@@ -142,9 +142,9 @@ def test_force_fill_never_assigns_players_waiting_in_queue():
     assert all(low not in item['players'] for item in d.fill_plan(s))
 
 
-def test_r2_faces_use_stable_keys_and_safe_config(monkeypatch):
+def test_faces_use_stable_keys_and_safe_config(monkeypatch):
     from app.catalog import face_url, public_player
-    monkeypatch.setenv('R2_PUBLIC_BASE_URL', 'https://faces.example.com/faces/')
+    monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://faces.example.com/faces/')
     assert face_url('current-0') == 'https://faces.example.com/faces/current-110718.png'
     assert public_player('current-0')['face'] == face_url('current-0')
     assert all(not face_url(pid) for pid, player in CATALOG.items() if player['era'] == 'icon')
@@ -152,10 +152,16 @@ def test_r2_faces_use_stable_keys_and_safe_config(monkeypatch):
     for bad in ('http://faces.example.com', 'https://127.0.0.1', 'https://user:pass@example.com',
                 'https://abc.r2.cloudflarestorage.com', 'https://faces.example.com/../x',
                 'https://faces.example.com?secret=x', 'https://localhost'):
-        monkeypatch.setenv('R2_PUBLIC_BASE_URL', bad)
+        monkeypatch.setenv('FACE_PUBLIC_BASE_URL', bad)
         assert face_url('current-0') == ''
-    monkeypatch.delenv('R2_PUBLIC_BASE_URL')
+    monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
+    monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
     assert face_url('current-0') == ''
+    monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://ik.imagekit.io/account123/auction-bot-faces')
+    assert face_url('current-0') == 'https://ik.imagekit.io/account123/auction-bot-faces/current-110718.png'
+    monkeypatch.delenv('FACE_PUBLIC_BASE_URL')
+    monkeypatch.setenv('R2_PUBLIC_BASE_URL', 'https://faces.example.com/faces')
+    assert face_url('current-0') == 'https://faces.example.com/faces/current-110718.png'
 
 
 def test_lineup_after_fixtures_and_during_someone_elses_match():
