@@ -94,9 +94,9 @@ def test_scan_review_copy_and_no_overwrite_end_to_end(tmp_path, monkeypatch):
     df.scan(argparse.Namespace(github=str(gh),drive=str(drive),faces=str(pack),out=str(out),top=0))
     review=read_csv(out/'review.csv'); r={x['catalog_key']:x for x in review}
     assert r['current:1']['status']=='likely' and r['current:1']['image_status']=='present'
-    assert r['icon:2']['status']=='review' and r['icon:2']['image_status']=='present'
+    assert r['icon:2']['status']=='review' and r['icon:2']['suggested_uid']=='2000190'
     assert json.loads((out/'scan.json').read_text())['catalog_sha256']=='samplehash'
-    r['icon:2']['decision']='approve';write_csv(out/'review.csv', review)
+    r['icon:2'].update(decision='approve', chosen_uid='99');write_csv(out/'review.csv', review)
     dest=tmp_path/'output'
     df.copy_faces(argparse.Namespace(review=str(out/'review.csv'),faces=str(pack),out=str(dest),include_likely=True))
     assert (dest/'images'/'current-1.png').read_bytes()==b'face1' and (dest/'images'/'icon-2.jpg').read_bytes()==b'face2'
@@ -201,3 +201,14 @@ def test_filtered_index_keeps_cross_alias_evidence_for_relevant_uid(tmp_path):
     by,exact,last=df.build_index([(data,'source')],[p()])
     status,candidates,_=df.find_candidates(p(),by,exact,last,set())
     assert status=='review' and candidates[0]['nationality_conflict'] and candidates[0]['age_conflict']
+
+
+def test_sourced_priority_ranks_above_namesakes_but_still_requires_review(tmp_path):
+    source=tmp_path/'fm.csv'
+    write_csv(source,[{'UID':'2','Name':'Rivaldo','Nat':'BRA','DOB':'2002','Club':'Other'}])
+    priority=df.ROOT/'data/fm_priority_ids.csv'
+    by,exact,last=df.build_index([(source,'drive'),(priority,'priority_reference')])
+    status,cs,_=df.find_candidates(p(era='icon',name='Rivaldo',country='Brazil'),by,exact,last,set())
+    assert status=='review' and cs[0]['uid']=='3268' and len(cs)==2
+    status,cs,_=df.find_candidates(p(name='Neymar Jr',country='Brazil',age=34),by,exact,last,set())
+    assert status=='review' and cs[0]['uid']=='19024412' and cs[0]['alias_only']

@@ -213,7 +213,11 @@ def find_candidates(player, by_id, exact, last, local_duplicates):
         disagree = bool(expected and any(not expected & s for s in natsets))
         alias_only = match_kind == 'exact' and all(norm(r['names'][0]) != target for r in matched)
         conflict = year_conflict(player, records)
-        score = (100 if match_kind == 'exact' else 50) + (30 if agrees else 0) - (30 if disagree else 0) - (30 if conflict else 0)
+        # Prefer a manually researched reference only as a tie-breaker. It is
+        # still subject to all conflict checks and never approves icons/aliases.
+        score = ((100 if match_kind == 'exact' else 50) + (30 if agrees else 0)
+                 - (30 if disagree else 0) - (30 if conflict else 0)
+                 + (1 if any(r['source'] == 'priority_reference' and r['reference'] for r in records) else 0))
         candidates.append({'uid':uid, 'score':score, 'match_kind':match_kind, 'nationality_agrees':agrees,
                            'nationality_conflict':disagree, 'age_conflict':conflict, 'alias_only':alias_only,
                            'names':sorted({n for r in records for n in r['names']}),
