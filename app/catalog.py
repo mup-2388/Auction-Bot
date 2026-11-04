@@ -1,10 +1,15 @@
 """Versioned reference player catalog. Current clubs reflect the bundled snapshot."""
 import json
+import os
+import ipaddress
+from urllib.parse import urlsplit
 import re
 import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Public endpoint; contains no upload credentials. Override or disable per deployment.
+DEFAULT_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-faces'
 
 
 def slug(value):
@@ -12,14 +17,14 @@ def slug(value):
 
 
 def load_catalog():
-    faces = json.loads((ROOT / 'data/face_urls.json').read_text(encoding='utf8'))
+    faces = json.loads((ROOT / 'data/df11_face_manifest.json').read_text(encoding='utf8'))
     players = {}
     for kind, filename in [('current', 'players_fl26.json'), ('icon', 'icons_fl26.json')]:
         for i, original in enumerate(json.loads((ROOT / 'data' / filename).read_text(encoding='utf8'))):
             p = dict(original)
             p['id'] = f'{kind}-{i}'
             p['era'] = kind
-            p['face'] = faces.get(slug(p.get('name', '')), '')
+            p['face_key'] = faces.get(f"{kind}:{p.get('pes_id')}", '')
             p['data_note'] = 'FL26 reference snapshot; club and ratings may be out of date.'
             players[p['id']] = p
     return players
@@ -34,10 +39,41 @@ def logo(club):
     return f'/assets/logos/{name}.png' if file.exists() else ''
 
 
+def face_url(pid):
+    """Public image URL built only from configured HTTPS base and bundled object key."""
+    p = CATALOG.get(pid)
+    key = p.get('face_key', '') if p else ''
+    if not re.fullmatch(r'(current|icon)-[0-9]+\.(png|jpg|jpeg|webp)', key):
+        return ''
+    base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
+            or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
+            or DEFAULT_FACE_PUBLIC_BASE_URL).rstrip('/')
+    if base.lower() in ('off', 'none'):
+        return ''
+    try:
+        parsed = urlsplit(base)
+        host = parsed.hostname or ''
+        # Configuration is public, never an R2 S3/API endpoint or credentials.
+        if (parsed.scheme != 'https' or not host or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or parsed.port not in (None, 443)
+                or not re.fullmatch(r'[a-zA-Z0-9.-]+', host)
+                or '.' not in host or host.lower().endswith(('.local', '.localhost', '.r2.cloudflarestorage.com'))
+                or not re.fullmatch(r'(?:/[a-zA-Z0-9_-]+)*', parsed.path)):
+            return ''
+        try:
+            ipaddress.ip_address(host)
+            return ''
+        except ValueError:
+            pass
+    except ValueError:
+        return ''
+    return f'{base}/{key}'
+
+
 def public_player(pid):
     p = CATALOG.get(pid)
     if not p: return None
     result = {k: p.get(k) for k in ('id','name','position','club','country','ovr','face','era','stats','all_stats','alt_positions','position_ratings','playing_style','skills','age','height','weight','foot','weak_foot','weak_foot_acc','data_note')}
-    result['face'] = f'/api/faces/{pid}' if p.get('face') else ''
+    result['face'] = face_url(pid)
     result['club_logo'] = logo(p.get('club',''))
     return result

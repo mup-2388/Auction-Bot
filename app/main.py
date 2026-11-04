@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import domain as d, simulation as sim, store
-from app.catalog import CATALOG, public_player, logo
+from app.catalog import CATALOG, public_player, logo, face_url
 from app.formations import FORMATIONS
 from app.report_recovery import recover_report
 
@@ -256,11 +256,10 @@ async def current_user(request):
 
 @app.get('/api/faces/{pid}')
 async def player_face(pid: str):
-    from app.faces import get_face
     if pid not in CATALOG: raise HTTPException(404, 'Player not found.')
-    image = await get_face(pid)
-    if image:
-        return Response(image, media_type='image/png', headers={'Cache-Control':'public, max-age=86400'})
+    url = face_url(pid)
+    if url:
+        return RedirectResponse(url, status_code=307, headers={'Cache-Control':'public, max-age=300'})
     return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
 
 # Resolve registered managers through the configured Discord guild only. The

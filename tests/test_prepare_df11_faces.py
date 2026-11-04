@@ -227,3 +227,36 @@ def test_catalog_fingerprint_ignores_windows_line_endings_only(tmp_path, monkeyp
     assert unix_digest==windows_digest and players==win_players
     (data/'icons_fl26.json').write_bytes(sample.replace(b'"ovr": 80',b'"ovr": 81').replace(b'\n',b'\r\n'))
     assert df.load_catalog()[1]!=unix_digest
+
+
+def test_check_review_candidates_without_copying_or_touching_pack(tmp_path,monkeypatch):
+    catalog=[p(),p(id='icon-0',key='icon:2',pes_id='2',era='icon',name='Diego Maradona',country='Argentina',ovr=97,auction_order=2)]
+    monkeypatch.setattr(df,'load_catalog',lambda:(catalog,'samplehash'))
+    gh=tmp_path/'fm.csv';write_csv(gh,[{'UID':'42','Name':'Kylian Mbappé','Nat':'FRA','DOB':'1998','Club':'PSG'}])
+    drive=tmp_path/'drive.txt';write_csv(drive,[{'ID':'99','Nombre Completo':'Diego Maradona','Nombre':'Diego','Apellidos':'Maradona','Apodo':'-','Nacionalidad':'Argentina','Equipo':'-'}], '|')
+    report=tmp_path/'report';df.scan(argparse.Namespace(github=str(gh),drive=str(drive),faces=None,out=str(report),top=0))
+    pack=tmp_path/'pack';pack.mkdir();(pack/'2000190.png').write_bytes(b'maradona')
+    (pack/'99.png').write_bytes(b'namesake');(pack/'sub').mkdir();(pack/'sub'/'99.png').write_bytes(b'other')
+    args=argparse.Namespace(review=str(report/'review.csv'),candidates=str(report/'candidates.csv'),faces=str(pack),out=str(tmp_path/'out'))
+    df.check_candidates(args)
+    rows=read_csv(tmp_path/'out'/'candidates_checked.csv')
+    assert len(rows)==2 and {r['candidate_uid'] for r in rows}=={'2000190','99'}
+    assert {r['candidate_uid']:r['image_status'] for r in rows}=={'2000190':'present','99':'multiple_files'}
+    assert {r['candidate_uid']:r['image_paths'] for r in rows}['2000190']=='2000190.png'
+    summary=json.loads((tmp_path/'out'/'summary.json').read_text())
+    assert summary['review_players']==1 and summary['player_image_status']=={'present':1}
+    assert (pack/'2000190.png').read_bytes()==b'maradona' and not list((tmp_path/'out').glob('*.png'))
+    with pytest.raises(ValueError,match='already exists'):df.check_candidates(args)
+    args.out=str(pack/'nested')
+    with pytest.raises(ValueError,match='separate from inputs'):df.check_candidates(args)
+
+
+def test_check_review_candidates_rejects_changed_report_or_catalog(tmp_path,monkeypatch):
+    monkeypatch.setattr(df,'load_catalog',lambda:([p()],'samplehash'))
+    gh=tmp_path/'fm.csv';write_csv(gh,[{'UID':'42','Name':'Kylian Mbappé','Nat':'BRA','DOB':'1998','Club':'PSG'}])
+    report=tmp_path/'report';df.scan(argparse.Namespace(github=str(gh),drive=None,faces=None,out=str(report),top=0))
+    pack=tmp_path/'pack';pack.mkdir()
+    args=argparse.Namespace(review=str(report/'review.csv'),candidates=str(report/'candidates.csv'),faces=str(pack),out=str(tmp_path/'out'))
+    rows=read_csv(report/'review.csv');rows[0]['suggested_uid']='43';write_csv(report/'review.csv',rows)
+    with pytest.raises(ValueError,match='was changed'):df.check_candidates(args)
+    assert not (tmp_path/'out').exists()

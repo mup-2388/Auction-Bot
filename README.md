@@ -85,15 +85,15 @@ python -m pytest -q
 node --check static/app.js
 ```
 
-The tests cover queued auto-advance and pauses, face-proxy allowlisting/fallback, auction reserve/idempotency/pause/undo, simultaneous same-price bids, goalkeeper slots, 32-team fixture counts, visual match lineup swaps, substitutions and repeatability, the non-destructive 32-team demo, player filters, force-fill undo, CSRF/authorization basics, spatial persistence, defensive positioning, goal coordinates and shot accuracy, aerial contacts, set-piece positioning, motion, staged restarts and kickoff variants, goal/halftime transitions, substitutions, penalties and score/stat consistency. A **local-only**, demo-data-mutating WebSocket/bid smoke test is available with `python -m scripts.load_test` after starting the demo on `127.0.0.1:8000`. One run in the development sandbox connected 42 local sockets and sent 32 concurrent bids with 0 HTTP server errors; p95 was about 1.0s. This is **not** an India latency, hosted-capacity or endurance test and does not prove event readiness.
+The tests cover queued auto-advance and pauses, public face mapping and silhouette fallback, auction reserve/idempotency/pause/undo, simultaneous same-price bids, goalkeeper slots, 32-team fixture counts, visual match lineup swaps, substitutions and repeatability, the non-destructive 32-team demo, player filters, force-fill undo, CSRF/authorization basics, spatial persistence, defensive positioning, goal coordinates and shot accuracy, aerial contacts, set-piece positioning, motion, staged restarts and kickoff variants, goal/halftime transitions, substitutions, penalties and score/stat consistency. A **local-only**, demo-data-mutating WebSocket/bid smoke test is available with `python -m scripts.load_test` after starting the demo on `127.0.0.1:8000`. One run in the development sandbox connected 42 local sockets and sent 32 concurrent bids with 0 HTTP server errors; p95 was about 1.0s. This is **not** an India latency, hosted-capacity or endurance test and does not prove event readiness.
 
 ## Player data and sources
 
-The catalog and badges are copied from the old reference project at commit `08da030e2c5d1ead406f179181af57648aaa0bc9`; the owner confirmed permission to use those assets. The catalog is a historical FL26 snapshot, **not a verified current-transfer feed**. As in the reference site, player photos are retrieved through an allowlisted server-side SoFIFA image proxy with a bounded memory cache and a silhouette fallback. The server must be able to reach `cdn.sofifa.net`; upstream outages, host restrictions or missing images produce the fallback. No new image source has been added. Club names, ratings and face mappings may be stale or unavailable. Data from new sources has not been imported; check source permissions, freshness and identity matches before adding it. See [research](planning/Hosting-and-Data.md).
+The catalog and badges are copied from the old reference project at commit `08da030e2c5d1ead406f179181af57648aaa0bc9`; the owner confirmed permission to use those assets. The catalog is a historical FL26 snapshot, **not a verified current-transfer feed**. Player faces use a public image-host URL and an explicit stable catalog-key manifest, not SoFIFA name slugs. The default public base is `https://ik.imagekit.io/Mumu/auction-bot-faces`; set `FACE_PUBLIC_BASE_URL` to override it, or `off` for silhouettes. Icons are not mapped in this batch. The website falls back to a silhouette if a public image fails; Discord receives the same public image URL and may show no thumbnail if it is unavailable. The 7,179 first-batch identities are heuristic and **not visually verified**. Confirm both identity and permission for public hosting before publishing. See [ImageKit setup](planning/ImageKit-Faces-Setup.md), [R2 setup](planning/R2-Faces-Setup.md) and [research](planning/Hosting-and-Data.md).
 
 ## TheSportsDB image-candidate pilot
 
-A **separate, opt-in** lookup script can help review an alternative to the current SoFIFA face URLs. It does not download images, modify either catalogue or database, change the website/bot, or approve anyone's image. It requires Python 3.11+ and uses only the standard library. Get this version of the repository on your computer, open a terminal in its root, and on Windows run:
+A **separate, opt-in** lookup script can help review another potential face source. It does not download images, modify either catalogue or database, change the website/bot, or approve anyone's image. It requires Python 3.11+ and uses only the standard library. Get this version of the repository on your computer, open a terminal in its root, and on Windows run:
 
 ```powershell
 py -3 --version
@@ -141,7 +141,7 @@ UI DOM regression tests: `npm ci --prefix tests/ui && npm test --prefix tests/ui
 
 ### Local DF11 face matching and extraction
 
-This optional **offline-after-inputs** workflow prepares a face subset without modifying the extracted pack or uploading anything. It is not connected to the website or Discord yet. It uses the catalog's PES IDs for distinct output names, and Football Manager UIDs to find images; those are different ID namespaces. Python 3 is sufficient; no Python packages are required.
+This optional **offline-after-inputs** workflow prepares a face subset without modifying the extracted pack or uploading anything. The first copied batch is mapped by the face-host integration; setup and upload are separate steps described in [ImageKit setup](planning/ImageKit-Faces-Setup.md). It uses the catalog's PES IDs for distinct output names, and Football Manager UIDs to find images; those are different ID namespaces. Python 3 is sufficient; no Python packages are required.
 
 The sources are historical and a name, even with a matching nationality, is not proof of identity. Review the candidates **and the actual image**, particularly icons (a current manager photo may not be the playing-era photo you want). Confirm your permission covers the intended public website, Discord display, and R2 hosting before uploading; DF11's published terms and third-party image rights may require explicit permission. This workflow neither checks those rights nor publishes files.
 
@@ -175,6 +175,14 @@ Omit `--drive` and its path if you did not download that dataset. Point `--faces
 
 The report warns on unknown/conflicting nationalities and large birth-year differences. Catalog ages/clubs may be stale, so lack of a conflict is not confirmation. The catalog fingerprint ignores Windows CRLF versus Unix LF line endings, but still rejects genuinely different catalog data; never bypass this check. If you reviewed a pre-pack report, a fresh scan creates a fresh review file; transfer decisions deliberately by `catalog_key`, not by row position.
 
+**Optional: check remaining review candidates against the pack without copying photos.** This works with an existing scan report and avoids redownloading the metadata:
+
+```powershell
+py -3 scripts/prepare_df11_faces.py check-candidates --review "C:\DF11-work\report-with-pack\review.csv" --candidates "C:\DF11-work\report-with-pack\candidates.csv" --faces "D:\DF11 Megapack" --out "C:\DF11-work\candidate-check"
+```
+
+This creates `candidates_checked.csv` and `summary.json` in a new folder. It reports file availability for up to ten already-ranked candidates per `review` player, including icons; it does not include the previously copied `likely` rows, copy photos, approve identities or prove an image belongs to a player. It does not find IDs that were absent from the original report. `image_paths` are relative to the pack; inspect candidates and photos before choosing an ID.
+
 **4. Copy only your approved images** to a separate, new folder:
 
 ```powershell
@@ -183,4 +191,4 @@ py -3 scripts/prepare_df11_faces.py copy --review "C:\DF11-work\report-with-pack
 
 `ready-1\images\` is the upload-ready image subset; `mapping.csv`, `skipped.csv` and `manifest.json` are local audit files outside that folder. Keep those reports private: the manifest contains local paths and source hashes. Check skipped rows, photos and permissions before any upload. Use a new output directory for each retry; neither an existing output nor the original pack is overwritten. The generated filenames are `current-<PES-ID>.<ext>` / `icon-<PES-ID>.<ext>`, avoiding duplicate-name collisions; `mapping.csv` records both catalog and FM IDs. A future app change is needed to use these keys and URLs.
 
-If you explicitly want a larger **unverified** batch for visual review, add `--include-likely` to `copy`: it includes unmarked `likely` rows as well as manual approvals, but not rejected or review/missing rows. `mapping.csv` marks them `likely_unverified`. Do not publish them without checking. Missing and duplicate files are skipped, not guessed. This script doesn't upload to R2 or alter application data.
+If you explicitly want a larger **unverified** batch for visual review, add `--include-likely` to `copy`: it includes unmarked `likely` rows as well as manual approvals, but not rejected or review/missing rows. `mapping.csv` marks them `likely_unverified`. Do not publish them without checking. Missing and duplicate files are skipped, not guessed. This script does not upload to R2 or alter application data; publishing is a separate step.
