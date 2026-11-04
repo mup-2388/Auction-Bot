@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Public endpoint; contains no upload credentials. Override or disable per deployment.
-DEFAULT_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-faces'
+DEFAULT_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-cutouts'
+DEFAULT_FACE_FALLBACK_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-faces'
 
 
 def slug(value):
@@ -39,15 +40,17 @@ def logo(club):
     return f'/assets/logos/{name}.png' if file.exists() else ''
 
 
-def face_url(pid):
+def face_url(pid, base=None):
     """Public image URL built only from configured HTTPS base and bundled object key."""
     p = CATALOG.get(pid)
     key = p.get('face_key', '') if p else ''
     if not re.fullmatch(r'(current|icon)-[0-9]+\.(png|jpg|jpeg|webp)', key):
         return ''
-    base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
-            or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
-            or DEFAULT_FACE_PUBLIC_BASE_URL).rstrip('/')
+    if base is None:
+        base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
+                or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
+                or DEFAULT_FACE_PUBLIC_BASE_URL)
+    base = base.strip().rstrip('/')
     if base.lower() in ('off', 'none'):
         return ''
     try:
@@ -70,10 +73,22 @@ def face_url(pid):
     return f'{base}/{key}'
 
 
+def face_fallback_url(pid, primary):
+    """Temporary original-portrait fallback while the cutout batch uploads."""
+    if not primary:
+        return ''
+    configured = os.getenv('FACE_FALLBACK_BASE_URL', '').strip()
+    if not configured and primary.startswith(DEFAULT_FACE_PUBLIC_BASE_URL + '/'):
+        configured = DEFAULT_FACE_FALLBACK_BASE_URL
+    fallback = face_url(pid, configured) if configured else ''
+    return fallback if fallback != primary else ''
+
+
 def public_player(pid):
     p = CATALOG.get(pid)
     if not p: return None
     result = {k: p.get(k) for k in ('id','name','position','club','country','ovr','face','era','stats','all_stats','alt_positions','position_ratings','playing_style','skills','age','height','weight','foot','weak_foot','weak_foot_acc','data_note')}
     result['face'] = face_url(pid)
+    result['face_fallback'] = face_fallback_url(pid, result['face'])
     result['club_logo'] = logo(p.get('club',''))
     return result

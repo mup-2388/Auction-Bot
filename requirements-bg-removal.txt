@@ -1,0 +1,3 @@
+# Optional local-only batch tool; install in its own virtual environment.
+rembg[cpu]==2.0.86
+Pillow>=10,<13

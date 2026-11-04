@@ -82,15 +82,17 @@ Uploads are sequential; allow time and keep your computer online.
 The web backend now defaults to this public URL base:
 
 ```text
-https://ik.imagekit.io/Mumu/auction-bot-faces
+https://ik.imagekit.io/Mumu/auction-bot-cutouts
 ```
 
 No ImageKit private key belongs in the app. New uploads are available as they
-finish; missing images fall back to a silhouette on the website. To use a
+finish; missing cutouts fall back to the original portrait on the website if available, then to a silhouette. To use a
 different provider or account, set `FACE_PUBLIC_BASE_URL` in the web backend's
 environment and restart it. Set it to `off` to disable remote faces. The legacy
 `R2_PUBLIC_BASE_URL` environment variable remains supported when the new
-variable is empty. The website and Discord bot consume absolute public face
+variable is empty. Configured environment variables override the default; update
+an existing `FACE_PUBLIC_BASE_URL` that still points at the old folder. Set
+`FACE_FALLBACK_BASE_URL=off` to disable the old portrait fallback. The website and Discord bot consume absolute public face
 URLs from the backend. Check `/api/players/current-0`, the website and a Discord
 `/player` embed. Unmapped players and icons have no mapped portrait. If ImageKit
 delivery fails, the website falls back; Discord may omit the thumbnail.

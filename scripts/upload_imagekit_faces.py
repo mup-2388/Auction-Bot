@@ -85,10 +85,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def multipart(filename, content):
+def multipart(filename, content, folder=FOLDER):
     boundary = 'auctionbot-' + uuid.uuid4().hex
     parts = []
-    for name, value in [('fileName', filename), ('folder', FOLDER),
+    for name, value in [('fileName', filename), ('folder', folder),
                         ('useUniqueFileName', 'false'), ('overwriteFile', 'false'),
                         ('isPrivateFile', 'false'), ('isPublished', 'true')]:
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
@@ -97,8 +97,8 @@ def multipart(filename, content):
     return b''.join(parts), boundary
 
 
-def upload_file(filename, content, key, endpoint, opener=None):
-    body, boundary = multipart(filename, content)
+def upload_file(filename, content, key, endpoint, opener=None, folder=FOLDER):
+    body, boundary = multipart(filename, content, folder)
     auth = base64.b64encode((key + ':').encode()).decode()
     req = urllib.request.Request(UPLOAD_URL, data=body, method='POST', headers={
         'Authorization': 'Basic ' + auth, 'Accept': 'application/json',
@@ -122,19 +122,19 @@ def upload_file(filename, content, key, endpoint, opener=None):
             raise RuntimeError(f'Upload did not complete for {filename} (HTTP {exc.code}); stopped without overwriting. Check ImageKit before retrying; the file may already exist.') from None
         except (urllib.error.URLError, TimeoutError, OSError):
             raise RuntimeError(f'Upload outcome for {filename} is unknown due to a connection error. Stop and check ImageKit before retrying.') from None
-    expected = endpoint + FOLDER + '/' + filename
-    if result.get('filePath') != FOLDER + '/' + filename or result.get('url') != expected or not result.get('fileId'):
+    expected = endpoint + folder + '/' + filename
+    if result.get('filePath') != folder + '/' + filename or result.get('url') != expected or not result.get('fileId'):
         raise RuntimeError(f'Unexpected upload response for {filename}. Stop and check ImageKit before retrying.')
     return result
 
 
-def load_log(log, endpoint, manifest_hash):
+def load_log(log, endpoint, manifest_hash, folder=FOLDER):
     """Read an append-only audit ledger. Never treat an unlogged file as uploaded."""
     if not log.exists(): return {}
     if log.is_symlink() or not log.is_file(): raise ValueError('Log must be a regular file')
     with log.open(encoding='utf-8') as f:
         rows = [json.loads(line) for line in f]
-    if not rows or rows[0] != {'schema': 1, 'endpoint': endpoint, 'manifest_sha256': manifest_hash, 'folder': FOLDER}:
+    if not rows or rows[0] != {'schema': 1, 'endpoint': endpoint, 'manifest_sha256': manifest_hash, 'folder': folder}:
         raise ValueError('Upload log belongs to a different endpoint, folder or manifest')
     done = {}
     for row in rows[1:]:
@@ -153,6 +153,9 @@ def append_log(log, row, mode='a'):
 
 def run(args):
     endpoint = endpoint_url(args.endpoint)
+    folder = getattr(args, 'folder', FOLDER)
+    if not re.fullmatch(r'/[a-zA-Z0-9_-]+', folder):
+        raise ValueError('Folder must be one simple path, such as /auction-bot-cutouts')
     names = preflight(args.mapping, args.images, args.manifest)
     images = Path(args.images).resolve()
     log = Path(args.log).absolute()
@@ -160,7 +163,7 @@ def run(args):
     if resolved_log == images or images in resolved_log.parents:
         raise ValueError('Upload log must be outside the images folder')
     manifest_hash = file_hash(Path(args.manifest))
-    done = load_log(log, endpoint, manifest_hash)
+    done = load_log(log, endpoint, manifest_hash, folder)
     if not set(done).issubset(names): raise ValueError('Log contains files outside the manifest')
     for filename, digest in done.items():
         if file_hash(images / filename) != digest:
@@ -168,7 +171,7 @@ def run(args):
     if args.file and args.file not in names: raise ValueError('Requested file is not in this batch')
     todo = [x for x in names if x not in done and (not args.file or args.file == x)]
     print(f'Validated {len(names):,} images; {len(done):,} logged previously; {len(todo):,} selected for this run.')
-    print('Public destination: ' + endpoint + FOLDER + '/')
+    print('Public destination: ' + endpoint + folder + '/')
     if args.dry_run:
         print('Dry run only. No key requested; no uploads.')
         return
@@ -181,14 +184,14 @@ def run(args):
     if not secret or ':' in secret or '\n' in secret or '\r' in secret:
         raise ValueError('Invalid private key')
     if not log.exists():
-        append_log(log, {'schema': 1, 'endpoint': endpoint, 'manifest_sha256': manifest_hash, 'folder': FOLDER}, 'x')
+        append_log(log, {'schema': 1, 'endpoint': endpoint, 'manifest_sha256': manifest_hash, 'folder': folder}, 'x')
     for i, filename in enumerate(todo, 1):
         content = (images / filename).read_bytes()
-        result = upload_file(filename, content, secret, endpoint)
+        result = upload_file(filename, content, secret, endpoint, folder=folder)
         append_log(log, {'file': filename, 'sha256': hashlib.sha256(content).hexdigest(), 'file_id': result['fileId']})
         if i == 1 or i == len(todo) or i % 50 == 0:
             print(f'Uploaded {i:,}/{len(todo):,}: {filename}', flush=True)
-    print('Done. Public example: ' + endpoint + FOLDER + '/' + todo[0])
+    print('Done. Public example: ' + endpoint + folder + '/' + todo[0])
     print('Upload log: ' + str(log))
 
 
@@ -199,6 +202,7 @@ def main():
     parser.add_argument('--manifest', required=True)
     parser.add_argument('--endpoint', required=True, help='Public ImageKit URL endpoint (without folder)')
     parser.add_argument('--log', required=True, help='Local JSONL upload ledger, outside images folder')
+    parser.add_argument('--folder', default=FOLDER, help='ImageKit destination folder (default /auction-bot-faces)')
     parser.add_argument('--file', help='Upload/test exactly one mapped filename')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--confirm-public-upload', action='store_true')

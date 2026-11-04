@@ -35,7 +35,7 @@ def test_uploader_dry_run_single_and_resume(tmp_path, monkeypatch, capsys):
     args.dry_run=False
     monkeypatch.setattr(u.getpass,'getpass',lambda _: 'private_test')
     uploaded=[]
-    def fake_upload(name, content, key, endpoint):
+    def fake_upload(name, content, key, endpoint, folder=u.FOLDER):
         assert key=='private_test' and endpoint==args.endpoint
         uploaded.append(name); return {'fileId': 'id-'+name}
     monkeypatch.setattr(u,'upload_file',fake_upload)
@@ -90,3 +90,19 @@ def test_endpoint_rejects_credentials_and_wrong_host():
                 'https://example.com/test','https://ik.imagekit.io/test/path',
                 'https://ik.imagekit.io/test?secret=x'):
         with pytest.raises(ValueError): u.endpoint_url(bad)
+
+
+def test_new_destination_is_explicit_and_log_bound(tmp_path,monkeypatch):
+    args=fixture_batch(tmp_path,monkeypatch)
+    args.folder='/auction-bot-cutouts'
+    monkeypatch.setattr(u.getpass,'getpass',lambda _: 'private_test')
+    uploads=[]
+    def fake_upload(name,content,key,endpoint,folder=u.FOLDER):
+        uploads.append((name,folder));return {'fileId':'id'}
+    monkeypatch.setattr(u,'upload_file',fake_upload)
+    u.run(args)
+    assert uploads==[('current-1.png','/auction-bot-cutouts')]
+    args.folder='/auction-bot-faces'
+    with pytest.raises(ValueError,match='different endpoint, folder or manifest'):u.run(args)
+    args.folder='/../other'
+    with pytest.raises(ValueError,match='simple path'):u.run(args)

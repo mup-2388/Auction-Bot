@@ -333,7 +333,7 @@ async def players(q: str = '', era: str = '', position: str = '', nation: str = 
 async def player_batch(ids: str = ''):
     requested = ids.split(',') if ids else []
     if len(requested)>100: raise HTTPException(400,'At most 100 players per request.')
-    fields=('id','name','position','club','country','ovr','face','era','club_logo')
+    fields=('id','name','position','club','country','ovr','face','face_fallback','era','club_logo')
     return [{k:p.get(k) for k in fields} for pid in requested if (p:=public_player(pid))]
 
 @app.get('/api/players/{pid}')

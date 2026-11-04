@@ -49,11 +49,15 @@ def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
 def test_imagekit_defaults_reach_search_detail_and_batch(monkeypatch):
     monkeypatch.delenv('FACE_PUBLIC_BASE_URL', raising=False)
     monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
-    expected='https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
+    monkeypatch.delenv('FACE_FALLBACK_BASE_URL', raising=False)
+    expected='https://ik.imagekit.io/Mumu/auction-bot-cutouts/current-110718.png'
+    fallback='https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
     with TestClient(app) as c:
         assert c.get('/api/players/current-0').json()['face'] == expected
         batch=c.get('/api/players/batch',params={'ids':'current-0,icon-0'}).json()
         assert [p['face'] for p in batch] == [expected, '']
+        assert [p['face_fallback'] for p in batch] == [fallback, '']
+        assert c.get('/api/players/current-0').json()['face_fallback'] == fallback
         search=c.get('/api/players',params={'q':'Mbappé'}).json()
         assert next(p for p in search['players'] if p['id']=='current-0')['face'] == expected
         assert c.get('/api/faces/current-0',follow_redirects=False).headers['location'] == expected
