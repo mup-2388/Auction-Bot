@@ -91,6 +91,8 @@ The tests cover queued auto-advance and pauses, public face mapping and silhouet
 
 The catalog and badges are copied from the old reference project at commit `08da030e2c5d1ead406f179181af57648aaa0bc9`; the owner confirmed permission to use those assets. The catalog is a historical FL26 snapshot, **not a verified current-transfer feed**. Player faces use a public image-host URL and an explicit stable catalog-key manifest, not SoFIFA name slugs. The default public base is `https://ik.imagekit.io/Mumu/auction-bot-faces`; set `FACE_PUBLIC_BASE_URL` to override it, or `off` for silhouettes. Icons are not mapped in this batch. The website falls back to a silhouette if a public image fails; Discord receives the same public image URL and may show no thumbnail if it is unavailable. The 7,179 first-batch identities are heuristic and **not visually verified**. Confirm both identity and permission for public hosting before publishing. See [ImageKit setup](planning/ImageKit-Faces-Setup.md), [R2 setup](planning/R2-Faces-Setup.md) and [research](planning/Hosting-and-Data.md).
 
+For the optional, non-destructive local transparent-copy workflow, see [transparent face setup](planning/Transparent-Faces.md). The currently hosted originals are not deleted or switched automatically.
+
 ## TheSportsDB image-candidate pilot
 
 A **separate, opt-in** lookup script can help review another potential face source. It does not download images, modify either catalogue or database, change the website/bot, or approve anyone's image. It requires Python 3.11+ and uses only the standard library. Get this version of the repository on your computer, open a terminal in its root, and on Windows run:
