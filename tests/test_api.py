@@ -30,15 +30,20 @@ def test_catalog_batch_limit_and_snapshots():
         assert c.get('/api/players/batch',params={'ids':','.join(['current-0']*101)}).status_code==400
 
 
-def test_face_endpoint_returns_safe_fallback(monkeypatch):
-    from app import faces
-    async def unavailable(_): return None
-    monkeypatch.setattr(faces,'get_face',unavailable)
+def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
+    monkeypatch.setenv('R2_PUBLIC_BASE_URL', 'https://faces.example.com/faces')
     with TestClient(app) as c:
-        r=c.get('/api/faces/current-0')
+        r=c.get('/api/faces/current-0', follow_redirects=False)
+        assert r.status_code==307
+        assert r.headers['location']=='https://faces.example.com/faces/current-110718.png'
+        assert c.get('/api/players/current-0').json()['face']==r.headers['location']
+        r=c.get('/api/faces/icon-0')
         assert r.status_code==200 and r.headers['content-type']=='image/png'
         assert r.content.startswith(b'\x89PNG')
+        assert c.get('/api/players/icon-0').json()['face']==''
         assert c.get('/api/faces/unknown').status_code==404
+        monkeypatch.delenv('R2_PUBLIC_BASE_URL')
+        assert c.get('/api/faces/current-0').content.startswith(b'\x89PNG')
 
 
 def test_main_demo_seed_replaces_only_recognized_demo(tmp_path):

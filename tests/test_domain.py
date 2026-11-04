@@ -142,32 +142,20 @@ def test_force_fill_never_assigns_players_waiting_in_queue():
     assert all(low not in item['players'] for item in d.fill_plan(s))
 
 
-def test_face_proxy_only_uses_trusted_catalog_urls(monkeypatch):
-    from app import faces
-    pid=next(pid for pid,p in CATALOG.items() if p.get('face'))
-    urls=faces.face_urls(pid)
-    assert urls and all(url.startswith('https://cdn.sofifa.net/players/') for url in urls)
-    monkeypatch.setitem(CATALOG[pid], 'face', 'https://example.com/image.png')
-    assert faces.face_urls(pid)==[]
-
-
-@pytest.mark.asyncio
-async def test_face_proxy_falls_back_and_caches(monkeypatch):
-    import httpx
-    from app import faces
-    pid=next(pid for pid,p in CATALOG.items() if p.get('face'))
-    faces._cache.clear(); requested=[]
-    def handle(request):
-        requested.append(str(request.url))
-        if len(requested)==1:return httpx.Response(404)
-        return httpx.Response(200,content=b'\x89PNG\r\n\x1a\nmock-image')
-    original=httpx.AsyncClient
-    monkeypatch.setattr(faces.httpx,'AsyncClient',lambda **kw: original(transport=httpx.MockTransport(handle),**kw))
-    assert await faces.get_face(pid)==b'\x89PNG\r\n\x1a\nmock-image'
-    assert len(requested)==2
-    assert await faces.get_face(pid)==b'\x89PNG\r\n\x1a\nmock-image'
-    assert len(requested)==2
-    faces._cache.clear()
+def test_r2_faces_use_stable_keys_and_safe_config(monkeypatch):
+    from app.catalog import face_url, public_player
+    monkeypatch.setenv('R2_PUBLIC_BASE_URL', 'https://faces.example.com/faces/')
+    assert face_url('current-0') == 'https://faces.example.com/faces/current-110718.png'
+    assert public_player('current-0')['face'] == face_url('current-0')
+    assert all(not face_url(pid) for pid, player in CATALOG.items() if player['era'] == 'icon')
+    assert face_url('unknown') == ''
+    for bad in ('http://faces.example.com', 'https://127.0.0.1', 'https://user:pass@example.com',
+                'https://abc.r2.cloudflarestorage.com', 'https://faces.example.com/../x',
+                'https://faces.example.com?secret=x', 'https://localhost'):
+        monkeypatch.setenv('R2_PUBLIC_BASE_URL', bad)
+        assert face_url('current-0') == ''
+    monkeypatch.delenv('R2_PUBLIC_BASE_URL')
+    assert face_url('current-0') == ''
 
 
 def test_lineup_after_fixtures_and_during_someone_elses_match():
