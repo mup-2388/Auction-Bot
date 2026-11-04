@@ -112,11 +112,24 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
   {fixture_id:'newer',round:2,stage:'League',home:'a',away:'b',team:'a',score:[1,0],rating:{starter:true,rating:9.3,events:{goals:1,assists:2}},performance_model:2,contributions:{goals:{value:1,complete:true},assists:{value:2,complete:true}}},
   {fixture_id:'older',round:1,stage:'League',home:'b',away:'a',team:'a',score:[1,2],rating:null,contributions:{goals:{value:2,complete:false},assists:{value:null,complete:false}}}
  ];render()});
- assert.deepEqual(await p.locator('.profile-history-summary strong').allTextContents(),['2','3','2','9.3']);
- assert((await p.locator('.profile-history-summary').textContent()).includes('1/2 COMPLETE'));
+ assert.deepEqual(await p.locator('.profile-history-summary strong').allTextContents(),['3','2','1','2','—','9.30','0','0']);
+ assert((await p.locator('.profile-history-summary').textContent()).includes('1/2 complete'));
  assert((await p.locator('.profile-recorded-contributions').textContent()).includes('Goals · incomplete'));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: partial coverage overflows`);
 
+ await p.evaluate(()=>{profileSelectedMatch=null;profileHistory=[
+  {fixture_id:'full',round:3,stage:'League',home:'a',away:'b',team:'a',score:[2,0],rating:{starter:true,rating:8,events:{goals:1,yellow_cards:1}},performance_model:2,appearance:{started:true,minutes:90}},
+  {fixture_id:'off',round:2,stage:'League',home:'a',away:'b',team:'a',score:[1,0],rating:{starter:true,rating:7,events:{}},performance_model:2,appearance:{started:true,minutes:68}},
+  {fixture_id:'on',round:1,stage:'League',home:'b',away:'a',team:'a',score:[0,0],rating:{starter:false,rating:6.5,events:{assists:1,red_cards:1}},performance_model:2,appearance:{started:false,minutes:22}}
+ ];render()});
+ assert.deepEqual(await p.locator('.profile-history-summary strong').allTextContents(),['1','1','2','3','180','7.17','1','1']);
+ for(const [fixture,minutes] of [['full','90′'],['off','68′'],['on','22′']]){
+  const row=p.locator(`[data-profile-match="${fixture}"]`);assert((await row.textContent()).includes(minutes));assert(!(await row.textContent()).includes('STARTER'));
+ }
+ const crest=await p.locator('.profile-match-crest').first().evaluate(el=>({bg:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius}));
+ assert.equal(crest.bg,'rgba(0, 0, 0, 0)');assert.equal(crest.radius,'0px');
+ await p.locator('[data-profile-match="on"]').click();assert((await p.locator('.profile-match-detail').textContent()).includes('22′ PLAYED'));
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: stats summary overflows`);
  if(width===390)await p.screenshot({path:'/home/user/history-mobile.png',fullPage:true});
  console.log(`${width}x${height}: report, sections, nested scroll, focus and profile history passed`);
  await browser.close();

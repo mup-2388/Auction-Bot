@@ -76,7 +76,7 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.locator('[data-post-player-done]').click();await p.locator('#post-match-next').click();
  await p.evaluate(()=>showPlayer('p1'));await p.locator('[data-profile-match="f"]').click();
  assert((await p.locator('.profile-match-detail').textContent()).includes('0.76'));
- assert((await p.locator('.profile-match-detail').textContent()).includes('Minutes, distance and other untracked metrics are unavailable'));
+ assert((await p.locator('.profile-match-detail').textContent()).includes('Minutes are unavailable. Distance and other untracked metrics are unavailable'));
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`${width}: horizontal overflow`);
  await p.emulateMedia({reducedMotion:'reduce'});
  const reduced=await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);assert(reduced);
