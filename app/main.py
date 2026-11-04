@@ -397,6 +397,57 @@ def recorded_contributions(match, uid, pid, row):
     return result
 
 
+def recorded_appearance(match, uid, pid, row):
+    """Derive regulation minutes only from a coherent recorded match timeline.
+
+    Added time is deliberately excluded: the simulator's numeric match clock
+    ends at 90, and its stoppage-time labels do not provide precise durations.
+    Older ambiguous timelines remain unknown rather than inventing minutes.
+    """
+    recovered = recover_report(match)
+    starters = recovered.get('starting_lineups', match.get('starting_lineups', {})).get(uid)
+    started = (pid in starters) if isinstance(starters, list) else (row.get('starter') if isinstance(row, dict) and isinstance(row.get('starter'), bool) else None)
+    result = {'started': started, 'minutes': None}
+    events = recovered.get('events')
+    final = match.get('lineups', {}).get(uid)
+    if (not isinstance(starters, list) or len(starters) != 11 or len(set(starters)) != 11
+            or not isinstance(final, list) or len(final) != 11 or not isinstance(events, list)
+            or not any(e.get('type') == 'fulltime' and e.get('minute') == 90 for e in events)):
+        return result
+    active = set(starters)
+    entered = 0 if pid in active else None
+    exited = None
+    last_minute = 0
+    for event in events:
+        if event.get('team') != uid or event.get('type') not in ('substitution', 'red_card'):
+            continue
+        minute = event.get('minute')
+        if isinstance(minute, bool) or not isinstance(minute, int) or not last_minute <= minute <= 90:
+            return result
+        last_minute = minute
+        if event['type'] == 'substitution':
+            incoming, outgoing = event.get('players_in'), event.get('players_out')
+            if (not isinstance(incoming, list) or not isinstance(outgoing, list) or not incoming
+                    or len(incoming) != len(outgoing) or len(set(incoming + outgoing)) != len(incoming + outgoing)
+                    or not set(outgoing) <= active or set(incoming) & active):
+                return result
+            if pid in outgoing:
+                if entered is None or exited is not None: return result
+                exited = minute
+            if pid in incoming:
+                if entered is not None: return result
+                entered = minute
+            active.difference_update(outgoing)
+            active.update(incoming)
+        elif event.get('player') == pid:
+            if entered is None or exited is not None: return result
+            exited = minute
+    if active != set(final) or entered is None:
+        return result
+    result['minutes'] = (exited if exited is not None else 90) - entered
+    return result
+
+
 @app.get('/api/players/{pid}/matches')
 async def player_match_history(pid: str):
     if not public_player(pid): raise HTTPException(404,'Player not found.')
@@ -404,13 +455,13 @@ async def player_match_history(pid: str):
     for match in reversed(state.get('match_history',[])):
         for uid in (match['home'],match['away']):
             row=next((r for r in match.get('ratings',{}).get(uid,[]) if r.get('player')==pid),None)
-            appeared=bool(row or pid in match.get('lineups',{}).get(uid,[]) or
-                          any((e.get('player')==pid or e.get('assist')==pid) and e.get('team')==uid for e in match.get('events',[])))
+            appeared=bool(row or pid in match.get('starting_lineups',{}).get(uid,[]) or pid in match.get('lineups',{}).get(uid,[]) or
+                          any(e.get('team')==uid and (e.get('player')==pid or e.get('assist')==pid or pid in (e.get('players_in') or []) or pid in (e.get('players_out') or [])) for e in match.get('events',[])))
             if appeared:
                 fixture=fixtures.get(match['fixture_id'],{})
                 history.append({'fixture_id':match['fixture_id'],'round':fixture.get('round'),'stage':fixture.get('stage'),'home':match['home'],'away':match['away'],
                                 'score':match['score'],'team':uid,'rating':row,
-                                'performance_model':match.get('performance_model'), 'contributions':recorded_contributions(match,uid,pid,row)})
+                                'performance_model':match.get('performance_model'), 'appearance':recorded_appearance(match,uid,pid,row), 'contributions':recorded_contributions(match,uid,pid,row)})
     return history
 
 @app.get('/api/matches/{fixture_id}')

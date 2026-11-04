@@ -367,19 +367,28 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .profile-history-kicker,.profile-history-badge,.profile-history-caption>span{font:10px JetBrains,monospace;letter-spacing:.13em;color:var(--gold)}
 .profile-history-badge{border:1px solid #6b5733;border-radius:99px;padding:6px 9px;white-space:nowrap}
 .profile-history-intro,.profile-history-message,.profile-history-footnote{font-size:11px;color:var(--muted);line-height:1.5;margin:0;padding:9px 22px 16px}
-.profile-history-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid #33313b;background:#1b1a20}
-.profile-history-summary>div{padding:15px 22px;display:flex;flex-direction:column;gap:3px;border-right:1px solid #33313b;min-width:0}
-.profile-history-summary>div:last-child{border-right:0}
-.profile-history-summary strong{font:24px var(--display);color:var(--ink)}
-.profile-history-summary span{font:9px JetBrains,monospace;letter-spacing:.08em;color:var(--muted);overflow-wrap:anywhere}
+.profile-season-card{margin:0 22px 4px;border:1px solid #3d392f;border-radius:10px;background:#1b1a20;overflow:hidden}
+.profile-season-heading{display:flex;align-items:center;gap:12px;padding:15px 20px;border-bottom:1px solid #34313a}
+.profile-season-heading>div{display:flex;flex-direction:column;gap:3px}.profile-season-heading b{font:13px var(--display);letter-spacing:.05em;color:var(--ink)}
+.profile-season-heading small{font:9px JetBrains,monospace;letter-spacing:.08em;color:var(--muted)}
+.profile-season-mark{color:var(--gold);font-size:20px}
+.profile-history-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 0;padding:16px 8px}
+.profile-history-summary>div{padding:8px 5px;display:flex;align-items:center;text-align:center;flex-direction:column;gap:6px;min-width:0}
+.profile-history-summary strong{font:20px var(--display);color:var(--ink);line-height:1.1}
+.profile-history-summary span{font-size:11px;font-weight:600;color:var(--muted)}
+.profile-history-summary small{font-size:9px;color:#a09b90}
+.profile-history-summary .profile-summary-rating{border-radius:5px;padding:3px 7px;background:#384d3f;color:#c5f2d0}
+.profile-history-summary .profile-summary-rating.excellent{background:#275753;color:#8ee8d9}.profile-history-summary .profile-summary-rating.low{background:#62423b;color:#ffd0c3}.profile-history-summary .profile-summary-rating.unavailable{background:#31313a;color:#aaa}
+.profile-summary-yellow::before,.profile-summary-red::before{content:'';display:inline-block;width:10px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-1px;background:#e9c44c}
+.profile-summary-red::before{background:#e76868}
 .profile-history-caption{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:18px 22px 10px}
 .profile-history-caption small{font-size:10px;color:var(--muted);text-align:right}
 .profile-match-list{margin:0 12px 12px;max-height:520px;overflow:auto;overscroll-behavior:contain}
 .profile-match-entry{border-bottom:1px solid #30303a}.profile-match-entry:last-child{border-bottom:0}
 .profile-match-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto 42px 14px;gap:12px;align-items:center;width:100%;min-height:68px;padding:10px;border:0;border-radius:7px;background:transparent;color:var(--ink);text-align:left}
 .profile-match-row[aria-expanded=true]{background:#30291d;color:var(--ink)}
-.profile-match-crest{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#292932;color:#e4d3ad;font-weight:700}
-.profile-match-crest img{position:absolute;width:30px;height:30px;object-fit:contain}
+.profile-match-crest{position:relative;display:grid;place-items:center;width:36px;height:36px;color:#e4d3ad;font-weight:700}
+.profile-match-crest img{position:absolute;width:36px;height:36px;object-fit:contain}
 .profile-match-opponent{min-width:0;display:flex;flex-direction:column;gap:4px}
 .profile-match-opponent strong{font-size:13px;overflow-wrap:anywhere}.profile-match-opponent small{font-size:9px;letter-spacing:.03em;color:var(--muted)}
 .profile-match-opponent .profile-match-highlights{color:var(--gold);font-weight:700}
@@ -395,10 +404,10 @@ html:has(.match-centre){scrollbar-gutter:stable}
 .profile-history-footnote{padding-top:0}
 @media(max-width:600px){
  .profile-history-heading{padding:16px 16px 0}.profile-history-intro,.profile-history-message,.profile-history-footnote{padding-left:16px;padding-right:16px}
- .profile-history-summary>div{padding:12px 9px}.profile-history-summary strong{font-size:20px}.profile-history-summary span{font-size:8px;letter-spacing:0}
+ .profile-season-card{margin-inline:16px}.profile-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-history-summary strong{font-size:19px}.profile-history-summary span{font-size:11px}
  .profile-history-caption{padding:16px 16px 8px}.profile-history-caption small{font-size:9px}
  .profile-match-list{margin:0 6px 10px;max-height:460px}.profile-match-row{grid-template-columns:30px minmax(0,1fr) auto 36px 10px;gap:6px;padding:9px 5px}
- .profile-match-crest{width:30px;height:30px}.profile-match-crest img{width:25px;height:25px}
+ .profile-match-crest{width:30px;height:30px}.profile-match-crest img{width:30px;height:30px}
  .profile-match-opponent strong{font-size:11px}.profile-match-opponent small{font-size:8px}
  .profile-match-result{gap:4px;font-size:11px}.profile-result{width:19px;height:19px}
  .profile-match-rating{font-size:11px}.profile-match-detail{margin-inline:5px;padding:12px}
