@@ -9,3 +9,6 @@ node_modules/
 
 # Local TheSportsDB lookup reports (may contain large, unreviewed candidate data)
 output/thesportsdb-*/
+
+# Local-only DF11 datasets, reports and extracted portraits
+output/df11-*/

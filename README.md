@@ -138,3 +138,49 @@ This is not the complete planned platform yet. In particular:
 Do not hold a real event until these gaps have been addressed and rehearsed. The more comprehensive product intent remains in [Project.md](Project.md).
 
 UI DOM regression tests: `npm ci --prefix tests/ui && npm test --prefix tests/ui` (Node.js required). These tests do not replace real-device testing.
+
+### Local DF11 face matching and extraction
+
+This optional **offline-after-inputs** workflow prepares a face subset without modifying the extracted pack or uploading anything. It is not connected to the website or Discord yet. It uses the catalog's PES IDs for distinct output names, and Football Manager UIDs to find images; those are different ID namespaces. Python 3 is sufficient; no Python packages are required.
+
+The sources are historical and a name, even with a matching nationality, is not proof of identity. Review the candidates **and the actual image**, particularly icons (a current manager photo may not be the playing-era photo you want). Confirm your permission covers the intended public website, Discord display, and R2 hosting before uploading; DF11's published terms and third-party image rights may require explicit permission. This workflow neither checks those rights nor publishes files.
+
+**1. Download inputs and run an initial scan.** In PowerShell, from the repository root:
+
+```powershell
+# Keep the metadata download and megapack outside the repository.
+py -3 scripts/prepare_df11_faces.py fetch-data --out "C:\DF11-work\github-players.zip"
+py -3 scripts/prepare_df11_faces.py scan --github "C:\DF11-work\github-players.zip" --out "C:\DF11-work\report-before-pack"
+```
+
+`fetch-data` uses a pinned GitHub archive and verifies its SHA-256. It creates parent directories but refuses to replace an existing file. The GitHub dataset comes from [football-manager-data-scraping](https://github.com/siddhraj1412/football-manager-data-scraping). You may instead supply its CSV directly. A small, separately sourced set of priority IDs in `data/fm_priority_ids.csv` is included in each scan, with reference links in `candidates.csv`; this is metadata, not images, and is not an automatic approval of icons.
+
+For additional coverage, download the [provided Google Drive dataset](https://drive.google.com/file/d/1hykPEZ_7FJnlPshFgxYEbLHQtCYi60nu/view) yourself, then add `--drive "C:\DF11-work\drive-players.txt"` to the `scan` command. The supported Drive format is the original UTF-8 pipe-separated `ID|Nombre Completo|...|Nacionalidad|...` text, or a ZIP containing one CSV/TXT. Do not use the GitHub page's preview as a downloaded file. Only a sample of the Drive export was inspected during development, not the full file; actual coverage will vary. The files may be large and scanning them takes time and memory.
+
+By default, the entire 12,337-player catalog is scanned and `review.csv` is sorted by descending OVR. `--top 800` restricts to the top 800 **combined current players and icons by OVR**, not necessarily the auction's first 800. The `auction_order` column records the catalog order used by the default automatic queue; nominations, skips and other auction actions can change the actual order. For maximum flexibility, scan the full catalog and sort/filter this column or OVR in the report. Never interpret a candidate count as confirmed images.
+
+**2. Once the megapack is fully extracted**, run a fresh scan into a **new** report directory, optionally including the downloaded Drive file:
+
+```powershell
+py -3 scripts/prepare_df11_faces.py scan --github "C:\DF11-work\github-players.zip" --drive "C:\DF11-work\drive-players.txt" --faces "D:\DF11 Megapack" --out "C:\DF11-work\report-with-pack"
+```
+
+Omit `--drive` and its path if you did not download that dataset. Point `--faces` at the extracted folder containing the images, not the ZIP/torrent. The script reads numeric PNG/JPG/JPEG/WEBP filenames and Football Manager `config.xml` person/portrait mappings recursively. It skips symlinks and won't choose between duplicate image files. The exact downloaded pack layout has not yet been tested; a `missing_file` result could reflect a layout or ID mismatch. `image_status` in the report applies to the suggested ID only; if you later choose another ID, `copy` checks again.
+
+**3. Review before copying.** Open `review.csv` as UTF-8 CSV in a spreadsheet/editor, preserving text values and saving as UTF-8 CSV. Keep `scan.json` and `suggestions.json` beside it unchanged. Examine `candidates.csv` (up to ten ranked candidates per player) for the candidate FM IDs, names, clubs, nationalities, date evidence, reference links and file paths. You can sort and filter the rows, but do not change `catalog_key`, `status` or `suggested_uid`; use these columns instead:
+
+- `decision`: enter `approve` to copy a verified candidate, `reject` to exclude, or leave blank to leave it pending. `likely` is only a heuristic, not an approval. All icons, single-name matches, aliases, fuzzy names, conflicts and ambiguities need review.
+- `chosen_uid`: leave blank to use the suggested FM UID, or enter the verified numeric FM UID with `approve` to choose a different candidate, including for a missing suggestion. Cross-check the player's identity, not just the name. The original suggested ID is never silently changed.
+- `chosen_file`: normally blank. If several files match one UID, first run `copy`, then use a relative path listed in `skipped.csv` here with `approve`, after inspecting it. It must be one of the files indexed for that UID; no arbitrary paths or symlinks are accepted.
+
+The report warns on unknown/conflicting nationalities and large birth-year differences. Catalog ages/clubs may be stale, so lack of a conflict is not confirmation. If you reviewed a pre-pack report, a fresh scan creates a fresh review file; transfer decisions deliberately by `catalog_key`, not by row position.
+
+**4. Copy only your approved images** to a separate, new folder:
+
+```powershell
+py -3 scripts/prepare_df11_faces.py copy --review "C:\DF11-work\report-with-pack\review.csv" --faces "D:\DF11 Megapack" --out "C:\DF11-work\ready-1"
+```
+
+`ready-1\images\` is the upload-ready image subset; `mapping.csv`, `skipped.csv` and `manifest.json` are local audit files outside that folder. Keep those reports private: the manifest contains local paths and source hashes. Check skipped rows, photos and permissions before any upload. Use a new output directory for each retry; neither an existing output nor the original pack is overwritten. The generated filenames are `current-<PES-ID>.<ext>` / `icon-<PES-ID>.<ext>`, avoiding duplicate-name collisions; `mapping.csv` records both catalog and FM IDs. A future app change is needed to use these keys and URLs.
+
+If you explicitly want a larger **unverified** batch for visual review, add `--include-likely` to `copy`: it includes unmarked `likely` rows as well as manual approvals, but not rejected or review/missing rows. `mapping.csv` marks them `likely_unverified`. Do not publish them without checking. Missing and duplicate files are skipped, not guessed. This script doesn't upload to R2 or alter application data.
