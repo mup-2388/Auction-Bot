@@ -174,7 +174,7 @@ The user supplied `LOTBG-icon-review-images.zip` via Drive, ID
 `566aab8b9a7183a212299da21b05e2f10b022b74f13e7ea523d05502171d6f9d`.
 It contains all 258 candidate source PNGs, with no skipped files. The manifest
 and all 258 PNG hashes matched the toolkit's exact candidate CSV; all images
-are 260×310. No other Drive files were inspected for this task.
+are 260×310. No unrelated Drive files were inspected.
 
 The original and MODNet output for each of the 258 candidates were inspected
 in nine side-by-side contact sheets. Many portraits are consistent with the
