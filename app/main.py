@@ -492,6 +492,55 @@ async def scorers():
                 key=(event['player'],event['team']); totals[key]=totals.get(key,0)+1
     return [{'player_id':pid,'manager_id':uid,'goals':count} for (pid,uid),count in sorted(totals.items(),key=lambda x:(-x[1],x[0]))]
 
+@app.get('/api/leaderboards')
+async def leaderboards():
+    """Aggregate only recorded completed-match contributions, per player and team.
+
+    Goal/assist recovery follows the same conservative rules as player history;
+    successful challenges and saves require the newer detailed counters. Older
+    matches can contribute known goals/assists but may have incomplete records.
+    """
+    matches=store.read().get('match_history',[])
+    totals={key:{} for key in ('goals','assists','tackles','saves')}
+    partial={key:False for key in totals}
+    for match in matches:
+        events=match.get('events') if isinstance(match.get('events'),list) else []
+        ratings=match.get('ratings') if isinstance(match.get('ratings'),dict) else {}
+        for uid in (match.get('home'),match.get('away')):
+            if not uid: continue
+            rows={r['player']:r for r in ratings.get(uid,[]) if isinstance(r,dict) and r.get('player')}
+            candidates=set(rows)
+            for event in events:
+                if isinstance(event,dict) and event.get('team')==uid:
+                    candidates.update(x for x in (event.get('player'),event.get('assist')) if x)
+            score=match.get('score'); index=0 if uid==match.get('home') else 1
+            team_score=score[index] if isinstance(score,list) and len(score)==2 else None
+            goal_events=[e for e in events if isinstance(e,dict) and e.get('team')==uid and e.get('type')=='goal']
+            if type(team_score) is not int or len(goal_events)<team_score or any(not e.get('player') for e in goal_events):
+                partial['goals']=partial['assists']=True
+            if match.get('performance_model')!=2 or not rows:
+                partial['tackles']=partial['saves']=True
+                if team_score and not candidates: partial['assists']=True
+            for pid in candidates:
+                row=rows.get(pid); contribution=recorded_contributions(match,uid,pid,row)
+                for key in ('goals','assists'):
+                    item=contribution[key]
+                    if not item['complete']: partial[key]=True
+                    if item['value']:
+                        totals[key][(pid,uid)]=totals[key].get((pid,uid),0)+item['value']
+                counts=(row or {}).get('events')
+                if match.get('performance_model')==2 and isinstance(counts,dict):
+                    for key,field in (('tackles','tackles_won'),('saves','saves')):
+                        value=counts.get(field,0)
+                        if type(value) is int and value>0:
+                            totals[key][(pid,uid)]=totals[key].get((pid,uid),0)+value
+                        elif type(value) is not int or value<0: partial[key]=True
+                elif row:
+                    partial['tackles']=partial['saves']=True
+    return {'metrics':{key:[{'player_id':pid,'manager_id':uid,'value':count}
+                           for (pid,uid),count in sorted(rows.items(),key=lambda x:(-x[1],x[0]))]
+                       for key,rows in totals.items()}, 'partial':partial,'matches':len(matches)}
+
 @app.get('/api/tactics-config')
 async def tactics_config():
     from app.tactics import config
