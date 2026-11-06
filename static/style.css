@@ -652,3 +652,9 @@ body.post-match-open #toast{z-index:260}
 .report-face-events .report-missed-ball{width:15px;height:15px;flex:none}
 .report-roster-avatar .report-face-events .report-missed-ball{width:13px;height:13px}
 @media(max-width:700px){.report-pitch-avatar .report-face-events .report-missed-ball{width:13px;height:13px}}
+/* Penalty saves occupy their own upper-left stack, separate from all other badges. */
+.report-face-events.saves{bottom:calc(100% - 16px);left:-10px}
+.report-roster-avatar .report-face-events.saves{bottom:calc(100% - 14px);left:-7px}
+.report-face-events .report-save-glove{width:18px;height:18px}
+.report-roster-avatar .report-face-events .report-save-glove{width:15px;height:15px}
+@media(max-width:700px){.report-pitch-avatar .report-face-events.saves{bottom:calc(100% - 14px);left:-8px}}

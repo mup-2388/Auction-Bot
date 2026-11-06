@@ -60,7 +60,7 @@ async function receive(s){
   // canvas and crowd animations do not restart before the report appears.
   if((s.type==='match_patch'||finished)&&page==='match'&&document.querySelector('#pitch-canvas'))patchMatchPage();else scheduleRender();
   if(outcome)showAuctionResult(outcome);
-  if(finished){clearTimeout(fulltimeDelayTimer);const wait=page==='match'&&finished.quick_sim?.status!=='complete'?Math.max(0,Number(finished.world?.duration||0)*1000):0;fulltimeDelayTimer=setTimeout(()=>showFullTime(finished),wait)}
+  if(finished){clearTimeout(fulltimeDelayTimer);const wait=page==='match'&&finished.quick_sim?.status!=='complete'?Math.max(0,Number(finished.world?.duration||0)*1000+150):0;fulltimeDelayTimer=setTimeout(()=>showFullTime(finished),wait)}
 }
 function showAuctionResult(lot){
   const p=player(lot.player_id),winner=lot.leader&&state.managers[lot.leader],el=document.querySelector('#sale-notice');
@@ -76,10 +76,12 @@ function firstPostMatchTeam(match){
 }
 // Locally hosted rendering of the requested SVG Repo CC0 boot; see icon notice.
 const assistBoot=()=>`<img class="assist-boot" src="/assets/icons/soccer-shoe-134061.svg" alt="Assist">`;
-const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
-function playerMatchBreakdown(row,model,minutes=null,profile=false){
+const performanceFields=[['goals','Goals'],['penalty_goals','Penalty goals'],['assists','Assists'],['shots','Shots'],['shots_on_target','Shots on target'],['xg','xG'],['xa','xA'],['passes','Passes attempted'],['completed_passes','Passes completed'],['failed_passes','Out/intercepted passes'],['tackles','Challenges'],['tackles_won','Challenges won'],['interceptions','Interceptions'],['blocks','Blocks'],['saves','Saves'],['penalties_saved','Penalties saved'],['fouls','Fouls'],['offsides','Offsides'],['yellow_cards','Yellow cards'],['red_cards','Red cards'],['missed_shots','Shots wide/out'],['missed_penalties','Penalties missed']];
+function playerMatchBreakdown(row,model,minutes=null,profile=false,keeper=false){
  if(!row?.events)return '<p class="post-unavailable">Detailed player statistics were not recorded for this match.</p>';
- const counts=row.events,fields=performanceFields.filter(([k])=>model===2||Object.hasOwn(counts,k));
+ const counts=row.events,keeperKeys=['saves','penalties_saved','passes','completed_passes','failed_passes','interceptions','blocks','fouls','yellow_cards','red_cards','goals','assists'];
+ const allFields=keeper?keeperKeys.map(k=>performanceFields.find(([key])=>key===k)).filter(Boolean):performanceFields;
+ const fields=allFields.filter(([k])=>k==='penalties_saved'?Object.hasOwn(counts,k):model===2||Object.hasOwn(counts,k));
  return `<div class="player-match-summary"><b>${profile?(Number.isInteger(minutes)?`${minutes}′ PLAYED`:'MINUTES UNAVAILABLE'):(row.starter===true?'STARTER':row.starter===false?'SUBSTITUTE':'APPEARANCE')}</b><b>${row.rating!=null&&Number.isFinite(Number(row.rating))?`RATING ${Number(row.rating).toFixed(1)}`:'RATING UNAVAILABLE'}</b></div><div class="player-match-stats">${fields.map(([k,label])=>`<div><span>${label}</span><b>${k==='xg'||k==='xa'?Number(counts[k]||0).toFixed(2):esc(counts[k]??0)}</b></div>`).join('')}</div><p class="post-rating-note">${model===2?`Recorded match events; xG and xA are game estimates. ${Number.isInteger(minutes)?`Played ${minutes}′ on the regulation clock. `:'Minutes are unavailable. '}Distance and other untracked metrics are unavailable.`:'Only previously recorded counters are shown; other statistics are unavailable.'}</p>`;
 }
 function profileMatchHistory(){
@@ -104,10 +106,10 @@ function profileMatchHistory(){
  const starts=metric(x=>{const v=x.appearance?.started??x.rating?.starter;return typeof v==='boolean'?Number(v):null},knownNumber);
  const minutes=metric(x=>x.appearance?.minutes,knownNumber);
  const cards=key=>{const data=profileHistory.map(x=>{const ev=x.rating?.events;if(!ev)return {value:null,complete:false};const v=Object.hasOwn(ev,key)?ev[key]:x.performance_model===2?0:null;return {value:v,complete:x.performance_model===2&&knownNumber(v)}});const known=data.filter(x=>knownNumber(x.value));return {value:known.length?known.reduce((sum,x)=>sum+x.value,0):'—',complete:data.filter(x=>x.complete).length}};
- const yellows=cards('yellow_cards'),reds=cards('red_cards');
+ const yellows=cards('yellow_cards'),reds=cards('red_cards'),saves=cards('saves'),passes=cards('completed_passes'),isKeeper=player(detailId)?.position==='GK';
  const cell=(label,value,coverage,klass='')=>`<div><strong class="${klass}">${value}</strong><span>${label}</span>${coverage<profileHistory.length?`<small>${coverage}/${profileHistory.length} complete</small>`:''}</div>`;
  const ratingClass=average==='—'?'unavailable':Number(average)>=8?'excellent':Number(average)<6?'low':'normal';
- const summary=`<section class="profile-season-card" aria-label="Recorded player statistics"><div class="profile-season-heading"><span class="profile-season-mark" aria-hidden="true">✦</span><div><b>PLAYER STATISTICS</b><small>ALL RECORDED MATCHES</small></div></div><div class="profile-history-summary">${cell('Goals',goals.value,goals.complete)}${cell('Assists',assists.value,assists.complete)}${cell('Started',starts.value,starts.complete)}${cell('Matches',profileHistory.length,profileHistory.length)}${cell('Minutes played',minutes.value,minutes.complete)}${cell('Rating',average,rated.length,'profile-summary-rating '+ratingClass)}${cell('Yellow cards',yellows.value,yellows.complete,'profile-summary-yellow')}${cell('Red cards',reds.value,reds.complete,'profile-summary-red')}</div></section>`;
+ const summary=`<section class="profile-season-card" aria-label="Recorded player statistics"><div class="profile-season-heading"><span class="profile-season-mark" aria-hidden="true">✦</span><div><b>PLAYER STATISTICS</b><small>ALL RECORDED MATCHES</small></div></div><div class="profile-history-summary">${isKeeper?cell('Saves',saves.value,saves.complete)+cell('Passes completed',passes.value,passes.complete):cell('Goals',goals.value,goals.complete)+cell('Assists',assists.value,assists.complete)}${cell('Started',starts.value,starts.complete)}${cell('Matches',profileHistory.length,profileHistory.length)}${cell('Minutes played',minutes.value,minutes.complete)}${cell('Rating',average,rated.length,'profile-summary-rating '+ratingClass)}${cell('Yellow cards',yellows.value,yellows.complete,'profile-summary-yellow')}${cell('Red cards',reds.value,reds.complete,'profile-summary-red')}</div></section>`;
  const rows=profileHistory.map(x=>{
   const isHome=x.team===x.home,opponent=isHome?x.away:x.home,opponentName=name(opponent),own=x.score?.[isHome?0:1],other=x.score?.[isHome?1:0];
   const valid=Number.isFinite(own)&&Number.isFinite(other),result=valid?(own>other?'W':own<other?'L':'D'):'—';
@@ -115,9 +117,9 @@ function profileMatchHistory(){
   const rating=x.rating?.rating!=null&&Number.isFinite(Number(x.rating.rating))?Number(x.rating.rating):null;
   const grade=rating===null?'unavailable':rating>=8?'excellent':rating<6?'low':'normal';
   const counts={goals:contribution(x,'goals').value,assists:contribution(x,'assists').value},highlights=[counts.goals?`${esc(counts.goals)} G`:null,counts.assists?`${esc(counts.assists)} A`:null].filter(Boolean).join(' · '),highlightLabel=[counts.goals?`${esc(counts.goals)} goals`:null,counts.assists?`${esc(counts.assists)} assists`:null].filter(Boolean).join(', ');
-  const selected=x.fixture_id===profileSelectedMatch,detailId=`profile-match-detail-${x.fixture_id}`;
+  const selected=x.fixture_id===profileSelectedMatch,historyDetailId=`profile-match-detail-${x.fixture_id}`;
   const legacyContributions=x.performance_model!==2||!x.rating?.events?`<div class="profile-recorded-contributions"><b>RECORDED GOAL CONTRIBUTIONS</b><div class="player-match-stats">${['goals','assists'].map(key=>{const item=contribution(x,key);return `<div><span>${key==='goals'?'Goals':'Assists'}${item.complete?'':' · incomplete'}</span><b>${item.value==null?'—':esc(item.value)}</b></div>`}).join('')}</div><small>Recorded match events and available counters; incomplete counts may be higher.</small></div>`:'';
-  return `<div class="profile-match-entry"><button class="profile-match-row" data-profile-match="${esc(x.fixture_id)}" aria-expanded="${selected}" ${selected?`aria-controls="${esc(detailId)}"`:""}><span class="profile-match-crest"><b aria-hidden="true">${esc(opponentName.slice(0,1).toUpperCase())}</b><img src="${esc(clubLogo(opponentName))}" alt="" onload="this.previousElementSibling.hidden=true" onerror="this.style.visibility='hidden'"></span><span class="profile-match-opponent"><strong>${esc(opponentName)}</strong><small>${esc(x.stage||'MATCH')}${x.round!=null?` · MD${esc(x.round)}`:''} · ${isHome?'HOME':'AWAY'}${Number.isInteger(x.appearance?.minutes)?` · ${x.appearance.minutes}′`:' · MINUTES UNAVAILABLE'}</small>${highlights?`<small class="profile-match-highlights" aria-label="${highlightLabel}">${highlights}</small>`:''}</span><span class="profile-match-result"><span class="profile-result ${result.toLowerCase()}" aria-label="${esc(resultText)}">${result}</span><b aria-label="${valid?`Team score ${own} to ${other}`:'Score unavailable'}">${score}</b></span><span class="profile-match-rating ${grade}" aria-label="${rating===null?'Rating unavailable':`Rating ${rating.toFixed(1)}`}">${rating===null?'—':rating.toFixed(1)}</span><span class="profile-match-chevron" aria-hidden="true">${selected?'−':'+'}</span></button>${selected?`<div class="profile-match-detail" id="${esc(detailId)}"><div class="profile-match-detail-head"><div><span>PLAYER PERFORMANCE</span><h3>MATCH BREAKDOWN</h3></div><small>${esc(name(x.team))} vs ${esc(opponentName)}</small></div>${playerMatchBreakdown(x.rating,x.performance_model,x.appearance?.minutes,true)}${legacyContributions}</div>`:''}</div>`;
+  return `<div class="profile-match-entry"><button class="profile-match-row" data-profile-match="${esc(x.fixture_id)}" aria-expanded="${selected}" ${selected?`aria-controls="${esc(historyDetailId)}"`:""}><span class="profile-match-crest"><b aria-hidden="true">${esc(opponentName.slice(0,1).toUpperCase())}</b><img src="${esc(clubLogo(opponentName))}" alt="" onload="this.previousElementSibling.hidden=true" onerror="this.style.visibility='hidden'"></span><span class="profile-match-opponent"><strong>${esc(opponentName)}</strong><small>${esc(x.stage||'MATCH')}${x.round!=null?` · MD${esc(x.round)}`:''} · ${isHome?'HOME':'AWAY'}${Number.isInteger(x.appearance?.minutes)?` · ${x.appearance.minutes}′`:' · MINUTES UNAVAILABLE'}</small>${highlights?`<small class="profile-match-highlights" aria-label="${highlightLabel}">${highlights}</small>`:''}</span><span class="profile-match-result"><span class="profile-result ${result.toLowerCase()}" aria-label="${esc(resultText)}">${result}</span><b aria-label="${valid?`Team score ${own} to ${other}`:'Score unavailable'}">${score}</b></span><span class="profile-match-rating ${grade}" aria-label="${rating===null?'Rating unavailable':`Rating ${rating.toFixed(1)}`}">${rating===null?'—':rating.toFixed(1)}</span><span class="profile-match-chevron" aria-hidden="true">${selected?'−':'+'}</span></button>${selected?`<div class="profile-match-detail" id="${esc(historyDetailId)}"><div class="profile-match-detail-head"><div><span>PLAYER PERFORMANCE</span><h3>MATCH BREAKDOWN</h3></div><small>${esc(name(x.team))} vs ${esc(opponentName)}</small></div>${playerMatchBreakdown(x.rating,x.performance_model,x.appearance?.minutes,true,player(detailId)?.position==='GK')}${legacyContributions}</div>`:''}</div>`;
  }).join('');
  return `${summary}<div class="profile-history-caption"><span>RECENT MATCHES</span><small>Most recent first · Score shown from player's team</small></div><div class="profile-match-list" tabindex="0" role="region" aria-label="Match history">${rows}</div><p class="profile-history-footnote">Based on recorded appearances across all competitions. Minutes use the regulation clock (0–90), excluding added time; incomplete timelines are unavailable. Ratings are game estimates.${!full?' Goals and assists include known contributions from incomplete matches; totals may be higher.':''} Coverage is shown wherever records are incomplete; partial totals may be higher.</p>`;
 }
@@ -181,7 +183,8 @@ function reportPlayerEvents(m,uid,pid){
    const detail=postGoalInfo(events,i,uid);
    if(e.player===pid)out.push({kind:'goal',label:detail.penalty?'Penalty goal':'Goal',minute:reportMinute(e)});
    if(detail.assist===pid)out.push({kind:'assist',label:'Assist',minute:reportMinute(e)});
-  }else if(e.player===pid&&e.set_piece==='penalty'&&((e.type==='shot'&&['off_target','out','saved','blocked'].includes(e.outcome))||(['save','catch'].includes(e.type)&&!e.outcome)))out.push({kind:'missed_penalty',label:'Missed penalty',minute:reportMinute(e)});
+  }else if(e.player===pid&&e.type==='save'&&(e.penalty_save===true||(m.engine_version?.startsWith('spatial-')&&events[i-1]?.type==='shot'&&events[i-1].set_piece==='penalty'&&events[i-1].outcome==='saved'&&events[i-1].team!==uid&&events[i-1].minute===e.minute)))out.push({kind:'penalty_save',label:'Penalty saved',minute:reportMinute(e)});
+  else if(e.player===pid&&e.set_piece==='penalty'&&((e.type==='shot'&&['off_target','out','saved','blocked'].includes(e.outcome))||(['save','catch'].includes(e.type)&&!e.outcome)))out.push({kind:'missed_penalty',label:'Missed penalty',minute:reportMinute(e)});
   else if(e.player===pid&&['yellow_card','red_card'].includes(e.type))out.push({kind:e.type,label:e.type==='yellow_card'?'Yellow card':'Red card',minute:reportMinute(e)});
   else if(e.type==='substitution'){
    if(Array.isArray(e.players_in)?e.players_in.includes(pid):e.player===pid)out.push({kind:'sub_in',label:'Substituted on',minute:reportMinute(e)});
@@ -189,13 +192,15 @@ function reportPlayerEvents(m,uid,pid){
   }
  });
  // Older spatial reports may have only a reliable aggregate, without minutes.
+ const saved=Number(reportRating(m,uid,pid)?.events?.penalties_saved);
+ if(Number.isSafeInteger(saved)&&saved>0){for(let n=out.filter(e=>e.kind==='penalty_save').length;n<saved;n++)out.push({kind:'penalty_save',label:'Penalty saved',minute:''})}
  const count=Number(reportRating(m,uid,pid)?.events?.missed_penalties);
  if(Number.isSafeInteger(count)&&count>0){for(let n=out.filter(e=>e.kind==='missed_penalty').length;n<count;n++)out.push({kind:'missed_penalty',label:'Missed penalty',minute:''})}
  return out;
 }
 function reportEventIcon(item){
  const title=`${item.label}${item.minute?' · '+item.minute:''}`;
- const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<img class="report-ball" src="/assets/icons/soccer-ball-77569.svg" alt="">':item.kind==='missed_penalty'?'<img class="report-missed-ball" src="/assets/icons/missed-penalty.svg?v=goalpost-1" alt="">':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
+ const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<img class="report-ball" src="/assets/icons/soccer-ball-77569.svg" alt="">':item.kind==='penalty_save'?'<img class="report-save-glove" src="/assets/icons/penalty-save.svg" alt="">':item.kind==='missed_penalty'?'<img class="report-missed-ball" src="/assets/icons/missed-penalty.svg?v=goalpost-1" alt="">':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
  return `<span class="report-event-icon ${esc(item.kind)}" role="img" aria-label="${esc(title)}" title="${esc(title)}">${graphic}${item.kind.startsWith('sub_')&&item.minute?`<b>${esc(item.minute)}</b>`:''}</span>`;
 }
 function reportRating(m,uid,pid){return (m.ratings?.[uid]||[]).find(r=>r.player===pid)}
@@ -208,9 +213,9 @@ function reportPitchName(value){const words=String(value||'').trim().split(/\s+/
 function reportPlayerButton(m,uid,pid,position='',pitch=false){
  const p=player(pid),row=reportRating(m,uid,pid),events=reportPlayerEvents(m,uid,pid),preview=!!m.preview;
  const description=[p.name,position,!preview?(row?.rating!=null&&Number.isFinite(Number(row.rating))?`rating ${Number(row.rating).toFixed(1)}`:'rating unavailable'):null,...events.map(x=>`${x.label}${x.minute?' '+x.minute:''}`)].filter(Boolean).join(', ');
- const goals=events.filter(e=>e.kind==='goal').map(reportEventIcon).join(''),assists=events.filter(e=>e.kind==='assist').map(reportEventIcon).join(''),misses=events.filter(e=>e.kind==='missed_penalty').map(reportEventIcon).join('');
- const others=events.filter(e=>e.kind!=='goal'&&e.kind!=='assist'&&e.kind!=='missed_penalty').map(reportEventIcon).join('');
- const faceEvents=`${goals?`<span class="report-face-events goals" aria-hidden="true">${goals}</span>`:''}${assists?`<span class="report-face-events assists" aria-hidden="true">${assists}</span>`:''}${misses?`<span class="report-face-events misses" aria-hidden="true">${misses}</span>`:''}`;
+ const goals=events.filter(e=>e.kind==='goal').map(reportEventIcon).join(''),assists=events.filter(e=>e.kind==='assist').map(reportEventIcon).join(''),misses=events.filter(e=>e.kind==='missed_penalty').map(reportEventIcon).join(''),saves=events.filter(e=>e.kind==='penalty_save').map(reportEventIcon).join('');
+ const others=events.filter(e=>e.kind!=='goal'&&e.kind!=='assist'&&e.kind!=='missed_penalty'&&e.kind!=='penalty_save').map(reportEventIcon).join('');
+ const faceEvents=`${goals?`<span class="report-face-events goals" aria-hidden="true">${goals}</span>`:''}${assists?`<span class="report-face-events assists" aria-hidden="true">${assists}</span>`:''}${misses?`<span class="report-face-events misses" aria-hidden="true">${misses}</span>`:''}${saves?`<span class="report-face-events saves" aria-hidden="true">${saves}</span>`:''}`;
  if(pitch){
   return `<button class="report-pitch-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}" title="${esc(description)}"><span class="report-pitch-avatar">${img(p.face,'report-player-face',p.face_fallback)}${preview?'':reportRatingBadge(row)}${faceEvents}</span><span class="report-pitch-name">${esc(reportPitchName(p.name))}</span>${others?`<span class="report-player-icons" aria-hidden="true">${others}</span>`:''}</button>`;
  }
@@ -312,7 +317,7 @@ function showPostMatchPlayer(uid,pid,origin=null){
  if(!postMatchPlayer)postPlayerOrigin=origin||document.activeElement;
  postMatchPlayer={uid,pid};const p=player(pid),row=reportRating(postMatch,uid,pid),overlay=document.querySelector('#fulltime-notice');
  let popup=overlay.querySelector('.report-player-overlay');if(!popup){popup=document.createElement('div');popup.className='report-player-overlay';popup.dataset.playerOverlay='';overlay.appendChild(popup)}
- popup.innerHTML=`<div class="report-player-dialog" role="dialog" aria-modal="true" aria-labelledby="report-player-title"><header class="report-player-head"><button class="report-player-nav" data-post-player-nav="prev" aria-label="Previous player" ${index===0?'disabled':''}>‹</button><div>${img(p.face,'report-player-large',p.face_fallback)}${reportRatingBadge(row)}<h3 id="report-player-title">${esc(p.name)}</h3><span>${esc(name(uid))} · ${esc(p.position||'Player')}</span></div><button class="report-player-nav" data-post-player-nav="next" aria-label="Next player" ${index===people.length-1?'disabled':''}>›</button></header><div class="report-player-details" tabindex="0" role="region" aria-label="Player match statistics">${postMatch.preview?'<p class="post-unavailable">Match statistics will be available after the match.</p>':playerMatchBreakdown(row,postMatch.performance_model)}</div><footer class="report-player-footer"><span>Recorded match statistics</span><button class="btn primary" data-post-player-done>DONE</button></footer></div>`;
+ popup.innerHTML=`<div class="report-player-dialog" role="dialog" aria-modal="true" aria-labelledby="report-player-title"><header class="report-player-head"><button class="report-player-nav" data-post-player-nav="prev" aria-label="Previous player" ${index===0?'disabled':''}>‹</button><div>${img(p.face,'report-player-large',p.face_fallback)}${reportRatingBadge(row)}<h3 id="report-player-title">${esc(p.name)}</h3><span>${esc(name(uid))} · ${esc(p.position||'Player')}</span></div><button class="report-player-nav" data-post-player-nav="next" aria-label="Next player" ${index===people.length-1?'disabled':''}>›</button></header><div class="report-player-details" tabindex="0" role="region" aria-label="Player match statistics">${postMatch.preview?'<p class="post-unavailable">Match statistics will be available after the match.</p>':playerMatchBreakdown(row,postMatch.performance_model,null,false,p.position==='GK')}</div><footer class="report-player-footer"><span>Recorded match statistics</span><button class="btn primary" data-post-player-done>DONE</button></footer></div>`;
  popup.querySelector('[data-post-player-done]').focus({preventScroll:true});
 }
 function closePostMatchPlayer(){
@@ -539,22 +544,35 @@ function pitchBounds(w,h){
 }
 function startPitch(){
  if(pitchLoop)return;pitchLoop=true;
- let matchId=null,seen=0,queue=[],current=null,players={},ball=[.5,.5],lastTime=0,worldPacket=null,worldStart=0,worldDuration=1000;
+ let matchId=null,seen=0,queue=[],current=null,players={},ball=[.5,.5],lastTime=0,worldPacket=null,worldStart=0,worldDuration=1000,worldQueue=[],lastWorldSequence=null,ballHeight=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function frame(t){
   const canvas=document.querySelector('#pitch-canvas'),m=state?.match;
   if(!canvas||page!=='match'||!m){pitchLoop=false;return}
   if(m.world?.frames?.length){
-    if(matchId!==m.id){matchId=m.id;worldPacket=null;players={};ball=[.5,.5];lastTime=0}
-    if(!worldPacket||worldPacket.sequence!==m.world.sequence){worldPacket=m.world;worldStart=t;worldDuration=Math.max(200,(m.world.duration||1)*1000)}
+    if(matchId!==m.id){matchId=m.id;worldPacket=null;worldQueue=[];lastWorldSequence=null;players={};ball=[.5,.5];ballHeight=0;lastTime=0}
+    if(lastWorldSequence!==m.world.sequence){
+      lastWorldSequence=m.world.sequence;worldQueue.push(m.world);
+      // A sleeping/background tab must not replay an indefinitely stale match.
+      if(worldQueue.length>3){worldQueue=[worldQueue.at(-1)];worldPacket=null}
+    }
     if(m.status==='paused'&&lastTime)worldStart+=t-lastTime;
+    if(!worldPacket){worldPacket=worldQueue.shift();worldStart=t+(reduced?0:120);worldDuration=Math.max(50,(worldPacket.duration||1)*1000)}
+    if(m.status!=='paused')while(worldQueue.length&&t>=worldStart+worldDuration){
+      const end=worldStart+worldDuration;worldPacket=worldQueue.shift();worldStart=Math.max(end,t-120);worldDuration=Math.max(50,(worldPacket.duration||1)*1000);
+    }
     lastTime=t;
-    const frames=worldPacket.frames, progress=reduced?frames.length-1:Math.min(frames.length-1,Math.max(0,(t-worldStart)/worldDuration*(frames.length-1)));
-    const i=Math.floor(progress), f=progress-i, one=frames[i], two=frames[Math.min(i+1,frames.length-1)];
+    const frames=worldPacket.frames, progress=reduced?1:Math.min(1,Math.max(0,(t-worldStart)/worldDuration));
+    const stamp=(frame,index)=>Number.isFinite(frame.at)?frame.at:index/Math.max(1,frames.length-1);
+    let i=0;while(i<frames.length-1&&stamp(frames[i+1],i+1)<=progress)i++;
+    const one=frames[i],two=frames[Math.min(i+1,frames.length-1)],a=stamp(one,i),b=stamp(two,Math.min(i+1,frames.length-1));
+    const f=b>a?Math.max(0,Math.min(1,(progress-a)/(b-a))):0;
     players={};for(const uid of [m.home,m.away])players[uid]=(one.players[uid]||[]).map((p,j)=>{const q=two.players[uid]?.[j];if(!p||!q)return q||null;return [p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]});
     ball=[one.ball[0]+(two.ball[0]-one.ball[0])*f,one.ball[1]+(two.ball[1]-one.ball[1])*f];
+    ballHeight=(Number(one.lob_height)||0)+((Number(two.lob_height)||0)-(Number(one.lob_height)||0))*f;
     const caption=document.querySelector('#visual-caption');if(caption)caption.textContent='Spatial simulation · numbers are lineup slots, not shirt numbers';
   }else{
+  ballHeight=0;
   if(matchId!==m.id){matchId=m.id;const last=m.events.filter(e=>e.visual).at(-1);seen=m.events.at(-1)?.id||0;queue=last?[last]:[];current=null;players={};ball=[.5,.5]}
   for(const e of m.events){if(e.id>seen){seen=e.id;if(e.visual)queue.push(e)}}
   if(queue.length>3){const goal=[...queue].reverse().find(e=>e.type==='goal');const latest=queue.at(-1);queue=goal&&goal!==latest?[goal,latest]:[latest];current=null}
@@ -564,7 +582,7 @@ function startPitch(){
   lastTime=t;
   let progress=current?(reduced||m.status==='paused'?1:Math.min(1,(t-current.start)/(1400/Math.max(1,m.speed)))):1;
   const ease=progress<.5?2*progress*progress:1-Math.pow(-2*progress+2,2)/2;
-  if(current){const v=current.e.visual;const next={};for(const uid of [m.home,m.away]){next[uid]=(v.players[uid]||[]).map((p,i)=>{let prev=current.fromPlayers[uid]?.[i]||p;return [prev[0]+(p[0]-prev[0])*ease,prev[1]+(p[1]-prev[1])*ease]})}players=next;ball=[v.from[0]+(v.to[0]-v.from[0])*ease,v.from[1]+(v.to[1]-v.from[1])*ease];const caption=document.querySelector('#visual-caption');if(caption)caption.textContent=`${current.e.minute}′ · ${current.e.text}`;document.querySelectorAll('.event-log [data-event-id]').forEach(el=>el.classList.toggle('showing',Number(el.dataset.eventId)===current.e.id));if(progress>=1)current=null;}
+  if(current){const v=current.e.visual;const next={};for(const uid of [m.home,m.away]){next[uid]=(v.players[uid]||[]).map((p,i)=>{let prev=current.fromPlayers[uid]?.[i]||p;return [prev[0]+(p[0]-prev[0])*ease,prev[1]+(p[1]-prev[1])*ease]})}players=next;ball=[v.from[0]+(v.to[0]-v.from[0])*progress,v.from[1]+(v.to[1]-v.from[1])*progress];const caption=document.querySelector('#visual-caption');if(caption)caption.textContent=`${current.e.minute}′ · ${current.e.text}`;document.querySelectorAll('.event-log [data-event-id]').forEach(el=>el.classList.toggle('showing',Number(el.dataset.eventId)===current.e.id));if(progress>=1)current=null;}
   }
   const box=canvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2),w=Math.max(1,box.width),h=Math.max(1,box.height);
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
@@ -581,7 +599,7 @@ function startPitch(){
    // The original compact markers and fixed-size numerals, now also shown on narrow pitches.
    positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]))});
   }
-  c.beginPath();c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=1;c.arc(X(ball[0]),Y(ball[1]),4,0,Math.PI*2);c.fill();c.stroke();
+  c.beginPath();c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=1;c.arc(X(ball[0]),Y(ball[1]),4*(1+.2*Math.min(1,Math.max(0,ballHeight)/4)),0,Math.PI*2);c.fill();c.stroke();
   requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }
