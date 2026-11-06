@@ -34,14 +34,16 @@ def endpoint_url(value):
     return value
 
 
-def preflight(mapping_path, images, manifest_path):
-    """Verify all 7,179 mapped filenames and sizes before any network requests."""
+def preflight(mapping_path, images, manifest_path, supplemental=False):
+    """Validate an exact batch; the original batch remains fixed at 7,179."""
     images = Path(images)
     if not images.is_dir() or images.is_symlink():
         raise ValueError('Images folder must be an existing non-symlink directory')
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
-    if not isinstance(manifest, dict) or len(manifest) != BATCH_SIZE:
+    if not isinstance(manifest, dict) or (not supplemental and len(manifest) != BATCH_SIZE):
         raise ValueError('Expected the 7,179-player first-batch manifest')
+    if supplemental and not 1 <= len(manifest) <= 5000:
+        raise ValueError('Supplemental manifest must contain 1–5,000 players')
     entries = {}
     with Path(mapping_path).open(encoding='utf-8-sig', newline='') as f:
         reader = csv.DictReader(f)
@@ -65,7 +67,7 @@ def preflight(mapping_path, images, manifest_path):
                     raise ValueError(f'Not a PNG: {filename}')
             entries[key] = filename
     if entries != manifest:
-        raise ValueError('Mapping does not exactly match the first-batch manifest')
+        raise ValueError('Mapping does not exactly match the batch manifest')
     names = set(entries.values())
     if len(names) != len(entries) or {p.name for p in images.iterdir()} != names:
         raise ValueError('Images folder has duplicate, missing or unexpected files')
@@ -156,7 +158,7 @@ def run(args):
     folder = getattr(args, 'folder', FOLDER)
     if not re.fullmatch(r'/[a-zA-Z0-9_-]+', folder):
         raise ValueError('Folder must be one simple path, such as /auction-bot-cutouts')
-    names = preflight(args.mapping, args.images, args.manifest)
+    names = preflight(args.mapping, args.images, args.manifest, supplemental=getattr(args, 'supplemental', False))
     images = Path(args.images).resolve()
     log = Path(args.log).absolute()
     resolved_log = log.resolve()
@@ -206,6 +208,7 @@ def main():
     parser.add_argument('--file', help='Upload/test exactly one mapped filename')
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--confirm-public-upload', action='store_true')
+    parser.add_argument('--supplemental', action='store_true', help='Explicitly validate a separate smaller recovery batch')
     args = parser.parse_args()
     try: run(args)
     except (ValueError, RuntimeError, OSError, json.JSONDecodeError) as exc:
