@@ -66,3 +66,15 @@ alone is unsafe: the first 300 list contains Brazilian attacking player Pepe,
 whereas the icon catalog's Pepe is the Portuguese centre-back. Disambiguation
 using country, role and identity evidence is required. Do not activate any
 mapping yet; no icons have been copied, converted or uploaded.
+
+## User clarification on folders
+
+The user clarified they did **not** merge across FM versions. They merged
+subfolders within FM24, and report another copy with the original player-range
+folders (e.g. `Players 0001-0150` through `Players 1050-1200`) under
+`D:\FacePack\icons\graphics\00_DF11 FM24 LOTBG`. The earlier sample came from
+the merged `icons\FM24\graphics` path; that sample does not establish what is
+in the separate original-layout copy. A redownload is unnecessary if that copy
+is intact. Inspect its folder/file inventory, per-folder configs and samples
+across ranges before concluding that the author list's inferred ordering
+applies to the whole pack. Never modify either copy.
