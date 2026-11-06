@@ -24,6 +24,9 @@ const problems=await p.evaluate(async ({forms,mobile})=>{
   const nodes=[...document.querySelectorAll('.report-pitch-player')],rects=nodes.map(node=>({id:node.dataset.postPlayer,rect:node.getBoundingClientRect()}));
   const overlaps=[];for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const x=rects[i].rect,y=rects[j].rect;if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>2&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>2)overlaps.push([rects[i].id,rects[j].id])}
   if(nodes.length!==22||overlaps.length)failures[formation]={count:nodes.length,overlaps};
+  const expectedFace=mobile?40:52;
+  if(nodes.some(node=>Math.abs(node.querySelector('.report-player-face').getBoundingClientRect().width-expectedFace)>.5))failures[formation]={faceSize:'unexpected'};
+
   const slots=formationSlots(formation);const axis=node=>mobile?node.getBoundingClientRect().y:node.getBoundingClientRect().x;const homeX=nodes.slice(0,11).map(axis),awayX=nodes.slice(11).map(axis);
   const pitch=document.querySelector('.report-pitch'),wrap=document.querySelector('.report-pitch-scroll');if(mobile&&(pitch.scrollWidth>wrap.clientWidth+1||pitch.clientHeight<=pitch.clientWidth))failures[formation]={notPortrait:true};
   for(let i=1;i<11;i++)if(slots[i].y<slots[i-1].y&&!(homeX[i]>homeX[i-1]&&awayX[i]<awayX[i-1]))failures[formation]={badOrder:i};

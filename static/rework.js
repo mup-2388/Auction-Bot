@@ -5,6 +5,12 @@ function formationSlots(formation) {
   return (window.formations?.[formation]?.rows || []).slice().sort((a,b)=>b.y-a.y)
     .flatMap(row=>row.slots.map(slot=>({...slot,y:row.y})));
 }
+// Spread each fixed formation row evenly so enlarged portraits and labels stay
+// distinct, while keeping the original left-to-right slot order and roles.
+function formationPitchTop(slot, slots) {
+  const rows=[...new Set(slots.map(s=>s.y))].sort((a,b)=>a-b);
+  return 8+84*rows.indexOf(slot.y)/Math.max(1,rows.length-1);
+}
 function normalizeTactics(raw={}) {
   const t={...window.tacticsConfig.defaults,...raw};
   if(!raw.defensive_style&&raw.press==='low')t.defensive_style='all_out_defence';
@@ -39,7 +45,7 @@ function renderSquad() {
   if(!m) return title('YOUR CLUB','MY SQUAD','Your team and tactical setup in one place.')+'<div class="panel content-panel empty">Log in and ask an organizer to register you for the event.</div>';
   if(state.match&&state.match.status!=='finished'&&[state.match.home,state.match.away].includes(m.id)) return title('YOUR CLUB','MY SQUAD','Lineup and tactics are locked during a match.')+`<div class="panel content-panel"><p class="hint">Go to Match Centre to request a substitution if your team is playing.</p><div class="list">${m.players.map(x=>playerRow(x)).join('')}</div></div>`;
   const d=ensureSquadDraft(m), slots=formationSlots(d.formation), bench=m.players.filter(id=>!d.slots.includes(id));
-  const nodes=slots.map((slot,i)=>`<div class="formation-node" style="left:${(8+slot.x*84).toFixed(1)}%;top:${(slot.pos==='GK'?89:11+slot.y*86).toFixed(1)}%" data-drop-slot="${i}">${squadCard(d.slots[i],'slot',i,slot.pos)}</div>`).join('');
+  const nodes=slots.map((slot,i)=>`<div class="formation-node" style="left:${(slot.x*100).toFixed(1)}%;top:${formationPitchTop(slot,slots).toFixed(1)}%" data-drop-slot="${i}">${squadCard(d.slots[i],'slot',i,slot.pos)}</div>`).join('');
   const options=(values,selected)=>values.map(x=>`<option value="${esc(x)}" ${selected===x?'selected':''}>${esc(x)}</option>`).join('');
   return `<div class="squad-heading">${m.club?`<img class="squad-crest" src="${esc(clubLogo(m.club))}" onerror="this.style.display='none'" alt="">`:''}<div><div class="eyebrow">YOUR CLUB · ${esc(m.name)}</div><h1 class="squad-title text-3d">${esc(m.club||'MY SQUAD')}</h1><p>${m.players.length}/16 players · ${M(m.budget)} remaining</p></div></div>
   <form id="lineup-form"><div class="lineup-toolbar"><label>Formation <select name="formation" id="formation-select" class="input">${options(Object.keys(window.formations||{}),d.formation)}</select></label><span class="lineup-hint">Tap a player, then a slot to move or swap. On desktop, you can also drag.</span><button class="btn primary" type="submit">SAVE LINEUP</button><button class="btn" type="button" id="lineup-reset">RESET</button></div>

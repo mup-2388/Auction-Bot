@@ -9,7 +9,8 @@
     "test:fixtures": "node fixtures.mjs",
     "test:formations": "node report-formations.mjs",
     "test:quicksim": "node quick-sim.mjs",
-    "test:faces": "node imagekit-faces.mjs"
+    "test:faces": "node imagekit-faces.mjs",
+    "test:lineups": "node lineup-sizing.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",
