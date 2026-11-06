@@ -1555,6 +1555,21 @@ def _world(m,frames,duration):
     m['world']={'frames':frames,'duration':max(.05,round(duration,3)),'sequence':seq}
 
 
+def _apply_substitutions(m):
+    """Collect only substitutions that actually passed the server validation."""
+    from app import simulation as sim
+    changes=sim.apply_subs(m)
+    if changes:m.setdefault('_substitution_notice',[]).extend(changes)
+
+
+def _show_substitutions(m, next_presentation=None):
+    changes=m.pop('_substitution_notice',[])
+    if not changes:return False
+    # Multiple submitted XIs at one stoppage form one ordered announcement.
+    m['presentation']={'kind':'substitution','changes':changes,'remaining':4.0,'next':next_presentation}
+    return True
+
+
 def _presentation_tick(s,wall_seconds):
     """Stop the clock for the announcement, then visibly reset for kick-off."""
     from app import simulation as sim
@@ -1580,11 +1595,12 @@ def _presentation_tick(s,wall_seconds):
     if m.get('engine_version') in ('spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14') and p['kind']=='restart_pending':
         e=_restore(m);steps=m['spatial_private']['steps']
         if m['pending']:
-            before_subs=sum(m['subs'].values());sim.apply_subs(m);_configure(e,m)
+            before_subs=sum(m['subs'].values());(_apply_substitutions(m) if int(m.get('engine_version','spatial-0').split('-')[-1])>=8 else sim.apply_subs(m));_configure(e,m)
             if m.get('engine_version') in ('spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14'):_add_lost(m,(sum(m['subs'].values())-before_subs)*.5)
         e.activate_restart();_translate_events(m,e.events);e.events=[]
         m['spatial_private']=_serialize(e,steps)
-        m['presentation']={'kind':'restart','restart':p['restart'],'team':p['team'],'remaining':1.5}
+        continuation={'kind':'restart','restart':p['restart'],'team':p['team'],'remaining':1.5}
+        if not _show_substitutions(m,continuation):m['presentation']=continuation
         _world(m,[_frame(e)],real);return True
     if m.get('engine_version') in ('spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14') and p['kind']=='restart':
         m.pop('presentation',None);return True
@@ -1599,7 +1615,7 @@ def _presentation_tick(s,wall_seconds):
         sim.add(m,'halftime','Half-time. Teams change ends.')
         m['presentation']={'kind':'halftime','remaining':3.0};return True
     if m['pending']:
-        before_subs=sum(m['subs'].values());sim.apply_subs(m);_configure(e,m)
+        before_subs=sum(m['subs'].values());(_apply_substitutions(m) if int(m.get('engine_version','spatial-0').split('-')[-1])>=8 else sim.apply_subs(m));_configure(e,m)
         if m.get('engine_version') in ('spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14'):_add_lost(m,(sum(m['subs'].values())-before_subs)*.5)
     if p['kind']=='halftime':
         e.s.period=2;e.attack_dir=[-1,1];e.s.no_touch={};e.s.runs={};e.s.stunned={}
@@ -1610,7 +1626,7 @@ def _presentation_tick(s,wall_seconds):
     e.kickoff(team);_translate_events(m,e.events);e.events=[]
     after=_frame(e);m['spatial_private']=_serialize(e,steps)
     if m.get('engine_version') in ('spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14'):
-        m.pop('presentation',None);_world(m,[after],real);return True
+        m.pop('presentation',None);_show_substitutions(m);_world(m,[after],real);return True
     m['_match_transition']={'from':before,'to':after,'duration':2.5}
     m['presentation']={'kind':'setup','remaining':2.5}
     _world(m,[before],real)
@@ -1762,10 +1778,23 @@ def _advance_v7(s,wall_seconds):
 
 def _incident_tick(s,wall_seconds):
     m=s['match'];p=m['presentation']
-    if p['kind'] not in ('incident_pending','incident'):return _presentation_tick(s,wall_seconds)
+    if p['kind'] not in ('incident_pending','incident','substitution_pending','substitution'):return _presentation_tick(s,wall_seconds)
     real=max(0.,wall_seconds)/max(1,m['speed']);p['remaining']=max(0.,p['remaining']-real)
     _world(m,[m['world']['frames'][-1]],real)
     if p['remaining']>0:return True
+    if p['kind'] in ('substitution_pending','substitution'):
+        if m.get('pending'):
+            # Another manager can queue while the same stoppage is displayed.
+            # Add their real changes to this card, never a second announcement.
+            e=_restore(m);count=sum(m['subs'].values());_apply_substitutions(m);_add_lost(m,(sum(m['subs'].values())-count)*.5);_configure(e,m)
+            m['spatial_private']=_serialize(e,m['spatial_private']['steps'])
+        changes=m.pop('_substitution_notice',[])
+        if changes:
+            m['presentation']={'kind':'substitution','changes':p.get('changes',[])+changes,'remaining':4.0,'next':p.get('next')}
+        elif p['kind']=='substitution_pending':m.pop('presentation',None)
+        elif p.get('next'):m['presentation']=p['next']
+        else:m.pop('presentation',None)
+        return True
     if p['kind']=='incident' and not p['queue']:
         m['presentation']=p['next'];return True
     notice=p['queue'].pop(0)
@@ -1839,11 +1868,13 @@ def _advance_v8(s,wall_seconds):
         _set_discipline(m,e)
         if m['pending'] and e.s.mode in ('dead','pause','restart_wait'):
             _translate_events(m,e.events,old_event);e.events=[];event_count=0;old_event=None
-            count=sum(m['subs'].values());sim.apply_subs(m);_add_lost(m,(sum(m['subs'].values())-count)*.5);_configure(e,m)
+            count=sum(m['subs'].values());_apply_substitutions(m);_add_lost(m,(sum(m['subs'].values())-count)*.5);_configure(e,m)
         # Sample the new model more often, evenly over the requested packet.
         # Playback still interpolates the actual physical positions, not events.
         due_frame = ((n+1)*min(total,15)//total > n*min(total,15)//total) if m.get('engine_version') in ('spatial-13','spatial-14') and total else ((n+1)%sample==0 or n==total-1)
         if due_frame:capture(n+1)
+        if e.s.mode=='dead' and m.get('_substitution_notice'):
+            capture(n+1);break
         if e.s.mode=='pause' and goal_event:
             capture(n+1);m['presentation']={'kind':'goal_pending','remaining':max(.2,wall_seconds/max(1,m['speed']))+(.2 if timed else 0.),'player':goal_event.get('pid'),'team':goal_event.get('uid'),'score':list(e.score)};break
         if e.s.mode=='restart_wait':
@@ -1862,5 +1893,7 @@ def _advance_v8(s,wall_seconds):
     _translate_events(m,e.events,old_event)
     m['score']=list(e.score);m['spatial_private']=_serialize(e,steps);m['spatial_private']['remainder']=remainder
     _world(m,frames,wall_seconds/max(m['speed'],1))
+    if m.get('_substitution_notice') and not m.get('presentation') and not finished:
+        m['presentation']={'kind':'substitution_pending','remaining':max(.2,wall_seconds/max(m['speed'],1))+.2}
     if finished:sim.finish_match(s,m,int(m['seed'])+steps)
     return True

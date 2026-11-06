@@ -56,7 +56,13 @@ def public_match(match):
     result.pop('spatial_private',None)
     result.pop('spatial_last_pass',None)
     result.pop('spatial_shot_assist',None)
-    if result['status'] != 'finished':result.pop('performance',None)
+    if result['status'] != 'finished':
+        # Only actual participants have provisional ratings; the current score
+        # and event counters can still change before the final whistle.
+        if isinstance(match.get('performance'),dict):result['live_ratings']=sim.player_ratings(match)
+        result['live_incidents']=[e for e in match.get('events',[]) if e.get('type') in ('goal','shot','save','catch','yellow_card','red_card','substitution')]
+        result.pop('performance',None)
+    result.pop('_substitution_notice',None)
     result.pop('_match_transition',None)
     result['events'] = result.get('events', [])[-20:]
     # Indicate a pending change without exposing an opponent's planned XI.

@@ -658,3 +658,21 @@ body.post-match-open #toast{z-index:260}
 .report-face-events .report-save-glove{width:18px;height:18px}
 .report-roster-avatar .report-face-events .report-save-glove{width:15px;height:15px}
 @media(max-width:700px){.report-pitch-avatar .report-face-events.saves{bottom:calc(100% - 14px);left:-8px}}
+/* A stoppage announcement groups both clubs, without implying positional pairings. */
+.match-centre .substitution-moment{padding:5px}
+.sub-moment-card{width:min(700px,100%);max-height:100%;overflow:auto;padding:8px 12px;background:#191a20ed;border:1px solid #8a7249;border-radius:10px;box-shadow:0 8px 30px #000a}
+.sub-moment-card>.moment-kicker{text-align:center;margin-bottom:5px}
+.sub-moment-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sub-moment-team{min-width:0}.sub-moment-team header{display:flex;align-items:center;gap:5px;border-bottom:1px solid #5b554c;padding-bottom:4px;font-size:11px;min-width:0}
+.sub-moment-team header img{height:21px;width:21px;object-fit:contain}.sub-moment-team header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub-moment-lists{display:grid;grid-template-columns:1fr 1fr;gap:5px}.sub-moment-list{min-width:0}.sub-moment-list small{font:9px JetBrains,monospace;color:#bbb;display:block;margin:3px 0}
+.sub-moment-player{display:flex;align-items:center;gap:3px;min-width:0;margin:2px 0;height:24px;font-size:10px}.sub-moment-player b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sub-moment-arrow{font-size:18px;font-weight:900;line-height:1}.sub-moment-arrow.in{color:#58dc89}.sub-moment-arrow.out{color:#ff6f70}.sub-moment-face{width:23px;height:23px;object-fit:cover;border-radius:50%;background:#3c3e45;flex:none}.sub-moment-none{color:#aaa;font-size:10px}
+@media(max-width:480px){.sub-moment-card{padding:5px}.sub-moment-teams{gap:6px}.sub-moment-player{font-size:9px;gap:2px}.sub-moment-face{width:19px;height:19px}.sub-moment-team header img{width:17px;height:17px}}
+/* The editor keeps its action bar within the scrolling dialog at every scroll position. */
+.match-modal-footer{position:sticky;bottom:-24px;z-index:30;background:#14141bf5;box-shadow:0 -10px 20px #14141be8;margin:18px -24px -24px;padding:12px 24px max(12px,env(safe-area-inset-bottom))}
+.match-editor-body [draggable=true]{cursor:grab;touch-action:none}.match-editor-body .match-dragging{opacity:.45}.match-drop-target .formation-face{box-shadow:0 0 0 4px #ffce60;border-color:#fff}
+.match-editor-avatar{width:60px;height:60px}.match-editor-avatar .post-rating{top:1px;font-size:9px;padding:2px 4px}
+.match-live-other{position:absolute;display:flex;gap:2px;right:-4px;bottom:1px}.match-live-other .report-event-icon{width:14px;height:14px;font-size:9px}.match-editor-body .bench-player{position:relative}
+@media(max-width:760px){.match-modal-footer{bottom:-16px;margin:18px -16px -16px;padding:10px 16px max(10px,env(safe-area-inset-bottom));gap:8px}.match-modal-footer p{font-size:11px}}
+@media (min-width:401px) and (max-width:430px){.match-editor-avatar{width:55px;height:55px}}
+@media(max-width:400px){.match-modal-footer{bottom:-8px;margin:18px -8px -8px;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.match-editor-avatar{width:50px;height:50px}}
