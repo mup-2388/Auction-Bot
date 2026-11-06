@@ -166,3 +166,56 @@ Drive artifacts: four-sample preview ID `17HyoiOEr05ykL3dKDaQZDXRc216zhIYj`,
 ID `1krY_VCayBpcgWc_Q5XG02r-kZRhkTd6_`, and candidate review toolkit ZIP ID
 `19syd6NITopdsH1DgFQMwhE04P__gU6u5`. Review ZIP collection is optional and
 requires the user's local execution and upload; do not assume it exists.
+
+## 258-image review from Windows
+
+The user supplied `LOTBG-icon-review-images.zip` via Drive, ID
+`1B9maYSqdkepQUgFhI_aijXIA7vYQi621`, 22,714,656 bytes, SHA-256
+`566aab8b9a7183a212299da21b05e2f10b022b74f13e7ea523d05502171d6f9d`.
+It contains all 258 candidate source PNGs, with no skipped files. The manifest
+and all 258 PNG hashes matched the toolkit's exact candidate CSV; all images
+are 260×310. No other Drive files were inspected for this task.
+
+The original and MODNet output for each of the 258 candidates were inspected
+in nine side-by-side contact sheets. Many portraits are consistent with the
+inferred names and relevant kits; for example Pelé, Maradona, Cruijff,
+Ronaldinho, Zidane and Bergkamp appear consistent. This broader review gives
+more support to the sequence inference but **is not an independent identity
+verification for all 258**. In particular, it is still possible for a few
+namesakes, individual sequence shifts or unfamiliar portraits to be wrong.
+No wholesale activation or claim that all 258 identities are verified is
+warranted. A couple of ambiguous-looking examples were checked against
+independently labelled photos: young Ricardo Carvalho at Porto and young Fabien
+Barthez (with hair). These checks are sanity checks, not bulk verification.
+
+All 258 samples were processed locally with the exact full-precision MODNet
+model from the earlier trial; the same script output byte-for-byte matched the
+exploratory run. No original was modified and no icon uploaded or activated.
+The shirt, central face and top-border alpha heuristics raised zero flags, but
+are **not** a guarantee of image quality: threshold checks can miss partial
+shirt loss, halos and other edge failures. Contact sheets show some halos and
+were visually reviewed at thumbnail size; finer artifacts may remain. A
+review-only report with all nine sheets was uploaded to Drive, ID
+`1VO-tdf5hJ1gVCvfj4_x0Y5_RkI5AhyWM`. The report is optional for the user;
+there is no expectation that they manually check all images.
+
+`scripts/preview_lotbg_cutouts.py` reproduces the local trial from the
+candidate CSV, collection ZIP, and separately obtained pinned model. It checks
+all source hashes and exact member names, model SHA-256, source dimensions and
+output isolation; writes only to a new review directory; and never makes an
+upload or activation manifest. Its simple alpha flags are warnings only. The
+actual Windows command has not yet been tested on the user's machine. Its
+outputs and the full source ZIP are not stored in Git.
+
+A preliminary unmatched-name review suggests another ten *possible* aliases:
+Jimmy Hasselbaink → Jimmy Floyd Hasselbaink (`2002043380`), Júlio César (Brazil
+GK) → Júlio César Soares (`2002042956`), Kakhaber Kaladze → Kakha Kaladze
+(`2002043404`), Andrey Arshavin → Andrei Arshavin (`2002043415`), K. Huntelaar
+→ Klaas-Jan Huntelaar (`2002043423`), Matt Le Tissier → Matthew Le Tissier
+(`2002043208`), Freddie Ljungberg → Fredrik Ljungberg (`2002043400`), Nuno
+Maniche → Maniche (`2002043408`), Dida (Brazil GK) → Nélson Dida
+(`2002043386`), and Eidur Gudjohnsen → Eiður Guðjohnsen (`2002043234`). These
+are new name/sequence hypotheses only: their portraits were not in the
+258-image ZIP and have not been inspected. Do not quietly join them, confuse
+Nélson Dida with Edivaldo Dida, or interpret this as ten additional hosted or
+verified faces. Other fuzzy matches can be entirely different people.
