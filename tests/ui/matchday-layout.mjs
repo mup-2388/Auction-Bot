@@ -19,7 +19,7 @@ for(const [width,height] of [[320,480],[568,320],[667,375],[844,390],[1440,900],
   state={version:1,managers:{a:{id:'a',club:'Arsenal',players:ids},b:{id:'b',club:'Chelsea',players:[]}},fixtures:[],sold:[],unsold:[],queue:[],match:null};me={user:{id:'a'},is_admin:false};
   const fails=[];
   for(const formation of Object.keys(forms)){
-   state.match={id:'m',home:'a',away:'b',status:'live',formations:{a:formation},lineups:{a:ids.slice(0,11)},bench:{a:ids.slice(11)},subs:{a:0},pending:{},live_incidents:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:4}],live_ratings:{a:[{player:'p1',rating:8.2,events:{}},{player:'p2',rating:7.8,events:{}}]}};
+   state.match={id:'m',home:'a',away:'b',status:'live',formations:{a:formation},lineups:{a:ids.slice(0,11)},bench:{a:ids.slice(11)},subs:{a:0},pending:{},live_incidents:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:4},{type:'yellow_card',team:'a',player:'p1',minute:10}],live_ratings:{a:ids.map((player,i)=>({player,rating:i===1?8.2:7.8,events:{}}))}};
    matchDraft={matchId:'m',uid:'a',formation,expected:ids.slice(0,11),slots:ids.slice(0,11),bench:ids.slice(11)};drawMatchEditor();
    const modal=document.querySelector('.match-modal'),pitch=modal.querySelector('.formation-pitch'),pb=pitch.getBoundingClientRect(),buttons=[...modal.querySelectorAll('[data-match-slot]')],bench=[...modal.querySelectorAll('[data-match-bench]')],footer=modal.querySelector('#match-editor-submit').getBoundingClientRect(),mb=modal.getBoundingClientRect();
    const short=innerHeight<=500;
@@ -27,6 +27,10 @@ for(const [width,height] of [[320,480],[568,320],[667,375],[844,390],[1440,900],
    for(const [i,el] of [...buttons,...bench].entries()){
     const r=el.getBoundingClientRect(),face=el.querySelector('.formation-face').getBoundingClientRect();
     if((!short&&(r.top<mb.top-1||r.bottom>footer.top+1))||r.left<mb.left-1||r.right>mb.right+1)fails.push([formation,'player not fully visible',i,Math.round(r.top),Math.round(r.bottom),Math.round(footer.top)]);
+    const rating=el.querySelector('.match-live-rating .post-rating')?.getBoundingClientRect();
+    if(rating&&(rating.top<face.bottom-1||rating.left<r.left-1||rating.right>r.right+1||rating.bottom>r.bottom+1))fails.push([formation,'rating outside caption or covering face',i]);
+    if(rating)for(const icon of el.querySelectorAll('.report-event-icon')){const b=icon.getBoundingClientRect();if(Math.min(rating.right,b.right)-Math.max(rating.left,b.left)>1&&Math.min(rating.bottom,b.bottom)-Math.max(rating.top,b.top)>1)fails.push([formation,'rating overlaps incident badge',i]);}
+
     if(!short&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)?.closest('button')!==el)fails.push([formation,'player not clickable',i]);
     if(i<11&&(face.top<pb.top-1||face.bottom>pb.bottom+1||face.left<pb.left-1||face.right>pb.right+1))fails.push([formation,'clipped face',i]);
     if(i<11)for(let j=i+1;j<11;j++){const b=buttons[j].getBoundingClientRect();if(Math.min(r.right,b.right)-Math.max(r.left,b.left)>1&&Math.min(r.bottom,b.bottom)-Math.max(r.top,b.top)>1)fails.push([formation,'overlapping players',i,j]);}

@@ -17,7 +17,7 @@ for(const width of [1440,390,320]){
   window.formations=forms;window.tacticsConfig=tactics;
   const ids=Array.from({length:16},(_,i)=>`p${i}`),away=Array.from({length:16},(_,i)=>`q${i}`);
   for(const id of [...ids,...away])cache.set(id,{id,name:`Player ${id}`,position:id.endsWith('0')||id.endsWith('11')?'GK':'CM',ovr:80,face:'/missing.png'});
-  state={version:1,managers:{a:{id:'a',name:'Home',club:'Arsenal',players:ids},b:{id:'b',name:'Away',club:'Chelsea',players:away}},fixtures:[],sold:[],unsold:[],queue:[],match:{id:'m',home:'a',away:'b',status:'live',score:[1,0],formations:{a:'4-3-3',b:'4-3-3'},lineups:{a:ids.slice(0,11),b:away.slice(0,11)},bench:{a:ids.slice(11),b:away.slice(11)},subs:{a:0,b:0},pending:{},dismissed:{a:['p9'],b:[]},events:[],live_incidents:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:4},{type:'yellow_card',team:'a',player:'p1',minute:10}],live_ratings:{a:[{player:'p1',rating:8.2,events:{}},{player:'p2',rating:7.8,events:{}}]}}};
+  state={version:1,managers:{a:{id:'a',name:'Home',club:'Arsenal',players:ids},b:{id:'b',name:'Away',club:'Chelsea',players:away}},fixtures:[],sold:[],unsold:[],queue:[],match:{id:'m',home:'a',away:'b',status:'live',score:[1,0],formations:{a:'4-3-3',b:'4-3-3'},lineups:{a:ids.slice(0,11),b:away.slice(0,11)},bench:{a:ids.slice(11),b:away.slice(11)},subs:{a:0,b:0},pending:{},dismissed:{a:['p9'],b:[]},events:[],live_incidents:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:4},{type:'yellow_card',team:'a',player:'p1',minute:10}],live_ratings:{a:ids.slice(0,11).map((player,i)=>({player,rating:i===1?8.2:i===2?7.8:6.4,events:{}}))}}};
   me={user:{id:'a'},is_admin:false};matchDraft={matchId:'m',uid:'a',formation:'4-3-3',expected:ids.slice(0,11),slots:ids.slice(0,11),bench:ids.slice(11)};drawMatchEditor();
  },setup);
  const slot=n=>page.locator(`[data-match-slot="${n}"]`);
@@ -59,6 +59,11 @@ for(const width of [1440,390,320]){
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[destPoint]});
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.equal(await page.evaluate(()=>matchDraft.slots[3]),'p12');
+  const dragStart=await point(slot(4));
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[dragStart]});
+  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:3,y:3}]});
+  await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),true,'touch drag release outside keeps the draft');
   // Click/tap remains a fully usable alternative.
   await slot(4).click();await slot(5).click();
   assert.equal(await page.evaluate(()=>matchDraft.slots[4]),'p5');
@@ -68,10 +73,35 @@ for(const width of [1440,390,320]){
  await page.locator('.match-modal').evaluate(el=>el.scrollTop=200);
  const before=await page.locator('.match-modal').evaluate(el=>el.scrollTop);
  await page.locator('#match-editor-submit').focus();
- await page.evaluate(()=>{state.match.live_ratings.a[0].rating=9.1;refreshMatchEditorLive()});
+ await page.evaluate(()=>{state.match.live_ratings.a.find(r=>r.player==='p1').rating=9.1;refreshMatchEditorLive()});
  assert.equal(await page.locator('.match-modal').evaluate(el=>el.scrollTop),before);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'match-editor-submit');
  assert.equal(await page.locator('[data-live-pid="p1"] .post-rating').textContent(),'9.1');
+ await page.evaluate(()=>{state.match.live_ratings.a.push({player:'p12',rating:6.6,events:{}});refreshMatchEditorLive()});assert.equal(await page.locator('[data-live-pid="p12"] .post-rating').textContent(),'6.6');
+ await page.evaluate(()=>{state.match.live_ratings.a=state.match.live_ratings.a.filter(row=>row.player!=='p12');refreshMatchEditorLive()});assert.equal(await page.locator('[data-live-pid="p12"] .post-rating').count(),0);
+ // Ratings remain fully beneath the portrait, including a starter moved to the bench.
+ for(const pid of ['p1','p3']){
+  const bounds=await page.locator(`[data-live-pid="${pid}"]`).evaluate(el=>({face:el.querySelector('.formation-face').getBoundingClientRect().toJSON(),rating:el.querySelector('.post-rating').getBoundingClientRect().toJSON()}));
+  assert.ok(bounds.rating.top>=bounds.face.bottom-0.5,`${width}: ${pid} rating obscures portrait`);
+ }
+ // Clicks inside the dialog and a drag ending outside must not discard the draft.
+ await page.locator('.match-modal-head h2').click();assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),true);
+ const sourceBox=await slot(4).boundingBox();await page.mouse.move(sourceBox.x+sourceBox.width/2,sourceBox.y+sourceBox.height/2);await page.mouse.down();await page.mouse.move(3,3,{steps:8});await page.mouse.up();
+ assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),true,'drag release outside must not dismiss the editor');
+ const inside=await page.locator('.match-modal-head h2').boundingBox();await page.mouse.move(3,3);await page.mouse.down();await page.mouse.move(inside.x+inside.width/2,inside.y+inside.height/2,{steps:5});await page.mouse.up();
+ assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),true,'a gesture ending inside must not dismiss the editor');
+ // An ordinary mouse click or a native touch on the backdrop discards only the draft and restores focus.
+ await page.evaluate(()=>{document.querySelector('main').innerHTML='<button id="return-focus">Return</button>';matchReturnFocus=document.querySelector('#return-focus')});
+ if(width<500)await page.touchscreen.tap(3,3);else await page.mouse.click(3,3);
+ await page.locator('#match-editor').waitFor({state:'hidden',timeout:3000});
+ assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),false);
+ assert.equal(await page.evaluate(()=>matchDraft),null);assert.equal(await page.evaluate(()=>document.activeElement.id),'return-focus');
+ assert.equal(await page.evaluate(()=>state.match.lineups.a[3]),'p3','dismissal must not apply unqueued edits');
+ // Reopening and Escape remain available; reopening resets an unqueued draft.
+ await page.evaluate(()=>openMatchEditor());assert.equal(await page.evaluate(()=>matchDraft.slots[3]),'p3');
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),false);
+ await page.evaluate(()=>openMatchEditor());await page.locator('#match-editor-close').click();assert.equal(await page.locator('#match-editor').evaluate(el=>el.classList.contains('visible')),false);
+
  const palette=await page.evaluate(()=>{
   let min=Infinity,weak=0;
   for(const home of Object.keys(CLUB_KITS))for(const away of Object.keys(CLUB_KITS)){

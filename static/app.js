@@ -395,20 +395,21 @@ function openMatchEditor(){
  matchReturnFocus=document.activeElement;matchDraft={matchId:m.id,uid,formation:m.formations[uid],expected:[...m.lineups[uid]],slots:[...m.lineups[uid]],bench:[...m.bench[uid]]};matchPick=null;drawMatchEditor();document.querySelector('#match-editor-close').focus();
 }
 function matchEditorLive(pid){
- const m=state.match,d=matchDraft;if(!m||!d)return {overlay:'',others:'',description:''};
+ const m=state.match,d=matchDraft;if(!m||!d)return {overlay:'',rating:'',others:'',description:''};
  const view={...m,events:m.live_incidents||m.events||[],ratings:m.live_ratings||m.ratings||{},liveIncidentSnapshot:!!m.live_incidents};
  const row=reportRating(view,d.uid,pid),events=reportPlayerEvents(view,d.uid,pid);
  const stack=(kind,cls)=>{const icons=events.filter(e=>e.kind===kind).map(reportEventIcon).join('');return icons?`<span class="report-face-events ${cls}" aria-hidden="true">${icons}</span>`:''};
- const overlay=`${row?reportRatingBadge(row,'Provisional live rating'):''}${stack('goal','goals')}${stack('assist','assists')}${stack('missed_penalty','misses')}${stack('penalty_save','saves')}`;
+ const rating=row?reportRatingBadge(row,'Provisional live rating'):'';
+ const overlay=`${stack('goal','goals')}${stack('assist','assists')}${stack('missed_penalty','misses')}${stack('penalty_save','saves')}`;
  const others=events.filter(e=>['yellow_card','red_card','sub_in','sub_out'].includes(e.kind)).map(reportEventIcon).join('');
- return {overlay,others,description:[row?.rating!=null?`provisional live rating ${Number(row.rating).toFixed(1)}`:null,...events.map(e=>`${e.label}${e.minute?' '+e.minute:''}`)].filter(Boolean).join(', ')};
+ return {overlay,rating,others,description:[row?.rating!=null?`provisional live rating ${Number(row.rating).toFixed(1)}`:null,...events.map(e=>`${e.label}${e.minute?' '+e.minute:''}`)].filter(Boolean).join(', ')};
 }
 function refreshMatchEditorLive(){
  if(!matchDraft||state.match?.id!==matchDraft.matchId)return;
  document.querySelectorAll('#match-editor [data-live-pid]').forEach(el=>{
-  const info=matchEditorLive(el.dataset.livePid),overlay=el.querySelector('.match-live-badges'),others=el.querySelector('.match-live-other');
+  const info=matchEditorLive(el.dataset.livePid),overlay=el.querySelector('.match-live-badges'),rating=el.querySelector('.match-live-rating'),others=el.querySelector('.match-live-other');
   const sentOff=(state.match?.dismissed?.[matchDraft.uid]||[]).includes(el.dataset.livePid);
-  if(overlay)overlay.innerHTML=info.overlay;if(others)others.innerHTML=info.others;
+  if(overlay)overlay.innerHTML=info.overlay;if(rating)rating.innerHTML=info.rating;if(others)others.innerHTML=info.others;
   if(sentOff&&!el.disabled){el.disabled=true;el.draggable=false;el.title='Sent off — cannot be replaced';const position=el.querySelector('.formation-position');if(position)position.textContent='SENT OFF 🟥';}
   el.setAttribute('aria-label',[el.dataset.liveBase,info.description,sentOff?'sent off':null].filter(Boolean).join(', '));
  });
@@ -416,7 +417,7 @@ function refreshMatchEditorLive(){
 function drawMatchEditor(){
  if(!matchDraft)return;const d=matchDraft,m=state.match,el=document.querySelector('#match-editor'),slots=formationSlots(d.formation),scroll=el.querySelector('.match-modal')?.scrollTop||0;
  const subCount=d.slots.filter(id=>!d.expected.includes(id)).length,remaining=3-(m?.subs?.[d.uid]||0),changed=d.slots.some((id,i)=>id!==d.expected[i]);
- const card=(pid,where,i,label='')=>{const p=player(pid),sentOff=(m?.dismissed?.[d.uid]||[]).includes(pid),selected=matchPick?.where===where&&matchPick.index===i,live=matchEditorLive(pid),base=`${p.name}, ${label||p.position}, ${p.ovr} overall`;return `<button type="button" draggable="${sentOff?'false':'true'}" class="${where==='slot'?'formation-player':'bench-player'} ${selected?'selected':''}" data-match-${where}="${i}" data-live-pid="${esc(pid)}" data-live-base="${esc(base)}" ${sentOff?'disabled title="Sent off — cannot be replaced"':''} aria-pressed="${selected}" aria-label="${esc([base,live.description].filter(Boolean).join(', '))}"><span class="match-editor-avatar report-pitch-avatar">${img(p.face,'formation-face',p.face_fallback).replace('<img ','<img draggable="false" ')}<span class="match-live-badges">${live.overlay}</span></span><span class="formation-name">${esc(p.name)}</span><span class="formation-position">${sentOff?'SENT OFF':esc(label||p.position)} <b>${sentOff?'🟥':esc(p.ovr)}</b></span><span class="match-live-other" aria-hidden="true">${live.others}</span></button>`};
+ const card=(pid,where,i,label='')=>{const p=player(pid),sentOff=(m?.dismissed?.[d.uid]||[]).includes(pid),selected=matchPick?.where===where&&matchPick.index===i,live=matchEditorLive(pid),base=`${p.name}, ${label||p.position}, ${p.ovr} overall`;return `<button type="button" draggable="${sentOff?'false':'true'}" class="${where==='slot'?'formation-player':'bench-player'} ${selected?'selected':''}" data-match-${where}="${i}" data-live-pid="${esc(pid)}" data-live-base="${esc(base)}" ${sentOff?'disabled title="Sent off — cannot be replaced"':''} aria-pressed="${selected}" aria-label="${esc([base,live.description].filter(Boolean).join(', '))}"><span class="match-editor-avatar report-pitch-avatar">${img(p.face,'formation-face',p.face_fallback).replace('<img ','<img draggable="false" ')}<span class="match-live-badges">${live.overlay}</span></span><span class="match-player-caption"><span class="match-live-rating">${live.rating}</span><span class="formation-name">${esc(p.name)}</span></span><span class="formation-position">${sentOff?'SENT OFF':esc(label||p.position)} <b>${sentOff?'🟥':esc(p.ovr)}</b></span><span class="match-live-other" aria-hidden="true">${live.others}</span></button>`};
  el.innerHTML=`<div class="match-modal" role="dialog" aria-modal="true" aria-labelledby="match-editor-title"><div class="match-modal-head"><div><div class="eyebrow">YOUR TEAM · MATCHDAY</div><h2 id="match-editor-title">XI & BENCH</h2><p>Drag or select two players to swap.</p></div><button class="match-modal-close" id="match-editor-close" aria-label="Close matchday editor">×</button></div><div class="match-editor-body"><section><div class="formation-label">${esc(d.formation)} MATCHDAY XI <span>${subCount} / ${remaining} AVAILABLE SUBS</span></div><div class="formation-pitch"><div class="pitch-markings" aria-hidden="true"><i></i><b></b><em></em></div>${slots.map((slot,i)=>`<div class="formation-node" style="left:${(slot.x*100).toFixed(1)}%;top:${(10+80*(formationPitchTop(slot,slots)-8)/84).toFixed(1)}%">${card(d.slots[i],'slot',i,slot.pos)}</div>`).join('')}</div></section><section class="match-bench"><h3>AVAILABLE BENCH <small>SWAPS FREE · NO RE-ENTRY</small></h3><p class="hint">Position swaps are free. Substituted-off players cannot return. Live ratings are provisional.</p><div class="bench-grid">${d.bench.map((pid,i)=>card(pid,'bench',i)).join('')||'<p class="bench-empty">No substitutes available.</p>'}</div></section></div><div class="match-modal-footer"><p>${matchPick?'Now choose a player to swap with.':changed?`${subCount} substitution${subCount===1?'':'s'} in this draft.`:'Drag or select two players.'}<br><small>Applies at the next stoppage.</small></p><button class="btn primary" id="match-editor-submit" ${!changed||subCount>remaining?'disabled':''}>QUEUE CHANGES</button></div></div>`;
  el.classList.add('visible');el.querySelector('.match-modal').scrollTop=scroll;
 }
@@ -462,6 +463,22 @@ document.addEventListener('pointermove',e=>{if(!matchTouch||e.pointerId!==matchT
 document.addEventListener('pointerup',e=>{if(!matchTouch||e.pointerId!==matchTouch.id)return;const touch=matchTouch;matchTouch=null;document.querySelectorAll('.match-drop-target').forEach(x=>x.classList.remove('match-drop-target'));if(touch.moved){ignoreMatchClick=true;const target=matchDropTarget(document.elementFromPoint(e.clientX,e.clientY));if(target)swapMatch(touch.source,target.where,target.index);setTimeout(()=>{ignoreMatchClick=false},0)}});
 document.addEventListener('pointercancel',()=>{matchTouch=null;document.querySelectorAll('.match-drop-target').forEach(x=>x.classList.remove('match-drop-target'))});
 document.addEventListener('click',e=>{if(ignoreMatchClick&&e.target.closest('#match-editor [data-match-slot], #match-editor [data-match-bench]')){e.preventDefault();e.stopImmediatePropagation();ignoreMatchClick=false}},true);
+// Only a gesture that starts and ends on the backdrop dismisses the editor.
+// Releasing a dragged player outside the dialog must never discard the draft.
+let matchBackdropDown=false,matchBackdropUp=false,matchBackdropStart=null;
+const matchEditorBackdrop=document.querySelector('#match-editor');
+matchEditorBackdrop.addEventListener('pointerdown',e=>{matchBackdropDown=e.target===matchEditorBackdrop;matchBackdropUp=false;matchBackdropStart={x:e.clientX,y:e.clientY}});
+matchEditorBackdrop.addEventListener('pointerup',e=>{matchBackdropUp=document.elementFromPoint(e.clientX,e.clientY)===matchEditorBackdrop&&!!matchBackdropStart&&Math.hypot(e.clientX-matchBackdropStart.x,e.clientY-matchBackdropStart.y)<10});
+matchEditorBackdrop.addEventListener('pointercancel',()=>{matchBackdropDown=false;matchBackdropUp=false;matchBackdropStart=null});
+matchEditorBackdrop.addEventListener('touchend',e=>{
+ if(matchBackdropDown&&matchBackdropUp&&matchDraft){e.preventDefault();matchBackdropDown=false;matchBackdropUp=false;matchBackdropStart=null;closeMatchEditor()}
+},{passive:false});
+matchEditorBackdrop.addEventListener('click',e=>{
+ const dismiss=e.target===matchEditorBackdrop&&((matchBackdropDown&&matchBackdropUp)||e.detail===0);
+ matchBackdropDown=false;matchBackdropUp=false;matchBackdropStart=null;
+ if(dismiss&&matchDraft)closeMatchEditor();
+});
+
 async function submitMatchEditor(){if(!matchDraft)return;const d=matchDraft;if(state.match?.id!==d.matchId){alertUser('The match changed; reopen the editor.');closeMatchEditor();return}const result=await action('match_lineup',{lineup:d.slots,expected:d.expected});if(result){closeMatchEditor();alertUser('Changes queued for the next stoppage.')}}
 document.addEventListener('keydown',e=>{if(!matchDraft||e.key!=='Tab')return;const controls=[...document.querySelectorAll('#match-editor button:not([disabled])')];const i=controls.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();controls.at(-1)?.focus()}else if(!e.shiftKey&&i===controls.length-1){e.preventDefault();controls[0]?.focus()}});
 function matchStats(m,live=false){
