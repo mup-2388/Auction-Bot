@@ -98,6 +98,7 @@ def request_sub(s, uid, off, on):
 
 
 def apply_subs(m):
+    applied=[]
     for uid, change in list(m['pending'].items()):
         # Existing snapshots may contain an old single-substitution request.
         if isinstance(change.get('off'),str):
@@ -118,6 +119,7 @@ def apply_subs(m):
             # Record identities, rather than parsing commentary or pairing
             # multiple substitutions by list order. Old snapshots remain valid.
             sub_details={'players_in':incoming[:],'players_out':outgoing[:]} if 'starting_lineups' in m else {}
+            if incoming:applied.append({'team':uid,'players_in':incoming[:],'players_out':outgoing[:]})
             if len(incoming)==1:
                 add(m,'substitution',f"{CATALOG[incoming[0]]['name']} replaces {CATALOG[outgoing[0]]['name']}.",uid,incoming[0],**sub_details)
             elif incoming:
@@ -126,6 +128,7 @@ def apply_subs(m):
                 details={'lineup_before':current[:],'lineup_after':change['lineup'][:]} if 'starting_lineups' in m else {}
                 add(m,'lineup_change','Players change positions on the pitch.',uid,**details)
         del m['pending'][uid]
+    return applied
 
 
 def _clamp(value, low, high): return max(low, min(high, value))

@@ -34,7 +34,7 @@ async function startQuickSim(payload){
  }catch(e){alertUser('The result is being calculated. Reconnecting to check the match status.')}
 }
 async function loadPlayers(ids){let missing=[...new Set(ids.filter(Boolean))].filter(id=>!cache.has(id));for(let i=0;i<missing.length;i+=100){try{let batch=await api('/api/players/batch?ids='+encodeURIComponent(missing.slice(i,i+100).join(',')));batch.forEach(p=>cache.set(p.id,p))}catch(e){console.error(e)}}}
-async function hydrate(){if(!state)return;let ids=[state.lot?.player_id,...state.sold.map(x=>x.player_id),...state.unsold,...state.queue,...Object.values(state.managers).flatMap(m=>m.players),...(state.match?.events||[]).flatMap(e=>[e.player,e.assist]),state.match?.presentation?.assist];await loadPlayers(ids);}
+async function hydrate(){if(!state)return;let ids=[state.lot?.player_id,...state.sold.map(x=>x.player_id),...state.unsold,...state.queue,...Object.values(state.managers).flatMap(m=>m.players),...(state.match?.events||[]).flatMap(e=>[e.player,e.assist,...(e.players_in||[]),...(e.players_out||[])]),...(state.match?.presentation?.changes||[]).flatMap(x=>[...(x.players_in||[]),...(x.players_out||[])]),state.match?.presentation?.assist];await loadPlayers(ids);}
 function scheduleRender(){if(document.activeElement && ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)){renderPending=true;return}render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(renderPending&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)){renderPending=false;render()}},150));
 async function receive(s){
@@ -53,8 +53,8 @@ async function receive(s){
   if(page==='match'&&(quickSimPending||quickStatus==='running'||quickResultLoading)){
    if(matchDraft)closeMatchEditor();render();
   }
-  if(s.type==='match_patch'&&state){await loadPlayers([...(state.match?.events||[]).flatMap(e=>[e.player,e.assist]),state.match?.presentation?.assist])}else await hydrate();
-  if(finished&&matchDraft)closeMatchEditor();
+  if(s.type==='match_patch'&&state){await loadPlayers([...(state.match?.events||[]).flatMap(e=>[e.player,e.assist,...(e.players_in||[]),...(e.players_out||[])]),...(state.match?.presentation?.changes||[]).flatMap(x=>[...(x.players_in||[]),...(x.players_out||[])]),state.match?.presentation?.assist])}else await hydrate();
+  if(finished&&matchDraft)closeMatchEditor();else if(matchDraft)refreshMatchEditorLive();
   if(finished)fulltimeMatchId=finished.id;
   // A finishing snapshot also updates the existing stadium in place, so its
   // canvas and crowd animations do not restart before the report appears.
@@ -180,10 +180,10 @@ function reportPlayerEvents(m,uid,pid){
  events.forEach((e,i)=>{
   if(e.team!==uid)return;
   if(e.type==='goal'){
-   const detail=postGoalInfo(events,i,uid);
+   const detail=m.liveIncidentSnapshot?{assist:e.assist,penalty:e.set_piece==='penalty'}:postGoalInfo(events,i,uid);
    if(e.player===pid)out.push({kind:'goal',label:detail.penalty?'Penalty goal':'Goal',minute:reportMinute(e)});
    if(detail.assist===pid)out.push({kind:'assist',label:'Assist',minute:reportMinute(e)});
-  }else if(e.player===pid&&e.type==='save'&&(e.penalty_save===true||(m.engine_version?.startsWith('spatial-')&&events[i-1]?.type==='shot'&&events[i-1].set_piece==='penalty'&&events[i-1].outcome==='saved'&&events[i-1].team!==uid&&events[i-1].minute===e.minute)))out.push({kind:'penalty_save',label:'Penalty saved',minute:reportMinute(e)});
+  }else if(e.player===pid&&e.type==='save'&&(e.penalty_save===true||(!m.liveIncidentSnapshot&&m.engine_version?.startsWith('spatial-')&&events[i-1]?.type==='shot'&&events[i-1].set_piece==='penalty'&&events[i-1].outcome==='saved'&&events[i-1].team!==uid&&events[i-1].minute===e.minute)))out.push({kind:'penalty_save',label:'Penalty saved',minute:reportMinute(e)});
   else if(e.player===pid&&e.set_piece==='penalty'&&((e.type==='shot'&&['off_target','out','saved','blocked'].includes(e.outcome))||(['save','catch'].includes(e.type)&&!e.outcome)))out.push({kind:'missed_penalty',label:'Missed penalty',minute:reportMinute(e)});
   else if(e.player===pid&&['yellow_card','red_card'].includes(e.type))out.push({kind:e.type,label:e.type==='yellow_card'?'Yellow card':'Red card',minute:reportMinute(e)});
   else if(e.type==='substitution'){
@@ -400,21 +400,74 @@ function openMatchEditor(){
  const m=state.match,uid=me.user?.id;if(!m||![m.home,m.away].includes(uid)||m.status==='finished'||m.pending[uid])return;
  matchReturnFocus=document.activeElement;matchDraft={matchId:m.id,uid,formation:m.formations[uid],expected:[...m.lineups[uid]],slots:[...m.lineups[uid]],bench:[...m.bench[uid]]};matchPick=null;drawMatchEditor();document.querySelector('#match-editor-close').focus();
 }
-function drawMatchEditor(){
- if(!matchDraft)return;const d=matchDraft,m=state.match,el=document.querySelector('#match-editor'),slots=formationSlots(d.formation);
- const subCount=d.slots.filter(id=>!d.expected.includes(id)).length,remaining=3-(m?.subs[d.uid]||0),changed=d.slots.some((id,i)=>id!==d.expected[i]);
- const card=(pid,where,i,label='')=>{const p=player(pid),sentOff=(m?.dismissed?.[d.uid]||[]).includes(pid),selected=matchPick?.where===where&&matchPick.index===i;return `<button type="button" class="${where==='slot'?'formation-player':'bench-player'} ${selected?'selected':''}" data-match-${where}="${i}" ${sentOff?'disabled title="Sent off — cannot be replaced"':''} aria-pressed="${selected}" aria-label="${esc(p.name)}, ${esc(label||p.position)}, ${esc(p.ovr)} overall">${img(p.face,'formation-face',p.face_fallback)}<span class="formation-name">${esc(p.name)}</span><span class="formation-position">${sentOff?'SENT OFF':esc(label||p.position)} <b>${sentOff?'🟥':esc(p.ovr)}</b></span></button>`};
- el.innerHTML=`<div class="match-modal" role="dialog" aria-modal="true" aria-labelledby="match-editor-title"><div class="match-modal-head"><div><div class="eyebrow">YOUR TEAM · MATCHDAY</div><h2 id="match-editor-title">XI & BENCH</h2><p>Tap two players to swap positions, or swap a substitute with a starter.</p></div><button class="match-modal-close" id="match-editor-close" aria-label="Close matchday editor">×</button></div><div class="match-editor-body"><section><div class="formation-label">${esc(d.formation)} STARTING XI <span>${subCount} / ${remaining} AVAILABLE SUBS</span></div><div class="formation-pitch"><div class="pitch-markings" aria-hidden="true"><i></i><b></b><em></em></div>${slots.map((slot,i)=>`<div class="formation-node" style="left:${(slot.x*100).toFixed(1)}%;top:${formationPitchTop(slot,slots).toFixed(1)}%">${card(d.slots[i],'slot',i,slot.pos)}</div>`).join('')}</div></section><section class="match-bench"><h3>AVAILABLE BENCH</h3><p class="hint">A player taken off cannot return. Position swaps do not use a substitution.</p><div class="bench-grid">${d.bench.map((pid,i)=>card(pid,'bench',i)).join('')||'<p class="hint">No substitutes available.</p>'}</div></section></div><div class="match-modal-footer"><p>${matchPick?'Now choose a player to swap with.':changed?`${subCount} substitution${subCount===1?'':'s'} queued in this draft.`:'Select a player to begin.'}<br><small>Changes apply together at the next stoppage. Tactics and formation remain locked.</small></p><button class="btn primary" id="match-editor-submit" ${!changed||subCount>remaining?'disabled':''}>QUEUE CHANGES</button></div></div>`;
- el.classList.add('visible');
+function matchEditorLive(pid){
+ const m=state.match,d=matchDraft;if(!m||!d)return {overlay:'',others:'',description:''};
+ const view={...m,events:m.live_incidents||m.events||[],ratings:m.live_ratings||m.ratings||{},liveIncidentSnapshot:!!m.live_incidents};
+ const row=reportRating(view,d.uid,pid),events=reportPlayerEvents(view,d.uid,pid);
+ const stack=(kind,cls)=>{const icons=events.filter(e=>e.kind===kind).map(reportEventIcon).join('');return icons?`<span class="report-face-events ${cls}" aria-hidden="true">${icons}</span>`:''};
+ const overlay=`${row?reportRatingBadge(row,'Live rating'):''}${stack('goal','goals')}${stack('assist','assists')}${stack('missed_penalty','misses')}${stack('penalty_save','saves')}`;
+ const others=events.filter(e=>['yellow_card','red_card','sub_in','sub_out'].includes(e.kind)).map(reportEventIcon).join('');
+ return {overlay,others,description:[row?.rating!=null?`live rating ${Number(row.rating).toFixed(1)}`:null,...events.map(e=>`${e.label}${e.minute?' '+e.minute:''}`)].filter(Boolean).join(', ')};
 }
-function closeMatchEditor(){document.querySelector('#match-editor').classList.remove('visible');matchDraft=null;matchPick=null;if(matchReturnFocus?.isConnected)matchReturnFocus.focus();else document.querySelector('#match-editor-open')?.focus()}
+function refreshMatchEditorLive(){
+ if(!matchDraft||state.match?.id!==matchDraft.matchId)return;
+ document.querySelectorAll('#match-editor [data-live-pid]').forEach(el=>{
+  const info=matchEditorLive(el.dataset.livePid),overlay=el.querySelector('.match-live-badges'),others=el.querySelector('.match-live-other');
+  const sentOff=(state.match?.dismissed?.[matchDraft.uid]||[]).includes(el.dataset.livePid);
+  if(overlay)overlay.innerHTML=info.overlay;if(others)others.innerHTML=info.others;
+  if(sentOff&&!el.disabled){el.disabled=true;el.draggable=false;el.title='Sent off — cannot be replaced';const position=el.querySelector('.formation-position');if(position)position.textContent='SENT OFF 🟥';}
+  el.setAttribute('aria-label',[el.dataset.liveBase,info.description,sentOff?'sent off':null].filter(Boolean).join(', '));
+ });
+}
+function drawMatchEditor(){
+ if(!matchDraft)return;const d=matchDraft,m=state.match,el=document.querySelector('#match-editor'),slots=formationSlots(d.formation),scroll=el.querySelector('.match-modal')?.scrollTop||0;
+ const subCount=d.slots.filter(id=>!d.expected.includes(id)).length,remaining=3-(m?.subs?.[d.uid]||0),changed=d.slots.some((id,i)=>id!==d.expected[i]);
+ const card=(pid,where,i,label='')=>{const p=player(pid),sentOff=(m?.dismissed?.[d.uid]||[]).includes(pid),selected=matchPick?.where===where&&matchPick.index===i,live=matchEditorLive(pid),base=`${p.name}, ${label||p.position}, ${p.ovr} overall`;return `<button type="button" draggable="${sentOff?'false':'true'}" class="${where==='slot'?'formation-player':'bench-player'} ${selected?'selected':''}" data-match-${where}="${i}" data-live-pid="${esc(pid)}" data-live-base="${esc(base)}" ${sentOff?'disabled title="Sent off — cannot be replaced"':''} aria-pressed="${selected}" aria-label="${esc([base,live.description].filter(Boolean).join(', '))}"><span class="match-editor-avatar report-pitch-avatar">${img(p.face,'formation-face',p.face_fallback).replace('<img ','<img draggable="false" ')}<span class="match-live-badges">${live.overlay}</span></span><span class="formation-name">${esc(p.name)}</span><span class="formation-position">${sentOff?'SENT OFF':esc(label||p.position)} <b>${sentOff?'🟥':esc(p.ovr)}</b></span><span class="match-live-other" aria-hidden="true">${live.others}</span></button>`};
+ el.innerHTML=`<div class="match-modal" role="dialog" aria-modal="true" aria-labelledby="match-editor-title"><div class="match-modal-head"><div><div class="eyebrow">YOUR TEAM · MATCHDAY</div><h2 id="match-editor-title">XI & BENCH</h2><p>Drag players to swap or substitute. Tap two players for keyboard and touch access.</p></div><button class="match-modal-close" id="match-editor-close" aria-label="Close matchday editor">×</button></div><div class="match-editor-body"><section><div class="formation-label">${esc(d.formation)} MATCHDAY XI <span>${subCount} / ${remaining} AVAILABLE SUBS</span></div><div class="formation-pitch"><div class="pitch-markings" aria-hidden="true"><i></i><b></b><em></em></div>${slots.map((slot,i)=>`<div class="formation-node" style="left:${(slot.x*100).toFixed(1)}%;top:${formationPitchTop(slot,slots).toFixed(1)}%">${card(d.slots[i],'slot',i,slot.pos)}</div>`).join('')}</div></section><section class="match-bench"><h3>AVAILABLE BENCH</h3><p class="hint">A player taken off cannot return. Position swaps do not use a substitution. Live ratings are provisional; unused substitutes have no match rating.</p><div class="bench-grid">${d.bench.map((pid,i)=>card(pid,'bench',i)).join('')||'<p class="hint">No substitutes available.</p>'}</div></section></div><div class="match-modal-footer"><p>${matchPick?'Now choose a player to swap with.':changed?`${subCount} substitution${subCount===1?'':'s'} in this draft.`:'Drag a player or select two players.'}<br><small>Changes apply together at the next stoppage. Tactics and formation remain locked.</small></p><button class="btn primary" id="match-editor-submit" ${!changed||subCount>remaining?'disabled':''}>QUEUE CHANGES</button></div></div>`;
+ el.classList.add('visible');el.querySelector('.match-modal').scrollTop=scroll;
+}
+function closeMatchEditor(){document.querySelector('#match-editor').classList.remove('visible');matchDraft=null;matchPick=null;matchDrag=null;if(matchReturnFocus?.isConnected)matchReturnFocus.focus();else document.querySelector('#match-editor-open')?.focus()}
+function swapMatch(first,where,index){
+ const d=matchDraft;if(!d)return false;const arr=where==='slot'?d.slots:d.bench,other=first.where==='slot'?d.slots:d.bench,pid=arr[index],firstPid=other[first.index];
+ if(!pid||!firstPid||first.where===where&&first.index===index)return false;
+ if((state.match?.dismissed?.[d.uid]||[]).some(id=>id===pid||id===firstPid)){alertUser('A sent-off player cannot be moved or replaced.');return false}
+ if((where==='slot'&&index===0&&player(firstPid).position!=='GK')||(first.where==='slot'&&first.index===0&&player(pid).position!=='GK')){alertUser('The goalkeeper slot needs a goalkeeper.');return false}
+ other[first.index]=pid;arr[index]=firstPid;matchPick=null;drawMatchEditor();return true;
+}
 function pickMatch(where,index){
  const d=matchDraft;if(!d)return;const arr=where==='slot'?d.slots:d.bench,pid=arr[index];if(!pid)return;
- if(!matchPick){matchPick={where,index};drawMatchEditor();document.querySelector(`[data-match-${where}="${index}"]`)?.focus();return}const first=matchPick;if(first.where===where&&first.index===index){matchPick=null;drawMatchEditor();return}
- const other=first.where==='slot'?d.slots:d.bench,firstPid=other[first.index];
- if((where==='slot'&&index===0&&player(firstPid).position!=='GK')||(first.where==='slot'&&first.index===0&&player(pid).position!=='GK')){alertUser('The goalkeeper slot needs a goalkeeper.');return}
- other[first.index]=pid;arr[index]=firstPid;matchPick=null;drawMatchEditor();document.querySelector(`[data-match-${where}="${index}"]`)?.focus();
+ if(!matchPick){matchPick={where,index};drawMatchEditor();document.querySelector(`[data-match-${where}="${index}"]`)?.focus({preventScroll:true});return}
+ const first=matchPick;if(first.where===where&&first.index===index){matchPick=null;drawMatchEditor();return}
+ if(swapMatch(first,where,index))document.querySelector(`[data-match-${where}="${index}"]`)?.focus({preventScroll:true});
 }
+let matchDrag=null,ignoreMatchClick=false;
+function matchDropTarget(el){const card=el?.closest?.('#match-editor [data-match-slot], #match-editor [data-match-bench]');if(!card||card.disabled)return null;return card.hasAttribute('data-match-slot')?{where:'slot',index:Number(card.dataset.matchSlot)}:{where:'bench',index:Number(card.dataset.matchBench)};}
+document.addEventListener('dragstart',e=>{const target=matchDropTarget(e.target);if(!target)return;matchDrag=target;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','match-player');e.target.classList.add('match-dragging')});
+document.addEventListener('dragover',e=>{if(matchDrag&&matchDropTarget(e.target)){e.preventDefault();e.dataTransfer.dropEffect='move'}});
+document.addEventListener('drop',e=>{if(!matchDrag)return;const target=matchDropTarget(e.target),first=matchDrag;matchDrag=null;if(target){e.preventDefault();swapMatch(first,target.where,target.index)}});
+document.addEventListener('dragend',()=>{matchDrag=null;document.querySelectorAll('.match-dragging').forEach(el=>el.classList.remove('match-dragging'))});
+let matchTouch=null;
+function markMatchDrop(x,y){
+ document.querySelectorAll('.match-drop-target').forEach(el=>el.classList.remove('match-drop-target'));
+ const card=document.elementFromPoint(x,y)?.closest?.('#match-editor [data-match-slot], #match-editor [data-match-bench]');if(card&&!card.disabled)card.classList.add('match-drop-target');
+}
+function matchTouchScroll(){
+ const touch=matchTouch;if(!touch?.moved)return;
+ const modal=document.querySelector('#match-editor .match-modal'),footer=modal?.querySelector('.match-modal-footer');
+ if(modal){const r=modal.getBoundingClientRect(),bottom=Math.min(r.bottom,footer?.getBoundingClientRect().top||r.bottom),edge=45;
+  if(touch.y<r.top+edge)modal.scrollTop-=12;else if(touch.y>bottom-edge)modal.scrollTop+=12;
+  markMatchDrop(touch.x,touch.y);
+ }
+ requestAnimationFrame(matchTouchScroll);
+}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const source=matchDropTarget(e.target);if(source)matchTouch={source,id:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,moved:false}});
+document.addEventListener('pointermove',e=>{if(!matchTouch||e.pointerId!==matchTouch.id)return;matchTouch.x=e.clientX;matchTouch.y=e.clientY;
+ if(!matchTouch.moved&&Math.hypot(e.clientX-matchTouch.startX,e.clientY-matchTouch.startY)>8){matchTouch.moved=true;requestAnimationFrame(matchTouchScroll)}
+ if(matchTouch.moved){e.preventDefault();markMatchDrop(e.clientX,e.clientY)}
+},{passive:false});
+document.addEventListener('pointerup',e=>{if(!matchTouch||e.pointerId!==matchTouch.id)return;const touch=matchTouch;matchTouch=null;document.querySelectorAll('.match-drop-target').forEach(x=>x.classList.remove('match-drop-target'));if(touch.moved){ignoreMatchClick=true;const target=matchDropTarget(document.elementFromPoint(e.clientX,e.clientY));if(target)swapMatch(touch.source,target.where,target.index);setTimeout(()=>{ignoreMatchClick=false},0)}});
+document.addEventListener('pointercancel',()=>{matchTouch=null;document.querySelectorAll('.match-drop-target').forEach(x=>x.classList.remove('match-drop-target'))});
+document.addEventListener('click',e=>{if(ignoreMatchClick&&e.target.closest('#match-editor [data-match-slot], #match-editor [data-match-bench]')){e.preventDefault();e.stopImmediatePropagation();ignoreMatchClick=false}},true);
 async function submitMatchEditor(){if(!matchDraft)return;const d=matchDraft;if(state.match?.id!==d.matchId){alertUser('The match changed; reopen the editor.');closeMatchEditor();return}const result=await action('match_lineup',{lineup:d.slots,expected:d.expected});if(result){closeMatchEditor();alertUser('Changes queued for the next stoppage.')}}
 document.addEventListener('keydown',e=>{if(!matchDraft||e.key!=='Tab')return;const controls=[...document.querySelectorAll('#match-editor button:not([disabled])')];const i=controls.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();controls.at(-1)?.focus()}else if(!e.shiftKey&&i===controls.length-1){e.preventDefault();controls[0]?.focus()}});
 function matchStats(m,live=false){
@@ -428,6 +481,14 @@ function matchPresentation(m){
  if(!p||['setup','goal_pending','restart_pending','incident_pending'].includes(p.kind))return '';
  if(p.kind==='restart'&&p.restart==='penalty')return `<div class="match-moment incident-moment penalty-moment" role="status" aria-live="polite"><div class="incident-card penalty-card"><div class="penalty-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#f4f1e6" stroke="#b7a773" stroke-width="2"/><path d="M32 20l10 7-4 12H26l-4-12zM30 3h4l4 6-6 4-6-4zm-26 22 7-2 5 7-3 7-9-1zm49-2 7 2v11l-9 1-3-7zM13 48l8-3 5 6-3 8-7-4zm38 0-3 7-7 4-3-8 5-6z" fill="#222a27"/><path d="M26 39l-5 6m17-6 5 6M22 27l-6 3m26-3 6 3M32 20v-7" fill="none" stroke="#222a27" stroke-width="2"/></svg></div><div class="incident-copy"><div class="moment-kicker">MATCHDAY · REFEREE</div><strong>PENALTY!</strong><span>${esc(name(p.team))}</span><small>Penalty kick awarded</small></div></div></div>`;
  if(p.kind==='restart'){const label={throw_in:'THROW-IN',goal_kick:'GOAL KICK',corner:'CORNER',free_kick:'FREE KICK',penalty:'PENALTY'}[p.restart]||'RESTART';return `<div class="restart-banner" role="status">${label} <span>· ${esc(name(p.team))}</span></div>`}
+ if(p.kind==='substitution'){
+  const entries=p.changes||[];
+  const side=uid=>{const changes=entries.filter(x=>x.team===uid),ins=changes.flatMap(x=>x.players_in||[]),outs=changes.flatMap(x=>x.players_out||[]);
+   const group=(ids,incoming)=>`<div class="sub-moment-list"><small>${incoming?'ON':'OFF'}</small>${ids.map(id=>{const pl=player(id);return `<div class="sub-moment-player" aria-label="${incoming?'On':'Off'}: ${esc(pl.name)}"><span class="sub-moment-arrow ${incoming?'in':'out'}" aria-hidden="true">${incoming?'↑':'↓'}</span>${img(pl.face,'sub-moment-face',pl.face_fallback)}<b title="${esc(pl.name)}">${esc(pl.name)}</b></div>`}).join('')||'<span class="sub-moment-none">—</span>'}</div>`;
+   return `<section class="sub-moment-team" aria-label="${esc(name(uid))} substitutions"><header><img src="${esc(clubLogo(name(uid)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(uid))}</strong></header>${ins.length||outs.length?`<div class="sub-moment-lists">${group(ins,true)}${group(outs,false)}</div>`:'<small class="sub-moment-none">No changes</small>'}</section>`;
+  };
+  return `<div class="match-moment substitution-moment" role="status" aria-live="polite"><div class="sub-moment-card"><div class="moment-kicker">MATCHDAY · SUBSTITUTIONS</div><div class="sub-moment-teams">${side(m.home)}${side(m.away)}</div></div></div>`;
+ }
  if(p.kind==='incident'){
   const info=p.notice||{};
   const official=info.type==='manager_yellow'||info.type==='manager_red',offside=info.type==='offside',red=info.type==='red_card'||info.type==='manager_red',label=offside?'OFFSIDE':official?(red?'MANAGER SENT OFF':'MANAGER BOOKED'):red?'RED CARD':'YELLOW CARD';
@@ -445,9 +506,45 @@ function crowdMood(m,uid){
  const own=uid===m.home?m.score[0]:m.score[1],other=uid===m.home?m.score[1]:m.score[0];
  return own>other?'winning':own<other?'trailing':'level';
 }
+// Simplified dominant colours inspired by 2025/26 kits (Miami: 2025 MLS).
+// Each entry is home, away, third; stripes/details are deliberately not replicas.
+const CLUB_KITS={
+ 'Manchester City':['#83c9e9','#181a1e','#a2a7a6'],'Manchester United':['#c7011f','#f1eff2','#1a1a19'],
+ 'Arsenal':['#db0007','#292c6b','#ebe4d3'],'Liverpool':['#c8102e','#f4f2e8','#75b6a4'],
+ 'Chelsea':['#034694','#f5ebdd','#202025'],'Tottenham Hotspur':['#f5f6f7','#1b1b1d','#f0df5d'],
+ 'Brighton':['#1764ad','#56347a','#f6d22f'],'Aston Villa':['#741a38','#1c1c1d','#f0e8e3'],
+ 'Crystal Palace':['#1651a5','#d9ad43','#f2f2f1'],'Fulham':['#f7f7f5','#174c43','#1c1c1b'],
+ 'Newcastle United':['#242426','#31734a','#142b48'],'West Ham United':['#7b1939','#f2e5cc','#182844'],
+ 'Brentford':['#df1828','#785935','#86c5e5'],'Everton':['#003f9d','#ece2c8','#1a2025'],
+ 'Wolves':['#e6a31a','#55c3bc','#142b56'],'Real Madrid':['#f5f5f2','#17253d','#365dc2'],
+ 'Barcelona':['#771e45','#d7ae3e','#f28a24'],'Atletico Madrid':['#d52331','#18253f','#73bfe4'],
+ 'Inter Milan':['#164987','#f1f2f0','#999b9a'],'AC Milan':['#aa1c22','#f4f2eb','#ead746'],
+ 'Napoli':['#43a9df','#eee3d0','#65503f'],'Juventus':['#eeeeed','#8bc6e5','#1d1f1f'],
+ 'Atalanta':['#204987','#f1f1ed','#f27525'],'AS Roma':['#8a1a2b','#e98926','#f1f0e7'],
+ 'Bayern Munich':['#c71b2d','#f2f2ef','#181919'],'Dortmund':['#f4d020','#bfc1be','#1b1b1b'],
+ 'RB Leipzig':['#f0f0ec','#1d4584','#782738'],'Bayer Leverkusen':['#202022','#efe6dd','#088dc3'],
+ 'PSG':['#142b52','#f1f2f1','#d11f31'],'AS Monaco':['#d82935','#243d66','#f5d74b'],
+ 'Al Nassr':['#f2d42d','#12254b','#f2f0e4'],'Inter Miami':['#f5b6cd','#1c1c1d','#8dcde8']
+};
+const DEFAULT_KITS=['#f3f2ed','#20252b','#ad7d32'];
+function kitLuminance(hex){const v=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function kitContrast(a,b){const x=kitLuminance(a),y=kitLuminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function kitText(color){return kitContrast(color,'#ffffff')>=kitContrast(color,'#101010')?'#ffffff':'#101010'}
+function matchKits(m){
+ const h=CLUB_KITS[name(m.home)]||DEFAULT_KITS,a=CLUB_KITS[name(m.away)]||DEFAULT_KITS;
+ let best=null;
+ for(let hi=0;hi<3;hi++)for(let ai=0;ai<3;ai++){
+  const ratio=kitContrast(h[hi],a[ai]),pair={home:{color:h[hi],text:kitText(h[hi]),index:hi},away:{color:a[ai],text:kitText(a[ai]),index:ai},contrast:ratio};
+  if(!best||ratio>best.contrast)best=pair;
+  if(ratio>=2.4)return pair;
+ }
+ return best;
+}
+function kitLabel(kit){return ['home','away','third'][kit.index]}
 function crowdStand(m,side,place,count){
+ const kit=matchKits(m)[side],alt=kit.text;
  const uid=side==='home'?m.home:m.away;
- return `<div class="stadium-stand ${place} ${side}" data-stand="${place}-${side}" data-mood="${crowdMood(m,uid)}" aria-hidden="true"><div class="crowd-seats"></div><div class="crowd-fans">${Array.from({length:count},(_,i)=>`<i style="--fan-delay:${(i%7)*-.13}s"></i>`).join('')}</div><span class="stand-rail"></span></div>`;
+ return `<div class="stadium-stand ${place} ${side}" style="--support:${kit.color};--support-alt:${alt}" data-stand="${place}-${side}" data-mood="${crowdMood(m,uid)}" aria-hidden="true"><div class="crowd-seats"></div><div class="crowd-fans">${Array.from({length:count},(_,i)=>`<i style="--fan-delay:${(i%7)*-.13}s"></i>`).join('')}</div><span class="stand-rail"></span></div>`;
 }
 // Each of the 32 draw clubs receives one stable, illustrative touchline persona.
 // These appearances and mannerisms are visual only, not real-world likenesses or AI tactics.
@@ -488,12 +585,14 @@ function touchlineManager(m,side){
  return `<span class="touchline-manager ${side} attire-${p.attire} pose-${p.pose} accessory-${p.accessory}" data-coach="${side}" data-profile="${p.index}" data-mood="${crowdMood(m,uid)}" data-behavior="${behavior}" aria-hidden="${behavior==='dismissed'}" style="--coach-coat:${p.coat};--coach-skin:${p.skin};--coach-hair:${p.hair}" role="img" aria-label="${esc(name(uid))} manager ${esc(manager)}, stylised ${esc(p.personality)}, ${esc(behavior)}" title="${esc(manager)} · ${esc(p.personality)} · ${esc(behavior)} (illustrative)"><i class="manager-head"></i><i class="manager-hair"></i><i class="manager-body"></i><i class="manager-arm left"></i><i class="manager-arm right"></i><i class="manager-legs"></i></span>`;
 }
 function teamDugout(m,side){
+ const kit=matchKits(m)[side];
  const uid=side==='home'?m.home:m.away,bench=m.bench?.[uid],available=Array.isArray(bench)?Math.min(5,bench.length):0;
  const label=Array.isArray(bench)?`${name(uid)}: ${available} available substitute${available===1?'':'s'}`:`${name(uid)} substitute bench`;
- return `<span class="dugout ${side}-dugout" data-bench="${side}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><span class="dugout-seats">${Array.from({length:5},(_,i)=>`<i class="dugout-seat ${i<available?'occupied':''}">${i<available?'<span class="bench-player-figure"></span>':''}</i>`).join('')}</span></span>`;
+ return `<span class="dugout ${side}-dugout" style="--bench-kit:${kit.color}" data-bench="${side}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><span class="dugout-seats">${Array.from({length:5},(_,i)=>`<i class="dugout-seat ${i<available?'occupied':''}">${i<available?'<span class="bench-player-figure"></span>':''}</i>`).join('')}</span></span>`;
 }
 function matchStadium(m){
- return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch-zone"><div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. Player numbers are lineup slots, not shirt numbers. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div><div class="technical-areas" role="group" aria-label="Illustrative team benches and managers beside the touchline">${teamDugout(m,'home')}<div class="technical-managers">${touchlineManager(m,'home')}${touchlineManager(m,'away')}</div>${teamDugout(m,'away')}</div></div>${crowdStand(m,'away','east',12)}</div>${crowdStand(m,'home','south',32)}</div><div class="stadium-key"><span><i class="home-key"></i> HOME SUPPORT · ${esc(name(m.home))}</span><span><i class="away-key"></i> AWAY SUPPORT · ${esc(name(m.away))}</span></div></div>`;
+ const kits=matchKits(m);
+ return `<div class="stadium" data-paused="${m.status==='paused'}"><div class="stadium-bowl"><div class="stadium-roof" aria-hidden="true"><span></span><span></span><span></span></div>${crowdStand(m,'home','north',32)}<div class="stadium-middle">${crowdStand(m,'home','west',12)}<div class="pitch-zone"><div class="pitch"><canvas id="pitch-canvas" aria-label="Animated match action. Player numbers are lineup slots, not shirt numbers. The commentary feed gives the authoritative events."></canvas>${matchPresentation(m)}</div><div class="technical-areas" role="group" aria-label="Illustrative team benches and managers beside the touchline">${teamDugout(m,'home')}<div class="technical-managers">${touchlineManager(m,'home')}${touchlineManager(m,'away')}</div>${teamDugout(m,'away')}</div></div>${crowdStand(m,'away','east',12)}</div>${crowdStand(m,'home','south',32)}</div><div class="stadium-key"><span><i class="home-key" style="background:${kits.home.color}"></i> ${esc(name(m.home))} · ${kitLabel(kits.home)} kit</span><span><i class="away-key" style="background:${kits.away.color}"></i> ${esc(name(m.away))} · ${kitLabel(kits.away)} kit</span></div></div>`;
 }
 function calculatingMatchPage(){
  const fixture=quickSimPending?.fixture_id&&state.fixtures.find(f=>f.id===quickSimPending.fixture_id);
@@ -594,10 +693,12 @@ function startPitch(){
   // Goal frames and a light net beyond each end line.
   const goalTop=.5-7.32/68/2,goalBottom=.5+7.32/68/2;
   for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(goalTop),9,Y(goalBottom)-Y(goalTop));c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(goalTop)+5;y<Y(goalBottom);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(goalTop));c.lineTo(x+4,Y(goalBottom));c.stroke()}
+  const kits=matchKits(m);
   for(const [side,uid] of [m.home,m.away].entries()){
+   const kit=side?kits.away:kits.home;
    const positions=players[uid]||formationSlots(m.formations[uid]).map((slot,i)=>[i===0?(side ? .955 : .045):(side ? .955-(1-slot.y)*.42 : .045+(1-slot.y)*.42),.5+(slot.x-.5)*.84]);
    // The original compact markers and fixed-size numerals, now also shown on narrow pitches.
-   positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=side?'#91b8f0':'#ffce60';c.strokeStyle='#fff';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#182019';c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]))});
+   positions.forEach((p,i)=>{if(!p)return;const radius=Math.max(6,Math.min(10,pw/65));c.beginPath();c.fillStyle=kit.color;c.strokeStyle=kit.text==='#ffffff'?'#f6f6f6':'#161616';c.lineWidth=1.2;c.arc(X(p[0]),Y(p[1]),radius,0,Math.PI*2);c.fill();c.stroke();c.fillStyle=kit.text;c.font='bold 8px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),X(p[0]),Y(p[1]))});
   }
   c.beginPath();c.fillStyle='#fff';c.strokeStyle='#111';c.lineWidth=1;c.arc(X(ball[0]),Y(ball[1]),4*(1+.2*Math.min(1,Math.max(0,ballHeight)/4)),0,Math.PI*2);c.fill();c.stroke();
   requestAnimationFrame(frame);
