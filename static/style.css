@@ -676,3 +676,47 @@ body.post-match-open #toast{z-index:260}
 @media(max-width:760px){.match-modal-footer{bottom:-16px;margin:18px -16px -16px;padding:10px 16px max(10px,env(safe-area-inset-bottom));gap:8px}.match-modal-footer p{font-size:11px}}
 @media (min-width:401px) and (max-width:430px){.match-editor-avatar{width:55px;height:55px}}
 @media(max-width:400px){.match-modal-footer{bottom:-8px;margin:18px -8px -8px;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}.match-editor-avatar{width:50px;height:50px}}
+
+/* Compact matchday editor: fit the XI, five substitutes and action on one screen.
+   Keep scrolling as a safety valve for text zoom or exceptionally short screens. */
+#match-editor{padding:10px}
+.match-modal{--match-face:clamp(32px,calc((100dvh - 380px)/5),48px);width:min(820px,100%);height:min(740px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);padding:12px;display:flex;flex-direction:column;overflow:auto}
+.match-modal-head{flex:none;align-items:start}.match-modal-head h2{font-size:20px;margin:2px 0}.match-modal-head p{font-size:11px;line-height:1.25}.match-modal-close{width:36px;height:36px}
+.match-editor-body{flex:1 0 auto;min-height:0;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:14px;margin-top:8px}
+.match-editor-body>section:first-child{display:flex;flex-direction:column;min-width:0;min-height:0}
+.match-editor-body .formation-label{font-size:11px;margin-bottom:5px}.match-editor-body .formation-label span{font-size:10px}
+.match-editor-body .formation-pitch{flex:1 1 auto;min-height:280px;aspect-ratio:auto;width:100%;max-width:none;margin:0}
+.match-editor-body .formation-player{width:max(44px,var(--match-face));padding:0}.match-editor-body .formation-face,.match-editor-avatar{width:var(--match-face);height:var(--match-face)}
+.match-editor-body .formation-name{font-size:9px;line-height:11px;margin-top:1px}.match-editor-body .formation-position{font-size:8px;line-height:10px}.match-editor-body .formation-position b{margin-left:1px}
+.match-editor-avatar .post-rating{font-size:8px;padding:1px 3px}.match-editor-avatar .report-face-events .report-event-icon{width:16px;height:16px}
+.match-bench{padding:10px}.match-bench h3{font-size:12px}.match-bench .hint{font-size:10px;line-height:1.3;margin:6px 0}.match-bench .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 0 0;gap:6px}.match-bench .bench-player{min-width:0;min-height:0;padding:0}
+.match-modal-footer{flex:none;position:sticky;bottom:-12px;z-index:30;margin:8px -12px -12px;padding:8px 12px max(8px,env(safe-area-inset-bottom));flex-direction:row;align-items:center;gap:8px}.match-modal-footer p{font-size:11px;line-height:1.2}.match-modal-footer .btn{width:auto;flex:none;min-height:40px}
+@media(max-width:600px){
+ .match-editor-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(295px,1fr) auto;gap:6px}
+ .match-bench{padding:6px 8px}.match-bench h3{font-size:11px}.match-bench .hint{display:none}.match-bench .bench-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-top:3px}
+ .match-modal-footer p{font-size:10px}.match-modal-footer .btn{font-size:10px;padding:8px 10px}
+}
+@media(max-width:600px) and (max-height:430px) and (orientation:landscape){
+ .match-editor-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(215px,1fr)}
+ .match-editor-body .formation-pitch{min-height:200px}.match-bench .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px) and (max-height:650px) and (orientation:portrait){
+ .match-modal{--match-face:clamp(32px,calc((100dvh - 400px)/6),40px)}
+ .match-editor-body .formation-player,.match-editor-body .bench-player{position:relative}
+ .match-editor-body .formation-position{position:absolute;left:0;bottom:11px;padding:1px 2px;background:#14141be8;border-radius:3px;font-size:7px;line-height:8px}
+ .match-editor-body .formation-position b{display:none}
+}
+.match-bench h3 small{font:9px var(--body);color:#b8b8c8;float:right}
+@media(max-width:600px){.match-bench h3 small{font-size:8px}.match-bench .hint{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* Very short landscape windows keep the full-size, non-overlapping pitch and
+   allow scrolling rather than hiding players or making controls untappable. */
+@media(max-height:500px){
+ .match-editor-body{grid-template-columns:minmax(0,390px) minmax(0,1fr);grid-template-rows:auto}
+ .match-editor-body .formation-pitch{min-height:360px}
+ .match-bench .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:500px) and (orientation:portrait){
+ .match-editor-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+ .match-bench .bench-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+.match-bench .bench-empty{grid-column:1/-1;color:#b8b8c8;font-size:11px;margin:4px 0}

@@ -104,7 +104,7 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(box.querySelector('[data-post-player="sub2"]').getAttribute('aria-label').includes('Substituted on 90+2′'));
   assert(box.querySelector('.post-rating.low'));assert(box.textContent.includes('Unused'));
   w.eval(`window.report.rating_model=3;drawPostMatch()`);assert(box.querySelector('.report-lineups .post-rating-note').textContent.includes('winning team receive a small result bonus'));w.eval(`delete window.report.rating_model;drawPostMatch()`);
-  assert.equal(box.querySelector('.report-roster-columns section h4').textContent,'Zulu','manager bench first');
+  assert.deepEqual([...box.querySelectorAll('.report-subs-head + .report-roster-columns section h4')].map(x=>x.textContent),['Zulu','Alpha'],'bench follows home/away pitch order');
   const card=box.querySelector('.post-match-card');card.scrollTop=300;
   const origin=box.querySelector('[data-post-player="p1"]');origin.focus();origin.click();
   assert.equal(card.scrollTop,300);assert.equal(w.document.activeElement.hasAttribute('data-post-player-done'),true);
@@ -118,8 +118,9 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert(box.querySelector('.report-team-stats').textContent.includes('—'),'missing team stats are not invented');
   box.querySelector('[data-report-section="commentary"]').click();assert.equal(card.scrollTop,300);assert(box.textContent.includes('Two substitutions'));
   box.querySelector('[data-report-section="lineups"]').click();assert.equal(card.scrollTop,300);
-  w.eval('me.user=null');assert.equal(w.eval('firstPostMatchTeam(window.report)'),'b','spectator sees winner first');
-  w.eval("state.fixtures[0].winner=null;window.report.score=[1,1]");assert.equal(w.eval('firstPostMatchTeam(window.report)'),'b','draw uses alphabetical club name');
+  w.eval("me.user={id:'b'};drawPostMatch()");assert.deepEqual([...box.querySelectorAll('.report-subs-head + .report-roster-columns section h4')].map(x=>x.textContent),['Zulu','Alpha'],'away manager sees home/away bench order');
+  w.eval('me.user=null;drawPostMatch()');assert.deepEqual([...box.querySelectorAll('.report-subs-head + .report-roster-columns section h4')].map(x=>x.textContent),['Zulu','Alpha'],'spectator sees home/away bench order');
+  w.eval("state.fixtures[0].winner=null;window.report.score=[1,1];drawPostMatch()");assert.deepEqual([...box.querySelectorAll('.report-subs-head + .report-roster-columns section h4')].map(x=>x.textContent),['Zulu','Alpha'],'draw keeps home/away bench order');
   box.querySelector('#post-match-next').click();assert(!box.classList.contains('visible'));assert.equal(w.eval('page'),'fixtures');assert.equal(w.sessionStorage.getItem('postMatchFixture'),null);
   w.eval(`delete window.report.starting_lineups;delete window.report.starting_bench;window.report.lineups.a=[...window.report.lineups.a];window.report.lineups.a[0]='sub1';window.report.events=[{type:'shot',team:'a',player:'p1',assist:'p2',minute:20},{type:'goal',team:'a',player:'p1',minute:20},{type:'substitution',team:'a',player:'sub1',minute:70}]`);
   await w.eval('showFullTime(window.report,true)');
