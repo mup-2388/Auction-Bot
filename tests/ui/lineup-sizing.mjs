@@ -24,7 +24,7 @@ for(const width of [1440,1024,768,761,760,700,480,414,401,400,390,320]){
    const rects=nodes.map(el=>(el.querySelector('.formation-face')||el.querySelector('.formation-empty')).getBoundingClientRect()); const buttons=nodes.map(el=>el.querySelector('button').getBoundingClientRect());
    if(nodes.length!==11)failures.push([view,formation,'count',nodes.length]);
    for(let i=0;i<rects.length;i++){
-    const r=rects[i],expected=innerWidth<=400?50:innerWidth<=430?55:60;if(Math.abs(r.width-expected)>.5)failures.push([view,formation,'incorrect face size',r.width,expected]);if(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1)failures.push([view,formation,'clipped',i,Math.round(r.left-box.left),Math.round(r.right-box.right),Math.round(r.top-box.top),Math.round(r.bottom-box.bottom)]);
+    const r=rects[i],expected=view==='match'?48:innerWidth<=400?50:innerWidth<=430?55:60;if(Math.abs(r.width-expected)>.5)failures.push([view,formation,'incorrect face size',r.width,expected]);if(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1)failures.push([view,formation,'clipped',i,Math.round(r.left-box.left),Math.round(r.right-box.right),Math.round(r.top-box.top),Math.round(r.bottom-box.bottom)]);
     for(let j=i+1;j<rects.length;j++){const o=rects[j];if(Math.min(r.right,o.right)-Math.max(r.left,o.left)>1&&Math.min(r.bottom,o.bottom)-Math.max(r.top,o.top)>1)failures.push([view,formation,'faces overlap',i,j]);const a=buttons[i],b=buttons[j];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)failures.push([view,formation,'buttons overlap',i,j]);}
    }
   };

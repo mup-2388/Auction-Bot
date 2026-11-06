@@ -32,6 +32,18 @@ const problems=await p.evaluate(async ({forms,mobile})=>{
   for(let i=1;i<11;i++)if(slots[i].y<slots[i-1].y&&!(homeX[i]>homeX[i-1]&&awayX[i]<awayX[i-1]))failures[formation]={badOrder:i};
   closeFullTime(false);
  }
+ // Bench order must follow the pitch regardless of who is watching or winning.
+ for(const viewer of ['a','b',null])for(const preview of [false,true]){
+  me.user=viewer?{id:viewer}:null;
+  const report={preview,home:'a',away:'b',fixture_id:'f',score:[0,2],formations:{a:'4-3-3',b:'4-3-3'},starting_lineups:{a,b},starting_bench:{a:[],b:[]},events:[],ratings:{a:[],b:[]}};
+  document.querySelector('main').innerHTML=reportLineups(report);
+  const host=document.querySelector('main');const head=[...host.querySelectorAll('.report-pitch-team strong')].map(x=>x.textContent);
+  const lists=[...host.querySelectorAll('.report-subs-head + .report-roster-columns section')];
+  if(head.join(',')!=='Home,Away'||lists.map(x=>x.querySelector('h4').textContent).join(',')!=='Home,Away')failures[`bench-${viewer}-${preview}`]={head,lists:lists.map(x=>x.textContent)};
+  const [h,away]=lists.map(x=>x.getBoundingClientRect());
+  if(mobile?!(h.top<away.top):!(h.left<away.left))failures[`bench-position-${viewer}-${preview}`]={h:h.toJSON(),away:away.toJSON()};
+ }
+ document.querySelector('main').innerHTML='';
  return failures;
 },{forms,mobile:width<=700});
 assert.equal(Object.keys(forms).length,14);assert.deepEqual(problems,{},`${width}: formation layout`);console.log(`${width}: all 14 recorded formations correctly ordered, non-overlapping`);

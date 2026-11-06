@@ -51,16 +51,11 @@ for(const width of [1440,390,320]){
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[b]});
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.deepEqual(await page.evaluate(()=>matchDraft.slots.slice(1,3)),['p2','p1']);
-  // Drag a bench player across the scrolling dialog using edge auto-scroll.
-  await page.locator('.match-modal').evaluate(el=>el.scrollTop=el.scrollHeight);
-  const sub=await point(page.locator('[data-match-bench="1"]'));
-  const top=await page.locator('.match-modal').evaluate(el=>el.getBoundingClientRect().top+15);
-  assert.match(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-match-bench]')?.getAttribute('data-match-bench')||'',sub),/1/);
+  // Both the pitch and bench are visible without scrolling.
+  const sub=await point(page.locator('[data-match-bench="1"]')),destPoint=await point(slot(3));
+  assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-match-bench]')?.dataset.matchBench,sub),'1');
   await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[sub]});
-  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:sub.x,y:top}]});
-  await page.waitForTimeout(800);
-  const dest=await slot(3).boundingBox();const destPoint={x:dest.x+dest.width/2,y:dest.y+dest.height/2};
-  assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-match-slot]')?.dataset.matchSlot,destPoint),'3');
+  await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:(sub.x+destPoint.x)/2,y:(sub.y+destPoint.y)/2}]});
   await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[destPoint]});
   await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.equal(await page.evaluate(()=>matchDraft.slots[3]),'p12');
