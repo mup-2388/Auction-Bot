@@ -83,10 +83,12 @@ def run(args, session_factory=None, remove_func=None):
     out=out.resolve()
     if any(related(out, p) for p in (images, mapping, manifest)):
         raise ValueError('Output must be a separate folder, not inside or above any input')
-    names=uploader.preflight(mapping,images,manifest)
+    supplemental=getattr(args,'supplemental',False)
+    names=uploader.preflight(mapping,images,manifest,supplemental=supplemental)
     fields,rows=read_rows(mapping)
     header={'schema':1,'source_images':str(images),'mapping_sha256':uploader.file_hash(mapping),
             'manifest_sha256':uploader.file_hash(manifest),'model':MODEL}
+    if supplemental: header['supplemental']=True
     setup_output(out,header)
     lock=out/'conversion.lock'
     try:
@@ -130,7 +132,7 @@ def run(args, session_factory=None, remove_func=None):
                                          'output_sha256':hashlib.sha256(encoded).hexdigest(),'bytes':len(encoded)})
                 if i==1 or i%50==0 or i==len(todo):print(f'Converted {i:,}/{len(todo):,}: {name}',flush=True)
         create_mapping(out,mapping,rows,fields)
-        uploader.preflight(out/'mapping.csv',output,manifest)
+        uploader.preflight(out/'mapping.csv',output,manifest,supplemental=supplemental)
         total=sum((output/n).stat().st_size for n in names)
         print(f'Completed {len(names):,} transparent copies ({total:,} bytes). Output: {out}')
         print('No images uploaded. Original images and original pack were not changed.')
@@ -142,6 +144,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mapping',required=True);parser.add_argument('--images',required=True)
     parser.add_argument('--manifest',required=True);parser.add_argument('--out',required=True)
+    parser.add_argument('--supplemental',action='store_true',help='Explicitly process a separate recovery batch')
     try: run(parser.parse_args())
     except (ValueError,RuntimeError,OSError,ImportError,json.JSONDecodeError) as exc:
         print('Stopped: '+str(exc),file=sys.stderr);sys.exit(1)

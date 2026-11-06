@@ -19,6 +19,15 @@ def slug(value):
 
 def load_catalog():
     faces = json.loads((ROOT / 'data/df11_face_manifest.json').read_text(encoding='utf8'))
+    recovery = json.loads((ROOT / 'data/df11_recovery_manifest.json').read_text(encoding='utf8'))
+    allowed = {r['catalog_key'] for r in json.loads((ROOT / 'data/df11_recovery_candidates.json').read_text(encoding='utf8'))}
+    if not isinstance(recovery, dict):
+        raise ValueError('Invalid recovery face manifest')
+    for key, filename in recovery.items():
+        if (key not in allowed or key in faces or not re.fullmatch(r'current:[0-9]+', key)
+                or filename != f"current-{key[8:]}.png"):
+            raise ValueError(f'Invalid recovery face mapping: {key}')
+    faces.update(recovery)
     players = {}
     for kind, filename in [('current', 'players_fl26.json'), ('icon', 'icons_fl26.json')]:
         for i, original in enumerate(json.loads((ROOT / 'data' / filename).read_text(encoding='utf8'))):
