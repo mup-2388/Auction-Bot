@@ -78,3 +78,50 @@ in the separate original-layout copy. A redownload is unnecessary if that copy
 is intact. Inspect its folder/file inventory, per-folder configs and samples
 across ranges before concluding that the author list's inferred ordering
 applies to the whole pack. Never modify either copy.
+
+## Original-layout evidence and review-only report
+
+The supplied `LOTBG-original-check.zip` (SHA-256
+`bd0c6aacee08c35bc94e6fe959e5b291736d35cbdacdb08ac79316e6a3368a7c`)
+contains eight player configs, each with 150 distinct player IDs. Together
+they cover 1,200 IDs in four 300-player ranges: 2002042189–2488,
+2002042504–2803, 2002042819–3118, and 2002043134–3433. The gaps and
+following range are manager IDs. The creator list's `PLAYERS` section has
+1,200 names; its separate later `NEW PLAYERS` section has 150. Pairing the
+1,200 PLAYERS names with sorted player IDs produces plausible matches in sample
+portraits across all ranges, including Pelé, Maradona, Zidane, Bergkamp,
+Mbappé, Haaland, and Verratti. This is **evidence of an ordering, not an
+explicit name-to-ID mapping or verification of every portrait**; count and
+sparse visual checks cannot rule out individual shifts or namesakes.
+
+`scripts/report_lotbg_candidates.py` reconstructs the inference directly from
+the diagnostic ZIP, validating all player-config IDs and section counts. It
+compares all 399 icons using normalized exact names plus 13 narrow curated
+aliases. It excludes the known false match for Portuguese centre-back Pepe:
+the creator's Pepe is a different Brazilian player. It reports 258 unverified
+candidates (245 exact-name and 13 alias), 140 unmatched, and one excluded.
+This is a review list, not an image manifest or an upload/activation list.
+Additional namesakes and misaligned individual portraits may exist; unmatched
+means only no match with these rules and evidence. Any later workflow needs
+independent identity corroboration, review for shifts and duplicates, and a
+separate icon output path, upload ledger and manifest. Neither pack was
+modified; no icons were uploaded or enabled. The report ZIP was shared via
+Drive ID `16CaVBsJ4PPWHetSigv8z6369-bIojF82`.
+
+## Local cutout tests — not approved for bulk use
+
+Four test portraits were cropped to `(20, 20, 240, 290)` from the 260×310
+framed images. `rembg` u2netp and silueta both removed almost all of Pelé's
+white shirt. `isnet-general-use` retained more of the shirt, but left it
+partially transparent; other three examples looked more promising. This is a
+small sample, not a quality guarantee. Do not blindly bulk-convert these
+portraits or publish the damaged result. The original assets were untouched.
+The isnet preview is on Drive ID `1YcVTB0r_i6gXWHtKJTSixM8UY4l1EQc4`.
+
+For the local isnet test, the model was obtained from npm package
+`isnet-background-removal@1.0.2`; its extracted ONNX MD5
+`fc16ebd8b0c10d971d3513d564d01e29` matches the checksum in rembg's
+`isnet-general-use` session. Model research points to upstream IS-Net / DIS,
+Apache-2.0: https://github.com/xuebinqin/DIS . Model weights were not added to
+the repository. A different, smaller npm general model was explored but does
+not match the official rembg checksum; it is not proposed for the pipeline.
