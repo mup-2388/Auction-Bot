@@ -9,7 +9,7 @@ const html=fs.readFileSync(root+'/static/index.html','utf8').replace('<head>','<
 let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,source.indexOf('(async()=>{try{[me,window.formations'));
 if(!process.env.CHROMIUM_PATH)throw Error('Set CHROMIUM_PATH to an installed Chromium executable');
 const args=['--no-sandbox',...(process.env.CHROMIUM_EXTRA_ARGS||'').split(' ').filter(Boolean)];
-for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
+for(const [width,height,mobile] of [[1440,900,false],[1024,600,false],[390,844,true],[390,600,true],[320,568,true]]){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args,headless:true});
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:2});
  await p.route('http://asset.local/assets/**',async route=>{const pathname=decodeURIComponent(new URL(route.request().url()).pathname);const asset=path.join(root,'static',pathname);if(fs.existsSync(asset)&&fs.statSync(asset).isFile())await route.fulfill({path:asset,contentType:asset.endsWith('.svg')?'image/svg+xml':'image/png'});else await route.abort()});
@@ -66,6 +66,22 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-report-section'),'lineups');
  // Historical close remains in the same position and clickable while the report scrolls.
  await p.evaluate(async()=>{closeFullTime(false);report.events.unshift({type:'goal',team:'a',player:'p1',assist:'p2',minute:3},{type:'goal',team:'a',player:'p1',assist:'p2',minute:4},{type:'goal',team:'a',player:'p1',assist:'p11',minute:6},{type:'goal',team:'a',player:'p1',assist:'p11',minute:7},{type:'goal',team:'a',player:'p11',minute:8},{type:'goal',team:'a',player:'p11',minute:9});await showFullTime(report,true,'history')});
+ // Historical report has a sticky close header. A player's modal must sit
+ // above it, not merely have a scrollTop of zero while the photo is obscured.
+ await p.evaluate(()=>{const card=document.querySelector('.post-match-card');card.scrollTop=500;document.querySelector('[data-post-player="p6"]').focus({preventScroll:true})});
+ const historicalTop=await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop);
+ await p.evaluate(()=>document.querySelector('[data-post-player="p6"]').click());
+ const checkPlayerTop=async()=>{
+  const visible=await p.evaluate(()=>{
+   const photo=document.querySelector('.report-player-large'),name=document.querySelector('#report-player-title'),dialog=document.querySelector('.report-player-dialog'),r=photo.getBoundingClientRect(),n=name.getBoundingClientRect();
+   const hit=(rect,y)=>document.elementFromPoint(rect.left+rect.width/2,y)?.closest('.report-player-dialog')===dialog;
+   const arrows=[...document.querySelectorAll('.report-player-nav')].map(el=>{const box=el.getBoundingClientRect();return hit(box,box.top+box.height/2)});
+   return {top:r.top,bottom:r.bottom,nameTop:n.top,nameBottom:n.bottom,screen:innerHeight,photoHit:hit(r,r.top+2)&&hit(r,r.bottom-2),nameHit:hit(n,n.top+n.height/2),arrows,scroll:document.querySelector('.report-player-details').scrollTop};
+  });
+  assert(visible.top>=0&&visible.bottom<=visible.screen&&visible.nameTop>=0&&visible.nameBottom<=visible.screen&&visible.photoHit&&visible.nameHit&&visible.arrows.every(Boolean)&&visible.scroll===0,`${width}: player photo and name should be fully visible on top: ${JSON.stringify(visible)}`);
+ };
+ await checkPlayerTop();await p.evaluate(()=>document.querySelector('.report-player-details').scrollTop=200);await p.locator('[data-post-player-nav="next"]').click();await checkPlayerTop();
+ await p.locator('[data-post-player-done]').click();assert.equal(await p.evaluate(()=>document.querySelector('.post-match-card').scrollTop),historicalTop,`${width}: historical report moved after closing`);
  const badgeStyle=await p.evaluate(()=>{let a=document.querySelector('[data-post-player="p2"] .report-pitch-avatar .report-event-icon.assist');let boot=a.querySelector('.assist-boot');let others=[...a.parentElement.children];let r=others.map(x=>x.getBoundingClientRect());return {bg:getComputedStyle(a).backgroundColor,border:getComputedStyle(a).borderColor,rotation:getComputedStyle(boot).transform,clip:getComputedStyle(others[0]).clipPath,visible:(r[0].y-r[1].y)/r[0].height}});
  await p.locator('.report-ball').first().evaluate(el=>el.decode());await p.locator('.report-event-icon.assist .assist-boot').first().evaluate(el=>el.decode());
  assert.equal(badgeStyle.bg,'rgb(0, 0, 0)');assert.equal(badgeStyle.clip,'none');assert.equal(await p.locator('.report-face-events .report-event-icon.goal').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(0, 0, 0)');assert.equal(await p.locator('.report-face-events .report-event-icon.goal').first().evaluate(el=>getComputedStyle(el).borderColor),'rgb(119, 119, 119)');assert.equal(await p.locator('.report-face-events .report-event-icon.goal .report-ball').first().evaluate(el=>getComputedStyle(el).filter),'invert(1)');assert.equal(await p.locator('.report-face-events .report-event-icon.goal').first().evaluate(el=>getComputedStyle(el).maskImage),'none');assert(badgeStyle.rotation.startsWith('matrix(0.866')&&badgeStyle.rotation.includes('-0.5'));assert(badgeStyle.visible>=.43&&badgeStyle.visible<=.47);
