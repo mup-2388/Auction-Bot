@@ -700,12 +700,6 @@ body.post-match-open #toast{z-index:260}
  .match-editor-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(215px,1fr)}
  .match-editor-body .formation-pitch{min-height:200px}.match-bench .bench-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media(max-width:600px) and (max-height:650px) and (orientation:portrait){
- .match-modal{--match-face:clamp(32px,calc((100dvh - 400px)/6),40px)}
- .match-editor-body .formation-player,.match-editor-body .bench-player{position:relative}
- .match-editor-body .formation-position{position:absolute;left:0;bottom:11px;padding:1px 2px;background:#14141be8;border-radius:3px;font-size:7px;line-height:8px}
- .match-editor-body .formation-position b{display:none}
-}
 .match-bench h3 small{font:9px var(--body);color:#b8b8c8;float:right}
 @media(max-width:600px){.match-bench h3 small{font-size:8px}.match-bench .hint{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 /* Very short landscape windows keep the full-size, non-overlapping pitch and
@@ -720,3 +714,23 @@ body.post-match-open #toast{z-index:260}
  .match-bench .bench-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 .match-bench .bench-empty{grid-column:1/-1;color:#b8b8c8;font-size:11px;margin:4px 0}
+/* Live ratings sit below the portrait, with the player name underneath. */
+.match-player-caption{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;min-width:0;line-height:11px}
+.match-editor-body .match-player-caption .formation-name{min-width:0;max-width:100%;margin:0;flex:0 1 auto}
+.match-live-rating{flex:none}.match-live-rating:empty{display:none}
+.match-live-rating .post-rating{display:block;font-size:8px;line-height:1;padding:1px 2px;text-shadow:none}
+.match-bench .bench-grid{clear:both}
+
+@media(max-width:600px){
+ .match-editor-body .formation-player,.match-editor-body .bench-player{position:relative}
+ .match-editor-body .formation-position{position:absolute;left:0;top:calc(var(--match-face) - 9px);bottom:auto;padding:1px 2px;background:#14141be8;border-radius:3px;font-size:7px;line-height:8px}
+ .match-editor-body .formation-position b{display:none}
+}
+@media(max-width:600px) and (max-height:650px) and (orientation:portrait){
+ .match-modal{--match-face:clamp(28px,calc((100dvh - 395px)/6),38px)}
+ .match-modal-head .eyebrow,.match-modal-head p{display:none}
+ .match-modal-footer{justify-content:space-between;padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .match-modal-footer p{min-width:0;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .match-modal-footer p small{display:none}
+}
+.match-editor-avatar .report-face-events.goals,.match-editor-avatar .report-face-events.assists{bottom:0}
