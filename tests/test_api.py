@@ -32,15 +32,19 @@ def test_catalog_batch_limit_and_snapshots():
 
 def test_face_endpoint_redirect_and_safe_fallback(monkeypatch):
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://faces.example.com/faces')
+    monkeypatch.delenv('ICON_FACE_PUBLIC_BASE_URL', raising=False)
     with TestClient(app) as c:
         r=c.get('/api/faces/current-0', follow_redirects=False)
         assert r.status_code==307
         assert r.headers['location']=='https://faces.example.com/faces/current-110718.png'
         assert c.get('/api/players/current-0').json()['face']==r.headers['location']
-        r=c.get('/api/faces/icon-0')
+        r=c.get('/api/faces/icon-0', follow_redirects=False)
+        assert r.status_code==307 and r.headers['location']=='https://ik.imagekit.io/Mumu/auction-bot-icons/icon-2453.png'
+        assert c.get('/api/players/icon-0').json()['face']==r.headers['location']
+        r=c.get('/api/faces/icon-46')  # Held for more review.
         assert r.status_code==200 and r.headers['content-type']=='image/png'
         assert r.content.startswith(b'\x89PNG')
-        assert c.get('/api/players/icon-0').json()['face']==''
+        assert c.get('/api/players/icon-46').json()['face']==''
         assert c.get('/api/faces/unknown').status_code==404
         monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'off')
         assert c.get('/api/faces/current-0').content.startswith(b'\x89PNG')
@@ -50,12 +54,13 @@ def test_imagekit_defaults_reach_search_detail_and_batch(monkeypatch):
     monkeypatch.delenv('FACE_PUBLIC_BASE_URL', raising=False)
     monkeypatch.delenv('R2_PUBLIC_BASE_URL', raising=False)
     monkeypatch.delenv('FACE_FALLBACK_BASE_URL', raising=False)
+    monkeypatch.delenv('ICON_FACE_PUBLIC_BASE_URL', raising=False)
     expected='https://ik.imagekit.io/Mumu/auction-bot-cutouts/current-110718.png'
     fallback='https://ik.imagekit.io/Mumu/auction-bot-faces/current-110718.png'
     with TestClient(app) as c:
         assert c.get('/api/players/current-0').json()['face'] == expected
         batch=c.get('/api/players/batch',params={'ids':'current-0,icon-0'}).json()
-        assert [p['face'] for p in batch] == [expected, '']
+        assert [p['face'] for p in batch] == [expected, 'https://ik.imagekit.io/Mumu/auction-bot-icons/icon-2453.png']
         assert [p['face_fallback'] for p in batch] == [fallback, '']
         assert c.get('/api/players/current-0').json()['face_fallback'] == fallback
         search=c.get('/api/players',params={'q':'Mbappé'}).json()
