@@ -97,7 +97,10 @@ def test_icon_manifest_separate_base_and_no_fallback(tmp_path, monkeypatch):
     data.mkdir()
     for name, value in [('df11_face_manifest.json', {}), ('df11_recovery_manifest.json', {}),
                         ('df11_recovery_candidates.json', []), ('players_fl26.json', []),
-                        ('icons_fl26.json', [{'pes_id': 1}]),
+                        ('icons_fl26.json', [{'pes_id': 1, 'name': 'Test Icon'}]),
+                        ('lotbg_icon_reviewed.json', {'selected': [{'catalog_key': 'icon:1',
+                            'catalog_name': 'Test Icon', 'inferred_lotbg_id': '2002042189',
+                            'source_sha256': 'a' * 64, 'evidence': 'sequence_and_visual_plausibility_unverified'}]}),
                         ('lotbg_icon_manifest.json', {'icon:1': 'icon-1.png'})]:
         (data/name).write_text(json.dumps(value))
     monkeypatch.setattr(catalog, 'ROOT', tmp_path)

@@ -244,3 +244,37 @@ before adding entries. Staged matches are `likely_unverified`, not proof of
 batch still needs user execution; neither icon uploads nor real production
 integration have occurred. The small processing toolkit (no model weights or
 portraits) was placed in Drive root as ID `1IPkPA_S8347dqOWfNlCJlRHPrTa0QU07`.
+
+## User-reported upload and selective activation
+
+The user reported that the dedicated icon upload command finished. The local
+preparation reported all 258 files staged and zero basic QC flags; the uploader
+command was for `/auction-bot-icons` with a new icon-only ledger and no
+overwrite. The 258-entry manifest used here was **reconstructed from the same
+candidate report and no-flag staging result**, not received from the user's
+machine, and is not a remote-upload receipt. Upload success is based on the
+user's report. A tool attempt to retrieve one public PNG returned HTTP 500 in
+the sandbox; this does not establish whether ImageKit is serving it. Remote
+file delivery and live Discord/production rendering have not been verified.
+
+After inspecting the 258 supplied original and trial-cutout contact sheets,
+215 entries with stronger recognizable visual/name/sequence plausibility were
+selected for the application's separate icon manifest. They are recorded in
+`data/lotbg_icon_reviewed.json`, including catalog key, inferred source ID,
+source image SHA-256 and name-match method. These are **not** individually
+verified identities or an authoritative ID list; mistaken identities remain
+possible. The other 43 uploaded candidates remain inactive pending further
+identity review. A further 141 of the 399 catalog icons were outside the
+original 258-candidate batch (including the excluded Portuguese Pepe); they
+are not activated. Potential additional aliases are noted above, not mapped.
+
+`data/lotbg_icon_manifest.json` now has 215 `icon:<PES ID>` to
+`icon-<PES ID>.png` entries. The catalog validates every entry against the
+curated review evidence, preserves the separate icon base and never falls back
+to the current-player original folder for icons. The checked mapping is
+reproducible with `scripts/build_lotbg_icon_manifest.py` using the user's
+review ZIP, the pinned report CSV and the reconstructed 258-file batch
+manifest. This verifies consistency and source hashes, **not the remote
+upload or individual identity**. The website and the Discord player embed
+consume the same catalog/API URL; local API and mocked-CDN UI tests are
+separate from a live Discord or ImageKit check.

@@ -1,0 +1,1942 @@
+{
+  "source_zip_sha256": "566aab8b9a7183a212299da21b05e2f10b022b74f13e7ea523d05502171d6f9d",
+  "candidate_csv_sha256": "3ee173a2b0709c3ad5560444f21feee3a0529a11de7890f3b14f4abb0a0b64a7",
+  "note": "Manual visual plausibility review and inferred creator-list sequence; NOT individually verified identities. Other candidates held pending further review. Upload based on user report.",
+  "selected": [
+    {
+      "catalog_key": "icon:2453",
+      "catalog_name": "Diego Maradona",
+      "creator_name": "Diego Maradona",
+      "inferred_lotbg_id": "2002042289",
+      "source_sha256": "ebcae6b90fb975a462d8b51b4658126d37f02d46ba5b439aeee8bdc104ad66e0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:883",
+      "catalog_name": "Zinédine Zidane",
+      "creator_name": "Zinédine Zidane",
+      "inferred_lotbg_id": "2002042313",
+      "source_sha256": "f9faff7d358088285ef2282d609d153f4462f3236d8bb8636a371ac9c342e48d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4582",
+      "catalog_name": "Mané Garrincha",
+      "creator_name": "Garrincha",
+      "inferred_lotbg_id": "2002042231",
+      "source_sha256": "f2b10f734c3c8f4a0a187d1a30cee670b0b6acf73573a3d8edc3dc6efa4f4f17",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1892",
+      "catalog_name": "Dennis Bergkamp",
+      "creator_name": "Dennis Bergkamp",
+      "inferred_lotbg_id": "2002042463",
+      "source_sha256": "46b267a305f4ac71c02ed57f4122e680b4027216d9a5db4cbb952bef47dd420d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2761",
+      "catalog_name": "Christian Vieri",
+      "creator_name": "Christian Vieri",
+      "inferred_lotbg_id": "2002042623",
+      "source_sha256": "6e0bc91e4beb0033e217e74e58e5123bf36b8e835f7cc5d6556534c1a85bbd57",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2137",
+      "catalog_name": "Ronaldo",
+      "creator_name": "Ronaldo",
+      "inferred_lotbg_id": "2002042323",
+      "source_sha256": "77d367aedeb6f1cb395d109ec02c38e82f781cd18df94b074c1454ab7eed4f38",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2380",
+      "catalog_name": "Frank Rijkaard",
+      "creator_name": "Frank Rijkaard",
+      "inferred_lotbg_id": "2002042293",
+      "source_sha256": "e2be77a030e6a72b276456cda6698f904bc8dfa57fa90a973b0582962c3b9d02",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2404",
+      "catalog_name": "Franz Beckenbauer",
+      "creator_name": "Franz Beckenbauer",
+      "inferred_lotbg_id": "2002042259",
+      "source_sha256": "da2b2ef0573bddd926b51be68e9545ea3a8e2d9ca4bef6b8ca8258bbab91b9f7",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2430",
+      "catalog_name": "Zico",
+      "creator_name": "Zico",
+      "inferred_lotbg_id": "2002042274",
+      "source_sha256": "27aecd07ebae47b97c24e15ab6e57da0e87f02c93764c9ea5990f52ca1fde030",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4564",
+      "catalog_name": "Eusébio",
+      "creator_name": "Eusébio",
+      "inferred_lotbg_id": "2002042243",
+      "source_sha256": "eff65c1985762773981637b1933f4a1f96efcbaf0723c07660d6a355611c1878",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4601",
+      "catalog_name": "Michael Laudrup",
+      "creator_name": "Michael Laudrup",
+      "inferred_lotbg_id": "2002042297",
+      "source_sha256": "5cff5da21457c3179d9b6a526e3aeed35732247fbd13a0513c18f70348919acc",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:67975",
+      "catalog_name": "Pele",
+      "creator_name": "Pelé",
+      "inferred_lotbg_id": "2002042240",
+      "source_sha256": "a897dddeb0b66e02b56dce1763fd9ecd755ae8e7651fbd97a6906771bd082bf0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1006",
+      "catalog_name": "Oliver Kahn",
+      "creator_name": "Oliver Kahn",
+      "inferred_lotbg_id": "2002042309",
+      "source_sha256": "7dcfe48c0d9849ad2a665b54b8483b4336369097cc7420c54826a6e7952ecdb4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1630",
+      "catalog_name": "Romário",
+      "creator_name": "Romário",
+      "inferred_lotbg_id": "2002042301",
+      "source_sha256": "d7a516ec655b0fd9042c7aa4db6540676a93bbadb7ef1ac2ada8e78f086ec337",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1631",
+      "catalog_name": "Ronaldinho G.",
+      "creator_name": "Ronaldinho",
+      "inferred_lotbg_id": "2002042328",
+      "source_sha256": "996f4e69773c4a5de3de78bd7166b0e02ab5b43f46d8254dfcb44bb66bf2dfb3",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2344",
+      "catalog_name": "Roberto Baggio",
+      "creator_name": "Roberto Baggio",
+      "inferred_lotbg_id": "2002042303",
+      "source_sha256": "c4f839888bfbce3c3649394f61493cc1c59b9bada9bf9e0ece2f7d7b1641d058",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2840",
+      "catalog_name": "Kenny Dalglish",
+      "creator_name": "Kenny Dalglish",
+      "inferred_lotbg_id": "2002042424",
+      "source_sha256": "0e25939b114b5cbb744a950da38ac89079f21281ecb31efe2a37f18347f1254b",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3582",
+      "catalog_name": "Robin Van Persie",
+      "creator_name": "Robin van Persie",
+      "inferred_lotbg_id": "2002042788",
+      "source_sha256": "872835de3b5a2c4120a30d40a6ba710c9309844a8d34f1251b5f7f7a405e650e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4152",
+      "catalog_name": "Wayne Rooney",
+      "creator_name": "Wayne Rooney",
+      "inferred_lotbg_id": "2002042639",
+      "source_sha256": "24e740d0d3ad786e339096d43a8ba3caef4780b28d7aa5f36a0549a23bfb81f4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:68743",
+      "catalog_name": "Hugo Sánchez",
+      "creator_name": "Hugo Sánchez",
+      "inferred_lotbg_id": "2002042441",
+      "source_sha256": "08d1aa082de2725f22ae4ed944eec6704a126927ce6449da7363d475e43da325",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:881",
+      "catalog_name": "Thierry Henry",
+      "creator_name": "Thierry Henry",
+      "inferred_lotbg_id": "2002042325",
+      "source_sha256": "a62a4bf65cab89ce0f248b12a45c58436ed8514beaa9a4cff81e815588fa6cf4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:983",
+      "catalog_name": "Gianluigi Buffon",
+      "creator_name": "Gianluigi Buffon",
+      "inferred_lotbg_id": "2002042326",
+      "source_sha256": "dbd61a75e25f774f24e0e236c7f2822b844f1e31a950ed07f0906dbc81d96a15",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1028",
+      "catalog_name": "Peter Schmeichel",
+      "creator_name": "Peter Schmeichel",
+      "inferred_lotbg_id": "2002042295",
+      "source_sha256": "23c662959cb15d969d66fbce84b6a62c8239aea07fa799d5be656d6b3bce2119",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2128",
+      "catalog_name": "Ruud Van Nistelrooy",
+      "creator_name": "Ruud van Nistelrooy",
+      "inferred_lotbg_id": "2002042322",
+      "source_sha256": "35142be67e7ed1df997cd508c93f507a87a6f7c4e3dcc03f148c83ef1d09e6d3",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2397",
+      "catalog_name": "Johan Cruijff",
+      "creator_name": "Johan Cruijff",
+      "inferred_lotbg_id": "2002042266",
+      "source_sha256": "5f6f26835182c982b11d69eaf720fe0d6c6e21da66b30dea087f077f2faf8fff",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2586",
+      "catalog_name": "Zlatan Ibrahimović",
+      "creator_name": "Zlatan Ibrahimović",
+      "inferred_lotbg_id": "2002042479",
+      "source_sha256": "8a6c4bab5f4e76574037f43bcfa0a20e5f84ba79059a5db0148d6f7083c58ea3",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3497",
+      "catalog_name": "Diego Forlán",
+      "creator_name": "Diego Forlán",
+      "inferred_lotbg_id": "2002042786",
+      "source_sha256": "e4db43456a9ff34cdeb2fc1fc5230f98ebebff4ebbd203623fa1bd09e5103805",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4614",
+      "catalog_name": "George Best",
+      "creator_name": "George Best",
+      "inferred_lotbg_id": "2002042262",
+      "source_sha256": "bf2351807d3ce37a73307b2812b3242ab07845dda7811ce582ed479dce3d9d81",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:8639",
+      "catalog_name": "Gerard Piqué",
+      "creator_name": "Gerard Piqué",
+      "inferred_lotbg_id": "2002042792",
+      "source_sha256": "534cd00d95004c794c12bc7edadf2d354d109c201a9ae3869925eb791f09ed97",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:68603",
+      "catalog_name": "Alfredo Di Stefano",
+      "creator_name": "Alfredo Di Stéfano",
+      "inferred_lotbg_id": "2002042216",
+      "source_sha256": "ab4824f6fc7f90ec2e8398a21b7c4a32ca483ec948b5764c4b37c3cb6c2bd49a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:68740",
+      "catalog_name": "Ferenc Puskas",
+      "creator_name": "Ferenc Puskás",
+      "inferred_lotbg_id": "2002042217",
+      "source_sha256": "b27e54f467ce6375f62c60235baa37a2e10dfaadf2d11d8bb900bdf4c9e483f8",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:134633",
+      "catalog_name": "Marco van Basten",
+      "creator_name": "Marco van Basten",
+      "inferred_lotbg_id": "2002042299",
+      "source_sha256": "f83c32a8c46688154a20e8f9979e8358de66de0607da739dd662cb4cc27f3326",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:852",
+      "catalog_name": "Iker Casillas",
+      "creator_name": "Iker Casillas",
+      "inferred_lotbg_id": "2002042330",
+      "source_sha256": "970bea3505b64bbaf788a46ccbe9f59319b4bece9ac3ba50e6ddb827fe3c055f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:853",
+      "catalog_name": "Fernando Hierro",
+      "creator_name": "Fernando Hierro",
+      "inferred_lotbg_id": "2002042305",
+      "source_sha256": "b216de371fbe964446da456457b0042c3fddc7f634638b0aca24ab263261db0e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:880",
+      "catalog_name": "Patrick Vieira",
+      "creator_name": "Patrick Vieira",
+      "inferred_lotbg_id": "2002042321",
+      "source_sha256": "e2cd02a1460a87afe42d3bd9cfff2be39d7846555ec6db479a276ca6f8a99aaa",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:893",
+      "catalog_name": "David Trézéguet",
+      "creator_name": "David Trezeguet",
+      "inferred_lotbg_id": "2002042628",
+      "source_sha256": "1486acbb130b6022349596b0299bd3626f48be37d0b25e260bacf11a40416a9d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:964",
+      "catalog_name": "Alessandro Nesta",
+      "creator_name": "Alessandro Nesta",
+      "inferred_lotbg_id": "2002042320",
+      "source_sha256": "13ed5868e51f1b2f549dbf1f783f899f967046bcf5eec2ba6b5ba08bacb9133d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:965",
+      "catalog_name": "Fabio Cannavaro",
+      "creator_name": "Fabio Cannavaro",
+      "inferred_lotbg_id": "2002042318",
+      "source_sha256": "1c73609a5debe097ebb363fbaa3152b468f545250ef4b74eaa0e34e8e306f932",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:990",
+      "catalog_name": "Pavel Nedvěd",
+      "creator_name": "Pavel Nedvěd",
+      "inferred_lotbg_id": "2002042314",
+      "source_sha256": "d5742b44e8b56de46dc2bd2b4145441f400f76ba9c9906588bb45a542553519b",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1365",
+      "catalog_name": "Andriy Shevchenko",
+      "creator_name": "Andriy Shevchenko",
+      "inferred_lotbg_id": "2002042324",
+      "source_sha256": "9bb034e95fc62f1c5e72728e36dd907f9ac00c1d3ab789379699bc968bc5464c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1426",
+      "catalog_name": "Jürgen Klinsmann",
+      "creator_name": "Jürgen Klinsmann",
+      "inferred_lotbg_id": "2002042298",
+      "source_sha256": "051e13fd34c5990a824f5eab29b352cd1e08da97dc45c63e23d2ff6cfa288d3b",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1498",
+      "catalog_name": "Samuel Eto'o",
+      "creator_name": "Samuel Eto'o",
+      "inferred_lotbg_id": "2002042478",
+      "source_sha256": "413e2eb5cd484e2f6a8a27f47bd190c614fd394f98b762fc258fffd6449266ea",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1741",
+      "catalog_name": "Gabriel Batistuta",
+      "creator_name": "Gabriel Batistuta",
+      "inferred_lotbg_id": "2002042307",
+      "source_sha256": "7be914e02da1d0f7e6564b0d9d517b3bdf9068ffa66eee373ac713ee71e38e87",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1948",
+      "catalog_name": "Frank Lampard",
+      "creator_name": "Frank Lampard",
+      "inferred_lotbg_id": "2002042474",
+      "source_sha256": "5749677412ed7ef1a70f038417afc07e34999b5b38078c0b7049455965aa5e96",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2040",
+      "catalog_name": "George Weah",
+      "creator_name": "George Weah",
+      "inferred_lotbg_id": "2002042459",
+      "source_sha256": "f5770076c4cbcd5ba1dccccbab05ecfa46b799d2349ce8684923402ab6899001",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2388",
+      "catalog_name": "Ruud Gullit",
+      "creator_name": "Ruud Gullit",
+      "inferred_lotbg_id": "2002042292",
+      "source_sha256": "130e16aa1dd3375b1661d9db16c4ca0a4293d463640bf662e9d4d1115e934292",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2429",
+      "catalog_name": "Socrates",
+      "creator_name": "Sócrates",
+      "inferred_lotbg_id": "2002042431",
+      "source_sha256": "59508f11814b4256defb2e6d904a2869ae842124bc1f1bd567fb57b9873926f8",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4598",
+      "catalog_name": "Antonio Di Natale",
+      "creator_name": "Antonio Di Natale",
+      "inferred_lotbg_id": "2002043233",
+      "source_sha256": "fd8f5c149b5c71d2a1c89b1775996c27ce079dc075b9e1700ff5d00448f16392",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:5558",
+      "catalog_name": "Didier Drogba",
+      "creator_name": "Didier Drogba",
+      "inferred_lotbg_id": "2002042629",
+      "source_sha256": "50bf27af6ddd105b11a3b8db5e6efad900f9a02fd1a98a42ea2311d458095522",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:9129",
+      "catalog_name": "Franck Ribéry",
+      "creator_name": "Franck Ribéry",
+      "inferred_lotbg_id": "2002042331",
+      "source_sha256": "3dbac38c917681b7c678fd04255fc17e121583b272af63c474a0656add015834",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:63781",
+      "catalog_name": "Adriano",
+      "creator_name": "Adriano",
+      "inferred_lotbg_id": "2002043109",
+      "source_sha256": "927ef8d79738b57ace7938069ca873177855fc395fab24428c6800cc2f4d7b51",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:67438",
+      "catalog_name": "Gianfranco Zola",
+      "creator_name": "Gianfranco Zola",
+      "inferred_lotbg_id": "2002042939",
+      "source_sha256": "cee675652bcbac591e8a33549f5693956b5c11da18474b2940a155298e041946",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:822",
+      "catalog_name": "Steven Gerrard",
+      "creator_name": "Steven Gerrard",
+      "inferred_lotbg_id": "2002042329",
+      "source_sha256": "310d2397aad959060f58387a258c929a720208e48f79e965c2471eca68413b56",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:840",
+      "catalog_name": "Luis Figo",
+      "creator_name": "Luís Figo",
+      "inferred_lotbg_id": "2002042315",
+      "source_sha256": "09398d3047cce0893bdb536b6e9884a7395a1a239eb54718e2aebd5b69580f66",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:866",
+      "catalog_name": "Xavi Hernández",
+      "creator_name": "Xavi",
+      "inferred_lotbg_id": "2002042327",
+      "source_sha256": "e1443c91dc390e07265c417360ef2e087e2c6f449cc582135d81f4ee8195ff9b",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:963",
+      "catalog_name": "Paolo Maldini",
+      "creator_name": "Paolo Maldini",
+      "inferred_lotbg_id": "2002042306",
+      "source_sha256": "fcf3f4595a77a6f3a4deb6c8bc21c79a29f124b7b1402980032bfe339a4e6f10",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:970",
+      "catalog_name": "Francesco Totti",
+      "creator_name": "Francesco Totti",
+      "inferred_lotbg_id": "2002042471",
+      "source_sha256": "4b753cc070fbed7ad50733fe9dde6b81621d05a5fdb5a164a5696ecfaf05725a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:972",
+      "catalog_name": "Filippo Inzaghi",
+      "creator_name": "Filippo Inzaghi",
+      "inferred_lotbg_id": "2002042951",
+      "source_sha256": "dc6a036e7fb9f9df9ad14b3329c3c63d82cac685c369c39bfc1cace7c27f48cd",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1624",
+      "catalog_name": "Roberto Carlos",
+      "creator_name": "Roberto Carlos",
+      "inferred_lotbg_id": "2002042316",
+      "source_sha256": "971e6a8967f0e1ab78772ca85e35fc143e19f2bfea80f1b23231ce4d35f58b44",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1628",
+      "catalog_name": "Rivaldo",
+      "creator_name": "Rivaldo",
+      "inferred_lotbg_id": "2002042312",
+      "source_sha256": "c913620e2ed77562de846738f739a8ccb9dbaff44bbffcb9ecdb73afce7e5957",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1750",
+      "catalog_name": "Hernán Crespo",
+      "creator_name": "Hernán Crespo",
+      "inferred_lotbg_id": "2002042782",
+      "source_sha256": "f407ea04ccd5bc030228443d3d7ceb641df14d9739eef68a70b53f6d609ed34e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2138",
+      "catalog_name": "Andrea Pirlo",
+      "creator_name": "Andrea Pirlo",
+      "inferred_lotbg_id": "2002042476",
+      "source_sha256": "3461e70a6fae78e2dcae7d2e34fe312130cd20f4e8459372210138ec99cb57e2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2159",
+      "catalog_name": "Zvonimir Boban",
+      "creator_name": "Zvonimir Boban",
+      "inferred_lotbg_id": "2002042942",
+      "source_sha256": "f7228ec91a94dced2e50e06e6b135e76dbfef3007876df3d5023feabf0915659",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2331",
+      "catalog_name": "Lothar Matthäus",
+      "creator_name": "Lothar Matthäus",
+      "inferred_lotbg_id": "2002042291",
+      "source_sha256": "5da6e092edce99c048b68be064b1f89dad5a91d74dae9e8e6788b92e5b5ae689",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2349",
+      "catalog_name": "Hristo Stoichkov",
+      "creator_name": "Hristo Stoichkov",
+      "inferred_lotbg_id": "2002042302",
+      "source_sha256": "543f1dce113d8c0cfd85030d89767303ee08c1a93e7173e8697a28161ae348a9",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2405",
+      "catalog_name": "K. Heinz Rummenigge",
+      "creator_name": "Karl-Heinz Rummenigge",
+      "inferred_lotbg_id": "2002042283",
+      "source_sha256": "93b7c5ff495b2c844c325bc1bd7f44a67f770f3e936973cdd0b4d06f7176d483",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2808",
+      "catalog_name": "Franco Baresi",
+      "creator_name": "Franco Baresi",
+      "inferred_lotbg_id": "2002042288",
+      "source_sha256": "33d7b61e24715bcf4b186fd86dbf4e8b18cfc5c8b11a795141119acd431ed81d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2829",
+      "catalog_name": "Kevin Keegan",
+      "creator_name": "Kevin Keegan",
+      "inferred_lotbg_id": "2002042423",
+      "source_sha256": "ef1dd0b9c2d8800daf97271f7a799d6a300e8a22869f3cac227a7875d247f8f6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3758",
+      "catalog_name": "Kaka",
+      "creator_name": "Kaká",
+      "inferred_lotbg_id": "2002042481",
+      "source_sha256": "d200d5019e9f241d2d3c874ec1f46ac7e7660d4b5e6341c80d338fab531c996e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4073",
+      "catalog_name": "Andres Iniesta",
+      "creator_name": "Andrés Iniesta",
+      "inferred_lotbg_id": "2002042333",
+      "source_sha256": "0f70b95ece56898227fcdf22b9aae59174ee8d1f698f8196f916fdb98e1e1845",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:30210",
+      "catalog_name": "Yaya Touré",
+      "creator_name": "Yaya Touré",
+      "inferred_lotbg_id": "2002042959",
+      "source_sha256": "1c37c24ded58bde16b3e8d83355340a0889558bf2525fd3b195f3594f7a15a86",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:33079",
+      "catalog_name": "Leonardo Bonucci",
+      "creator_name": "Leonardo Bonucci",
+      "inferred_lotbg_id": "2002042962",
+      "source_sha256": "59664fad9d1d2f0b3eb1728afe223f120e4e27dd8dcb83978b454c3be048a302",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:35496",
+      "catalog_name": "Gareth Bale",
+      "creator_name": "Gareth Bale",
+      "inferred_lotbg_id": "2002042646",
+      "source_sha256": "99cfb135541d7ac3e4995ad429f14a777201ac23374ed4a4b21c50a500956601",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:36998",
+      "catalog_name": "Eden Hazard",
+      "creator_name": "Eden Hazard",
+      "inferred_lotbg_id": "2002042488",
+      "source_sha256": "a520591176fedcb5da6b444df69fc07b8ee86867983ca1afdc303196a67a35c3",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:815",
+      "catalog_name": "David Beckham",
+      "creator_name": "David Beckham",
+      "inferred_lotbg_id": "2002042468",
+      "source_sha256": "6c32b9c0e79c48135ce1354ad23dc8d3f688547f481fb49bd9a9fad2ee0be431",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:816",
+      "catalog_name": "Paul Scholes",
+      "creator_name": "Paul Scholes",
+      "inferred_lotbg_id": "2002042626",
+      "source_sha256": "f42ed25c650882f723c5e78f10697ba2064d3ae497fa2b0a7fc04cae7cef6b4c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:837",
+      "catalog_name": "Rui Costa",
+      "creator_name": "Rui Costa",
+      "inferred_lotbg_id": "2002042620",
+      "source_sha256": "5119e7980aac6ec4f28f5364a191a64249d979370dbd2fe8f539a6f876edab52",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:865",
+      "catalog_name": "Carles Puyol",
+      "creator_name": "Carles Puyol",
+      "inferred_lotbg_id": "2002042473",
+      "source_sha256": "6e3c3153fd8d9f114b0df83786ad3bdd99e6d4fa64df5039007c0371eb6fbc6e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:875",
+      "catalog_name": "Marcel Desailly",
+      "creator_name": "Marcel Desailly",
+      "inferred_lotbg_id": "2002042462",
+      "source_sha256": "3ff9192737fcd4ce68960f36aaee1bb1ca62969302830ab8970f064a4f12baf4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:888",
+      "catalog_name": "Claude Makelele",
+      "creator_name": "Claude Makélélé",
+      "inferred_lotbg_id": "2002042622",
+      "source_sha256": "d0b91545590c68949a42fd113494507fff8aff3efad2c7b59c34f469cfb965c4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:925",
+      "catalog_name": "Clarence Seedorf",
+      "creator_name": "Clarence Seedorf",
+      "inferred_lotbg_id": "2002042469",
+      "source_sha256": "b6ea7d95046679014150a1061980dc7a8784269f7e782714f76135dc79e55d5a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1625",
+      "catalog_name": "Cafu",
+      "creator_name": "Cafu",
+      "inferred_lotbg_id": "2002042310",
+      "source_sha256": "b5f51c1919ac79dcf9c20b9d6f975c451689e77d3982b18cdd54803504148236",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1737",
+      "catalog_name": "Javier Zanetti",
+      "creator_name": "Javier Zanetti",
+      "inferred_lotbg_id": "2002042317",
+      "source_sha256": "15438067c185bd335a8fdfe3125948c52f188d9379bb2c6b8ded111a680497d9",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2311",
+      "catalog_name": "J. R. Riquelme",
+      "creator_name": "Juan Román Riquelme",
+      "inferred_lotbg_id": "2002042475",
+      "source_sha256": "b0880fdb6664b755d65211d388cc0075336cea33103614805e1327beb5958dea",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2674",
+      "catalog_name": "Miroslav Klose",
+      "creator_name": "Miroslav Klose",
+      "inferred_lotbg_id": "2002042785",
+      "source_sha256": "40b50faa8f49409f4ab14be1fc6c1dc66d42ff7d1666f2ab5cffc999309e09cb",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2843",
+      "catalog_name": "Ian Rush",
+      "creator_name": "Ian Rush",
+      "inferred_lotbg_id": "2002042605",
+      "source_sha256": "1cefa916fce8021d166643446c8ed2714429026c4177304acfd4a2517e5055a4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3191",
+      "catalog_name": "Petr Čech",
+      "creator_name": "Petr Čech",
+      "inferred_lotbg_id": "2002042482",
+      "source_sha256": "8009a827315f81b7bc2771114dc8fe71ffd2588bd1b01e9ab6f7c13a0cea412b",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3712",
+      "catalog_name": "Carlos Tévez",
+      "creator_name": "Carlos Tévez",
+      "inferred_lotbg_id": "2002042961",
+      "source_sha256": "c8e991b53d2c7af3505318a1cd0182a7877e1912ff06a1b12f9668799d288171",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3997",
+      "catalog_name": "Arjen Robben",
+      "creator_name": "Arjen Robben",
+      "inferred_lotbg_id": "2002042332",
+      "source_sha256": "205c1ebf481a308a854b7a9f3acbedde9a5cd3f5617db95014a6499178e6af87",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4251",
+      "catalog_name": "Xabi Alonso",
+      "creator_name": "Xabi Alonso",
+      "inferred_lotbg_id": "2002042480",
+      "source_sha256": "d750b8c8ea425bc2da3dd4a4d7b6d03d6b0b35c236fc766f89d22580ac933c25",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7444",
+      "catalog_name": "David Villa",
+      "creator_name": "David Villa",
+      "inferred_lotbg_id": "2002042635",
+      "source_sha256": "a61c4a9f25274e7d4da6339ea5dd3073274997932d0772d8527d2b01d9e3c182",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:33633",
+      "catalog_name": "Gonzalo Higuaín",
+      "creator_name": "Gonzalo Higuaín",
+      "inferred_lotbg_id": "2002042963",
+      "source_sha256": "c1b1e38488a5b3183e9b25c8432a4e040060e83554d0cb12b2ddfc80970d1c90",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:33702",
+      "catalog_name": "Sergio Agüero",
+      "creator_name": "Sergio Agüero",
+      "inferred_lotbg_id": "2002042643",
+      "source_sha256": "531b3bd5d6b9ff81e0e6ec309d12b562de3d57896cb887d7d432d87ff57f3dff",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:134670",
+      "catalog_name": "Alessandro Del Piero",
+      "creator_name": "Alessandro Del Piero",
+      "inferred_lotbg_id": "2002042625",
+      "source_sha256": "42d0bb8e2dacfe2f00e925303f0325770f163c62635aeae228a21b60706f57b4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:793",
+      "catalog_name": "Ryan Giggs",
+      "creator_name": "Ryan Giggs",
+      "inferred_lotbg_id": "2002042319",
+      "source_sha256": "4a1211c3cb61b9b72c89592d29e61eb4159100dfebb8b916d69657c3d3730700",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:820",
+      "catalog_name": "Rio Ferdinand",
+      "creator_name": "Rio Ferdinand",
+      "inferred_lotbg_id": "2002042631",
+      "source_sha256": "eb71c644cb98ee98e23b9213e493590d6e0ae81eceb055609603f172890b6eb6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:926",
+      "catalog_name": "Patrick Kluivert",
+      "creator_name": "Patrick Kluivert",
+      "inferred_lotbg_id": "2002042953",
+      "source_sha256": "ff77314ea4b00b504d0c271c8e49302529ba0528f11dab0a818e1642b24d4aa7",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1010",
+      "catalog_name": "Michael Ballack",
+      "creator_name": "Michael Ballack",
+      "inferred_lotbg_id": "2002042470",
+      "source_sha256": "b1e0166f7cc209f4c1c684177c97839b2af3c4f1771831650859464235438fca",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1366",
+      "catalog_name": "Bobby Charlton",
+      "creator_name": "Bobby Charlton",
+      "inferred_lotbg_id": "2002042236",
+      "source_sha256": "879a867ebdffa7345baa77fd74a04fd34a59e715ef9f999daf9b9cbb14fa3279",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1754",
+      "catalog_name": "Hidetoshi Nakata",
+      "creator_name": "Hidetoshi Nakata",
+      "inferred_lotbg_id": "2002043399",
+      "source_sha256": "8a5292a52df23dc4d3cf98a2c643fc2ba8b96436b72dc77aa4aa57e737611af5",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1894",
+      "catalog_name": "Ashley Cole",
+      "creator_name": "Ashley Cole",
+      "inferred_lotbg_id": "2002042787",
+      "source_sha256": "e6042ea1b55b6ef5e717469b2b032a97328c594db20a7b1cd2d3715b7a3048b1",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2329",
+      "catalog_name": "Sol Campbell",
+      "creator_name": "Sol Campbell",
+      "inferred_lotbg_id": "2002042624",
+      "source_sha256": "5d72ebdb51c6ed89072e692bea227deeaf0063b47755a149b6ab7d0da20517cf",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2783",
+      "catalog_name": "Michel Platini",
+      "creator_name": "Michel Platini",
+      "inferred_lotbg_id": "2002042281",
+      "source_sha256": "e1cba9db227ea3513514fff7f1ea26d571e0db141d6c3b3d99031a28c9e21478",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2785",
+      "catalog_name": "Eric Cantona",
+      "creator_name": "Éric Cantona",
+      "inferred_lotbg_id": "2002042613",
+      "source_sha256": "357f98763904deae6fe597f74fcaaff959ccb422e351bcce2ceb5297c4d3592a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2828",
+      "catalog_name": "Gary Lineker",
+      "creator_name": "Gary Lineker",
+      "inferred_lotbg_id": "2002042449",
+      "source_sha256": "20de239a323e4017696a702e7a1a7934ab1efb39f830a5e75fa3391c53db4882",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3603",
+      "catalog_name": "Daniele De Rossi",
+      "creator_name": "Daniele De Rossi",
+      "inferred_lotbg_id": "2002042960",
+      "source_sha256": "0ee1939816933d3300d9d9eae00800ff7db3e0bcbf8f590d24f8820776158901",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3681",
+      "catalog_name": "Esteban Cambiasso",
+      "creator_name": "Esteban Cambiasso",
+      "inferred_lotbg_id": "2002042957",
+      "source_sha256": "2cf3a840935e2fc11e84ea122c3fe26a587d12f59e9b8aaedfb7bfc7bd8258c0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4347",
+      "catalog_name": "Luca Toni",
+      "creator_name": "Luca Toni",
+      "inferred_lotbg_id": "2002042954",
+      "source_sha256": "d264308bf644f98a401460bc331c9845bd5ba71a6805537b525d566c0f5633f6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4934",
+      "catalog_name": "Bastian Schweinsteiger",
+      "creator_name": "Bastian Schweinsteiger",
+      "inferred_lotbg_id": "2002042790",
+      "source_sha256": "5620574dc005f03d78621da5ad4de28597c3c60071066e336a3d91e38aaec8e0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:5029",
+      "catalog_name": "Nemanja Vidic",
+      "creator_name": "Nemanja Vidić",
+      "inferred_lotbg_id": "2002042634",
+      "source_sha256": "22bdd986d314de3e984348600d794485a6b33d66ad7e383585dcaf4d8af0fa28",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:5770",
+      "catalog_name": "Vincent Kompany",
+      "creator_name": "Vincent Kompany",
+      "inferred_lotbg_id": "2002043114",
+      "source_sha256": "7e2815bf2452248dd8ada769f39ef53c348874cdeea8c915ae7626c307cd3f23",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:6772",
+      "catalog_name": "Diego Milito",
+      "creator_name": "Diego Milito",
+      "inferred_lotbg_id": "2002043237",
+      "source_sha256": "6eb0bcb7f1257973399613d5814c4edc991cfdf8864df9513a50e57fe3566cf0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7056",
+      "catalog_name": "Javier Mascherano",
+      "creator_name": "Javier Mascherano",
+      "inferred_lotbg_id": "2002042636",
+      "source_sha256": "aca270a1759cf0723a08ade977b6d89a8fe547409bc914a5c9dbf12fad1eb538",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:8851",
+      "catalog_name": "Giorgio Chiellini",
+      "creator_name": "Giorgio Chiellini",
+      "inferred_lotbg_id": "2002042791",
+      "source_sha256": "c337b67d2ecb5aa5b6645c22d3864cacbee68ea56f896fa9690d271f26e18988",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:34475",
+      "catalog_name": "Diego Godín",
+      "creator_name": "Diego Godín",
+      "inferred_lotbg_id": "2002042641",
+      "source_sha256": "5458d71ce49b7ab04bfe1dfff7050309c5be57717da9e1d533a4fe2c46a30b9a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:36625",
+      "catalog_name": "Ivan Rakitić",
+      "creator_name": "Ivan Rakitić",
+      "inferred_lotbg_id": "2002043258",
+      "source_sha256": "817094b03b15ac6ed1cb3ecd3a79afcace2dd6153f5833220cc143772fb6becc",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:38240",
+      "catalog_name": "Mesut Özil",
+      "creator_name": "Mesut Özil",
+      "inferred_lotbg_id": "2002042798",
+      "source_sha256": "df58626b80c724ee33e1477c7c4caef8739d11989cca9304254683986f0da21d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:43076",
+      "catalog_name": "Raphaël Varane",
+      "creator_name": "Raphaël Varane",
+      "inferred_lotbg_id": "2002043276",
+      "source_sha256": "cc8e5fe61a7fd1310fe47f214ab0803cc8841d0c8f621600ce1b332771fb1260",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:115885",
+      "catalog_name": "Robert Pirès",
+      "creator_name": "Robert Pirès",
+      "inferred_lotbg_id": "2002042779",
+      "source_sha256": "fb97fddf0f39c6e63da138db42f9d4de89f9d544de5bb4fb6138f55048a15db3",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:136069",
+      "catalog_name": "Paul Gascoigne",
+      "creator_name": "Paul Gascoigne",
+      "inferred_lotbg_id": "2002042940",
+      "source_sha256": "6c3c771e59370b198ebc372197d47e42d15f9742c172015a3c5e7bc165663776",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:557",
+      "catalog_name": "Park Ji-Sung",
+      "creator_name": "Park Ji-Sung",
+      "inferred_lotbg_id": "2002043245",
+      "source_sha256": "18c87fb126d26ad402312395965ebdd8e0b0e8fa5c9b5a3893625e83f76265ef",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:878",
+      "catalog_name": "Lilian Thuram",
+      "creator_name": "Lilian Thuram",
+      "inferred_lotbg_id": "2002042311",
+      "source_sha256": "c5ee9b7e6c699b5332147f415c10e5a2f6db1eb69d3fd965d2e8501898472550",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:923",
+      "catalog_name": "Edgar Davids",
+      "creator_name": "Edgar Davids",
+      "inferred_lotbg_id": "2002042467",
+      "source_sha256": "12602364927185fbf7c8dc6e90dea9847720cbafa2b699e629b11820a8dddefa",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:978",
+      "catalog_name": "Gennaro Gattuso",
+      "creator_name": "Gennaro Gattuso",
+      "inferred_lotbg_id": "2002043106",
+      "source_sha256": "c912773ed0c62491f2e1bab718cac6aae7ac19d06f6936baf16f2c6924eb5208",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:979",
+      "catalog_name": "Gianluca Zambrotta",
+      "creator_name": "Gianluca Zambrotta",
+      "inferred_lotbg_id": "2002042783",
+      "source_sha256": "70515887df21c6c257a1b8302f274dc16515cc3d2265b4fedd6279040f94e8a5",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1414",
+      "catalog_name": "Gerd Muller",
+      "creator_name": "Gerd Müller",
+      "inferred_lotbg_id": "2002042260",
+      "source_sha256": "6699f94073c52ce1802b7759ed2e62d2e6f1f9a6d454e26adce67b3691130de4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1475",
+      "catalog_name": "Jay-Jay Okocha",
+      "creator_name": "Jay-Jay Okocha",
+      "inferred_lotbg_id": "2002043221",
+      "source_sha256": "f9f6579df8d2a6adfd41b556c63c6e6a01d2178f808d8d333454454481498a5c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1733",
+      "catalog_name": "Roberto Ayala",
+      "creator_name": "Roberto Ayala",
+      "inferred_lotbg_id": "2002042778",
+      "source_sha256": "fe861a89fe02e6f9a27fabf8240a0d6ce4ab51937baa08868f63c28031b89033",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1738",
+      "catalog_name": "Juan Sebastián Verón",
+      "creator_name": "Juan Sebastián Verón",
+      "inferred_lotbg_id": "2002042781",
+      "source_sha256": "fd2124fd26d432c5e5783b44dbdcdcc88ac8e3c6d9443b2ad7213dc888d6abbe",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1747",
+      "catalog_name": "Pablo Aimar",
+      "creator_name": "Pablo Aimar",
+      "inferred_lotbg_id": "2002043412",
+      "source_sha256": "e7100db5ba4f53fea15d1b4dca1448307be8514c999ed23e8ec4671e56a4ae37",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1913",
+      "catalog_name": "Jamie Carragher",
+      "creator_name": "Jamie Carragher",
+      "inferred_lotbg_id": "2002043403",
+      "source_sha256": "1974d78771bdd3b766a30337acb3e078aae670606b986b1439ce102f50dc5094",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1957",
+      "catalog_name": "Alan Shearer",
+      "creator_name": "Alan Shearer",
+      "inferred_lotbg_id": "2002042619",
+      "source_sha256": "6b5d09e704a71bfc0c5183d112a8e7e5f8c6f509de25b78007065940e88b2a17",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2089",
+      "catalog_name": "R. van Der Vaart",
+      "creator_name": "Rafael van der Vaart",
+      "inferred_lotbg_id": "2002043248",
+      "source_sha256": "ad15e0c7e09cf24711bfa4c7d8ebcbd2288d3ae085ff05082dfe188f8a5fca61",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2155",
+      "catalog_name": "Redondo",
+      "creator_name": "Fernando Redondo",
+      "inferred_lotbg_id": "2002042308",
+      "source_sha256": "3020c1430b19ee30232834664c866638ffb6d7c2f3d8eb96d7faefd3cf050ef1",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2257",
+      "catalog_name": "Juninho P.",
+      "creator_name": "Juninho Pernambucano",
+      "inferred_lotbg_id": "2002043224",
+      "source_sha256": "679880a26ad86cc3fb2bef433d06b0cb4d6a0d257aa2b3ee217c5950cddb702e",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2379",
+      "catalog_name": "Ronald Koeman",
+      "creator_name": "Ronald Koeman",
+      "inferred_lotbg_id": "2002042294",
+      "source_sha256": "b9bd6f662aeccc7009c0aa0b4ff05ca6df6f900cd2b9a8074a51e4410106436f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3239",
+      "catalog_name": "Bebeto",
+      "creator_name": "Bebeto",
+      "inferred_lotbg_id": "2002042611",
+      "source_sha256": "a00e6fca6a55a87ebfa53d457a75724a4ab98efd943012284675d81e78c3f1f5",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4208",
+      "catalog_name": "Fernando Torres",
+      "creator_name": "Fernando Torres",
+      "inferred_lotbg_id": "2002043111",
+      "source_sha256": "e346e90bbcb30d08e312e1c796f3eab8ba2702d857fcebf01995686a42145465",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4498",
+      "catalog_name": "Ricardo Carvalho",
+      "creator_name": "Ricardo Carvalho",
+      "inferred_lotbg_id": "2002043107",
+      "source_sha256": "a640f4030e0516f82f43ab74efab3cf213bd3fa4305d8874b85803b8ee6aaeab",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4502",
+      "catalog_name": "Deco",
+      "creator_name": "Deco",
+      "inferred_lotbg_id": "2002042784",
+      "source_sha256": "a6886c9107dc787c1a799ea84750c15b72ff11a5f6000e9925e2e7f8203795a5",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:6337",
+      "catalog_name": "Philipp Lahm",
+      "creator_name": "Philipp Lahm",
+      "inferred_lotbg_id": "2002042484",
+      "source_sha256": "501fd606200322ec3b26ddb8b496bb052cb308da66a2ba5594dfbe740463a3a0",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7312",
+      "catalog_name": "Dani Alves",
+      "creator_name": "Dani Alves",
+      "inferred_lotbg_id": "2002042483",
+      "source_sha256": "2143654a431f69f5a5a487c2bd61fc76f43b09b2bf0ff36db8cecf34bc7b52e2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:9317",
+      "catalog_name": "Arda Turan",
+      "creator_name": "Arda Turan",
+      "inferred_lotbg_id": "2002043256",
+      "source_sha256": "fd899a886422357e46069cbf127403eff859ac20906a510480f7bf55f60e8cbf",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:33799",
+      "catalog_name": "Marek Hamšík",
+      "creator_name": "Marek Hamšík",
+      "inferred_lotbg_id": "2002043429",
+      "source_sha256": "99eb73c0b0e7d21ff87134af5785d0ce25d48eb89c17b97c86917ec10de7b3a6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:36770",
+      "catalog_name": "Toni Kroos",
+      "creator_name": "Toni Kroos",
+      "inferred_lotbg_id": "2002042648",
+      "source_sha256": "74c9cf2cca8c6ad93f8d1ca8a148e874131e3cebce0f197fe1046daf1ef993f2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:66454",
+      "catalog_name": "Van Der Sar",
+      "creator_name": "Edwin van der Sar",
+      "inferred_lotbg_id": "2002042465",
+      "source_sha256": "b2238bc992f6b7f8d7c382eff515f252045a6727dc3afd59c184ebf1b31031c9",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:134627",
+      "catalog_name": "Javier Saviola",
+      "creator_name": "Javier Saviola",
+      "inferred_lotbg_id": "2002043247",
+      "source_sha256": "a370a6d51a55ef5d2bd37ce6b4778ad4f619c85c5cf2a0f26345eea419c3bab9",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:729",
+      "catalog_name": "Robbie Keane",
+      "creator_name": "Robbie Keane",
+      "inferred_lotbg_id": "2002043241",
+      "source_sha256": "0639f5f3f0b41f65cd28fa87ba33b90e3799c8ccd75633521441645879b24127",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:808",
+      "catalog_name": "David Seaman",
+      "creator_name": "David Seaman",
+      "inferred_lotbg_id": "2002042931",
+      "source_sha256": "479946125783e32c5175f3c28e89c9b617d39b8213e81bb6384897065b44adfb",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:879",
+      "catalog_name": "Emmanuel Petit",
+      "creator_name": "Emmanuel Petit",
+      "inferred_lotbg_id": "2002043366",
+      "source_sha256": "303a01eea50d62f7d7e8f79090a933b6c3a472fde6316d769de9c1aa86f32a26",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:919",
+      "catalog_name": "Jaap Stam",
+      "creator_name": "Jaap Stam",
+      "inferred_lotbg_id": "2002042621",
+      "source_sha256": "7b2941f98e4369cd94eed716c7d84a1d1f48ff9fe6858d70609e4cbaf97edaff",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:920",
+      "catalog_name": "Frank de Boer",
+      "creator_name": "Frank de Boer",
+      "inferred_lotbg_id": "2002042775",
+      "source_sha256": "756c5b551d1e9ec8fa933067e68308794bb40996385dbca612d870fc8d24eb39",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:962",
+      "catalog_name": "Francesco Toldo",
+      "creator_name": "Francesco Toldo",
+      "inferred_lotbg_id": "2002042776",
+      "source_sha256": "e1391f272165b965d1ef640d3ec83d2f9daf0e5d5b4dc81ca974ca67b66a37ef",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1080",
+      "catalog_name": "Henrik Larsson",
+      "creator_name": "Henrik Larsson",
+      "inferred_lotbg_id": "2002042949",
+      "source_sha256": "066a613470f3f8fd219852badc1aba4d7618ba48f1cb26f0fe7831e5fba1c569",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1102",
+      "catalog_name": "Jari Litmanen",
+      "creator_name": "Jari Litmanen",
+      "inferred_lotbg_id": "2002042947",
+      "source_sha256": "e6ea75719585313387ba8d4dacae98d82481039f7e1b9b32f7e76e78a184372a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1255",
+      "catalog_name": "Dejan Stanković",
+      "creator_name": "Dejan Stanković",
+      "inferred_lotbg_id": "2002043406",
+      "source_sha256": "0faf0ec3d2205daf39730dba3d9b25661389372397ddafc2f36de4a9e1ba3963",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1310",
+      "catalog_name": "Dimitar Berbatov",
+      "creator_name": "Dimitar Berbatov",
+      "inferred_lotbg_id": "2002042958",
+      "source_sha256": "5da21baa184dd26ab3d4290def7da05a8838e28ee54180b65ae849ed65674550",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1447",
+      "catalog_name": "Alessandro Mazzola",
+      "creator_name": "Sandro Mazzola",
+      "inferred_lotbg_id": "2002042246",
+      "source_sha256": "67e67de74f2c0a60a2e191e5b59e4c516ff07817edbb20befee8008964909d97",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1600",
+      "catalog_name": "Iván Córdoba",
+      "creator_name": "Iván Córdoba",
+      "inferred_lotbg_id": "2002043397",
+      "source_sha256": "2152e663e8201e28797989501f909eb0333fde75b3100d044e0d16babcb299c2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1633",
+      "catalog_name": "Lucio",
+      "creator_name": "Lúcio",
+      "inferred_lotbg_id": "2002042630",
+      "source_sha256": "b8f5c3abe9601f9732de6f28bd8a3b39242e443316f563b7c8170e7eeec12c5a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1638",
+      "catalog_name": "Ze Roberto",
+      "creator_name": "Zé Roberto",
+      "inferred_lotbg_id": "2002042780",
+      "source_sha256": "f35be77eef160a2654f2ed9973ac052b8e9dcfb1086b8406b9d92b9c243e812e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1674",
+      "catalog_name": "Marcelo Salas",
+      "creator_name": "Marcelo Salas",
+      "inferred_lotbg_id": "2002043105",
+      "source_sha256": "e3546a9fb508b5fbd29bc23248a19c8d5cb3d0850a401e084b89f409ad94a9a6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1675",
+      "catalog_name": "Iván Zamorano",
+      "creator_name": "Iván Zamorano",
+      "inferred_lotbg_id": "2002043085",
+      "source_sha256": "864b41115c61a2bc1b1948dec3461325691910af01f4e955d7b694a188b34406",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1687",
+      "catalog_name": "Chilavert",
+      "creator_name": "José Luis Chilavert",
+      "inferred_lotbg_id": "2002042455",
+      "source_sha256": "b02dfd5fb8aa3849d677445e625bd9c417d043b6eea541ec657e1dfd78a5baef",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1938",
+      "catalog_name": "Michael Carrick",
+      "creator_name": "Michael Carrick",
+      "inferred_lotbg_id": "2002043417",
+      "source_sha256": "88c8ebce369f481dadab59782e8d67a73fcd2060750124f7fc71a5b6a6a017bf",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2334",
+      "catalog_name": "Dunga",
+      "creator_name": "Dunga",
+      "inferred_lotbg_id": "2002042610",
+      "source_sha256": "90e62163cceca86c1dd8b9355ccb1f8964ec6e063cdd46c1a31b39ec5ff204bc",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4013",
+      "catalog_name": "Patrice Evra",
+      "creator_name": "Patrice Evra",
+      "inferred_lotbg_id": "2002043108",
+      "source_sha256": "0a661ab28282752252fedae7e3d1a86a0e723c69410bac65e8a57bd62c0f9c18",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4526",
+      "catalog_name": "Ricardo Quaresma",
+      "creator_name": "Ricardo Quaresma",
+      "inferred_lotbg_id": "2002043251",
+      "source_sha256": "0e98cf3439e2d5c5c00b1f6d648eca74d81c1a9c7766d2f0d4ffefbfe6947f0c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4590",
+      "catalog_name": "Lev Yashin",
+      "creator_name": "Lev Yashin",
+      "inferred_lotbg_id": "2002042225",
+      "source_sha256": "08863f1a8193c646d9f71fdb7d729e2072343ce588afc348dded9f518de40910",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4918",
+      "catalog_name": "Wesley Sneijder",
+      "creator_name": "Wesley Sneijder",
+      "inferred_lotbg_id": "2002042637",
+      "source_sha256": "a66f031c92b95cd9504becef901d7c171afedd8645c0c65e992524f812affa61",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:5577",
+      "catalog_name": "Michael Essien",
+      "creator_name": "Michael Essien",
+      "inferred_lotbg_id": "2002042789",
+      "source_sha256": "b52332c264ee2a84540cd1b2a6d7428e193d96305ac9906da25cbf4b47c04d1b",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7072",
+      "catalog_name": "Maicon",
+      "creator_name": "Maicon",
+      "inferred_lotbg_id": "2002042633",
+      "source_sha256": "c65ed840ae58578389130d6ee150fab2e70636fca6c329b117ca6dc207f0b1ab",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7959",
+      "catalog_name": "Cesc Fàbregas",
+      "creator_name": "Cesc Fàbregas",
+      "inferred_lotbg_id": "2002042794",
+      "source_sha256": "050e9befaecb79dfea3eae394abb1b2c5e03cee8b8d30ace2a16006938dc018c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:33237",
+      "catalog_name": "David Silva",
+      "creator_name": "David Silva",
+      "inferred_lotbg_id": "2002042640",
+      "source_sha256": "49bbd5a89ba7413d6ae82b3a4791c9d0656dbef6b104a72da7ac133d1106522f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:67525",
+      "catalog_name": "Didier Deschamps",
+      "creator_name": "Didier Deschamps",
+      "inferred_lotbg_id": "2002042618",
+      "source_sha256": "93a67049a3a432833b63c56c536c860c91f3e186495d888eb344c983103b28b3",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:134617",
+      "catalog_name": "Dwight Yorke",
+      "creator_name": "Dwight Yorke",
+      "inferred_lotbg_id": "2002043377",
+      "source_sha256": "40370e05d4bcb41dd97487b2577032279c7ca3da83e2c16ff2ea01e1fedad9c6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:134666",
+      "catalog_name": "Jan Koller",
+      "creator_name": "Jan Koller",
+      "inferred_lotbg_id": "2002043383",
+      "source_sha256": "c14d5d3612cb8aedc2fb13dd9c105e424dcab714877384abe815a8afccc8529f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:91",
+      "catalog_name": "Hong Myung-Bo",
+      "creator_name": "Hong Myung-Bo",
+      "inferred_lotbg_id": "2002043211",
+      "source_sha256": "5f7fd20709f9921f58f06eda2ccd63f4a93bc349eae7bfccf427e7e53287f60f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:812",
+      "catalog_name": "Gary Neville",
+      "creator_name": "Gary Neville",
+      "inferred_lotbg_id": "2002043225",
+      "source_sha256": "1e625193454e58cad47c59e3311de28b984035dd2e48c6b73bd86bc727f72169",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:817",
+      "catalog_name": "Michael Owen",
+      "creator_name": "Michael Owen",
+      "inferred_lotbg_id": "2002042632",
+      "source_sha256": "8927bf76f56cabf99f607ab445b5b82287402c67c9724eb1f69019f5e4aed26f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:824",
+      "catalog_name": "Steve McManaman",
+      "creator_name": "Steve McManaman",
+      "inferred_lotbg_id": "2002043379",
+      "source_sha256": "4f88d85941b51f1fba1547325bac87545b19a5ac71bf6fc34a45212d98b9e2f4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:826",
+      "catalog_name": "Joe Cole",
+      "creator_name": "Joe Cole",
+      "inferred_lotbg_id": "2002043418",
+      "source_sha256": "1f886c032b06e0c4b355049cbb5e45b829fa521df6a4918a7f8faf665919448f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:877",
+      "catalog_name": "Bixente Lizarazu",
+      "creator_name": "Bixente Lizarazu",
+      "inferred_lotbg_id": "2002042464",
+      "source_sha256": "a8d9212d948f3c5f185270ea0a33099afbad5f59a18e325d24b98f9d1d361db2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:924",
+      "catalog_name": "Phillip Cocu",
+      "creator_name": "Phillip Cocu",
+      "inferred_lotbg_id": "2002043368",
+      "source_sha256": "294919bc753c00b15d1bf9160c0c10ab9a5721bc1a3b12ff41ffaaa7e90db31a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1287",
+      "catalog_name": "Adrian Mutu",
+      "creator_name": "Adrian Mutu",
+      "inferred_lotbg_id": "2002043410",
+      "source_sha256": "5532e390e55c99813b154f624b3d2218892d6b073c7a3c7bcf74a2070846cac6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1352",
+      "catalog_name": "Emre Belözoğlu",
+      "creator_name": "Emre Belözoğlu",
+      "inferred_lotbg_id": "2002043413",
+      "source_sha256": "dbe468b42a2eec0b7e50f0fd33dbb2006f9dec127b1caf73a2c67b2532a0bac5",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1653",
+      "catalog_name": "Claudio Pizarro",
+      "creator_name": "Claudio Pizarro",
+      "inferred_lotbg_id": "2002043407",
+      "source_sha256": "541c121be83523251490785f3890f3f42fa517787609eb63100f1e39fb0d37c8",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1735",
+      "catalog_name": "Diego Simeone",
+      "creator_name": "Diego Simeone",
+      "inferred_lotbg_id": "2002042945",
+      "source_sha256": "7f30fbd5140a5dff134345570c9e13f7ce183bc7918a168c92d6f536bbc39b07",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2120",
+      "catalog_name": "Mark van Bommel",
+      "creator_name": "Mark van Bommel",
+      "inferred_lotbg_id": "2002043401",
+      "source_sha256": "9e3c1329e52e3e755fccde06a7af774cd87232f2ab105abf6b2acf8370bb43b4",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2337",
+      "catalog_name": "Gheorghe Hagi",
+      "creator_name": "Gheorghe Hagi",
+      "inferred_lotbg_id": "2002042454",
+      "source_sha256": "0b472ee8db094f106572588133e1ed31cef2006a3a423fe8edc00ee098fba1ec",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2339",
+      "catalog_name": "Valderrama",
+      "creator_name": "Carlos Valderrama",
+      "inferred_lotbg_id": "2002042929",
+      "source_sha256": "68de2925ec385251bd8e14e6c012fb156a81e559c90ca5aff1f32be54a75f6b4",
+      "name_match": "curated_alias",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2345",
+      "catalog_name": "Antonio Cassano",
+      "creator_name": "Antonio Cassano",
+      "inferred_lotbg_id": "2002043421",
+      "source_sha256": "266e9170c14c62c7d1b7e5257975e0f2b33406818e8e53fa61171203f47c9d6c",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3741",
+      "catalog_name": "Joaquín",
+      "creator_name": "Joaquín",
+      "inferred_lotbg_id": "2002043416",
+      "source_sha256": "0b5ca4042d8bc15120a9989da6393ea438ae447e5e069bd2f579f9555f67a260",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7973",
+      "catalog_name": "José Antonio Reyes",
+      "creator_name": "José Antonio Reyes",
+      "inferred_lotbg_id": "2002043250",
+      "source_sha256": "618111645e7ee3320fe60da85485b7b8de29c7b490d43743f8db7e52ea1af986",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:32339",
+      "catalog_name": "Nuri Şahin",
+      "creator_name": "Nuri Şahin",
+      "inferred_lotbg_id": "2002043431",
+      "source_sha256": "e16a25167cb083159bc60f88e2ebd8ba6a23f20189a488de58b48d31ce5e6681",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:36769",
+      "catalog_name": "Mats Hummels",
+      "creator_name": "Mats Hummels",
+      "inferred_lotbg_id": "2002042644",
+      "source_sha256": "cf0bf33772b0de52a772200aa1b88afc2d72b4db87d535ec75df5f3f583f4483",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:66410",
+      "catalog_name": "Fabien Barthez",
+      "creator_name": "Fabien Barthez",
+      "inferred_lotbg_id": "2002043101",
+      "source_sha256": "74e4861255338f679707be71eb8385ebbf4fe3d70a30b3591d9f4e451a55d101",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:68333",
+      "catalog_name": "Dino Zoff",
+      "creator_name": "Dino Zoff",
+      "inferred_lotbg_id": "2002042244",
+      "source_sha256": "178f5b0a872530e1fc73d28f9e17bab7bd386dcf29cb1d04b183c0a9b2f5d84f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:163",
+      "catalog_name": "Shunsuke Nakamura",
+      "creator_name": "Shunsuke Nakamura",
+      "inferred_lotbg_id": "2002043405",
+      "source_sha256": "93405eb937be3e25be35e92302512c671625b98d37e572c650355f12313169e2",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:725",
+      "catalog_name": "Roy Keane",
+      "creator_name": "Roy Keane",
+      "inferred_lotbg_id": "2002042466",
+      "source_sha256": "b75d535ac67799476fd8a6d727f240a8a27bc77da3a98b574983d81dc91f792f",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:928",
+      "catalog_name": "Marc Overmars",
+      "creator_name": "Marc Overmars",
+      "inferred_lotbg_id": "2002042950",
+      "source_sha256": "b584612c910129d4955390f6de0a7d21887716cf667ecf0656df0efe1518116d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1096",
+      "catalog_name": "Sami Hyypiä",
+      "creator_name": "Sami Hyypiä",
+      "inferred_lotbg_id": "2002043104",
+      "source_sha256": "6d7f6f63530b0fe9f1ab62bb70309b53139f631c3a2a7a3db3fac8625d905e59",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1474",
+      "catalog_name": "Giacinto Facchetti",
+      "creator_name": "Giacinto Facchetti",
+      "inferred_lotbg_id": "2002042245",
+      "source_sha256": "b71fa7ba21bcbe00b92d011c6aa28d4e2b2f7432dcafdb2724bf0651e9725d2e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:2560",
+      "catalog_name": "John Terry",
+      "creator_name": "John Terry",
+      "inferred_lotbg_id": "2002042477",
+      "source_sha256": "b684cc69fd117e09d5884d14106128ea5b6c7774151a23da051a0a35adb1991a",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:3958",
+      "catalog_name": "Mauro Camoranesi",
+      "creator_name": "Mauro Camoranesi",
+      "inferred_lotbg_id": "2002043230",
+      "source_sha256": "5c704a6502b30111c37d91bbe13dd5c67de223bb6cedf49cf041f19b41a5a3d1",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7834",
+      "catalog_name": "Emmanuel Adebayor",
+      "creator_name": "Emmanuel Adebayor",
+      "inferred_lotbg_id": "2002043426",
+      "source_sha256": "08203b7971b19c1b1109f0c2a37311a7d8b47bc566b4eaf844831d794dc32995",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:36396",
+      "catalog_name": "Branislav Ivanović",
+      "creator_name": "Branislav Ivanović",
+      "inferred_lotbg_id": "2002043110",
+      "source_sha256": "e55c0caef3f9438d85e4aafc9921ae9b5ff3961f1afc31630851fc3dde85061e",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:4072",
+      "catalog_name": "Victor Valdes",
+      "creator_name": "Víctor Valdés",
+      "inferred_lotbg_id": "2002043419",
+      "source_sha256": "548700496a14742a17943ac3dca47747bc2185f3b121d763aeee763fc02bb4cd",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:66552",
+      "catalog_name": "Oliver Bierhoff",
+      "creator_name": "Oliver Bierhoff",
+      "inferred_lotbg_id": "2002042941",
+      "source_sha256": "5a3da82d47913ede8d8a81a7cb9032ca91f49762cc7b7be93eda21de06c412af",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:148025",
+      "catalog_name": "Uli Hoeneß",
+      "creator_name": "Uli Hoeneß",
+      "inferred_lotbg_id": "2002043333",
+      "source_sha256": "c4e4f6f4ddd7e2a5c154cd45fcb9fa2f1f0f50705503fd22211d6fbb739c8d84",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:34908",
+      "catalog_name": "Marcelo",
+      "creator_name": "Marcelo",
+      "inferred_lotbg_id": "2002042796",
+      "source_sha256": "9e6b26981154657d4518db6e856ee63928fffc74649e85960a454f268441a6f6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:7149",
+      "catalog_name": "Roberto Donadoni",
+      "creator_name": "Roberto Donadoni",
+      "inferred_lotbg_id": "2002042761",
+      "source_sha256": "cfc7eaef56a20883834e0b4559ccb58be5e17e53cfcd9228f6092f5bb61b6c5d",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:32607",
+      "catalog_name": "Nani",
+      "creator_name": "Nani",
+      "inferred_lotbg_id": "2002043254",
+      "source_sha256": "0f4b4d1717a0f2177159be33d65dcb5a5e7fcb7844041d3c1d2b21a1c6887a16",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1248",
+      "catalog_name": "Siniša Mihajlović",
+      "creator_name": "Siniša Mihajlović",
+      "inferred_lotbg_id": "2002043212",
+      "source_sha256": "575b1e4e6777e8f92fdd1268d9b7213ac71dd8ba7464067ee50a1334ce9f5427",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    },
+    {
+      "catalog_key": "icon:1632",
+      "catalog_name": "Aldair",
+      "creator_name": "Aldair",
+      "inferred_lotbg_id": "2002042937",
+      "source_sha256": "fc8348f4d70b1b0d08ed492814b46d8444e8ea660332329feb45d76062d9dab6",
+      "name_match": "normalized_exact",
+      "evidence": "sequence_and_visual_plausibility_unverified"
+    }
+  ]
+}

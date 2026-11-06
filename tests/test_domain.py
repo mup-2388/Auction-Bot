@@ -145,11 +145,13 @@ def test_force_fill_never_assigns_players_waiting_in_queue():
 def test_faces_use_stable_keys_and_safe_config(monkeypatch):
     from app.catalog import face_url, public_player
     monkeypatch.delenv('FACE_FALLBACK_BASE_URL', raising=False)
+    monkeypatch.delenv('ICON_FACE_PUBLIC_BASE_URL', raising=False)
     monkeypatch.setenv('FACE_PUBLIC_BASE_URL', 'https://faces.example.com/faces/')
     assert face_url('current-0') == 'https://faces.example.com/faces/current-110718.png'
     assert public_player('current-0')['face'] == face_url('current-0')
     assert public_player('current-0')['face_fallback'] == ''
-    assert all(not face_url(pid) for pid, player in CATALOG.items() if player['era'] == 'icon')
+    icon_faces = [face_url(pid) for pid, player in CATALOG.items() if player['era'] == 'icon' and player['face_key']]
+    assert icon_faces and all(url.startswith('https://ik.imagekit.io/Mumu/auction-bot-icons/icon-') for url in icon_faces)
     assert face_url('unknown') == ''
     for bad in ('http://faces.example.com', 'https://127.0.0.1', 'https://user:pass@example.com',
                 'https://abc.r2.cloudflarestorage.com', 'https://faces.example.com/../x',

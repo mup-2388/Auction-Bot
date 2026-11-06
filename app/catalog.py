@@ -30,13 +30,32 @@ def load_catalog():
             raise ValueError(f'Invalid recovery face mapping: {key}')
     faces.update(recovery)
     icons = json.loads((ROOT / 'data/icons_fl26.json').read_text(encoding='utf8'))
-    icon_ids = {str(p['pes_id']) for p in icons}
+    icons_by_key = {f"icon:{p['pes_id']}": p for p in icons}
+    if len(icons_by_key) != len(icons):
+        raise ValueError('Duplicate icon catalog IDs')
     icon_path = ROOT / 'data/lotbg_icon_manifest.json'
     icon_faces = json.loads(icon_path.read_text(encoding='utf8')) if icon_path.exists() else {}
     if not isinstance(icon_faces, dict):
         raise ValueError('Invalid LOTBG icon manifest')
+    review_path = ROOT / 'data/lotbg_icon_reviewed.json'
+    review = json.loads(review_path.read_text(encoding='utf8')) if review_path.exists() else {'selected': []}
+    if not isinstance(review, dict) or not isinstance(review.get('selected'), list):
+        raise ValueError('Invalid LOTBG icon review evidence')
+    reviewed = {}
+    source_ids = set()
+    for row in review['selected']:
+        if not isinstance(row, dict):
+            raise ValueError('Invalid LOTBG icon review evidence')
+        key, uid, digest = row.get('catalog_key', ''), row.get('inferred_lotbg_id', ''), row.get('source_sha256', '')
+        if (key not in icons_by_key or key in reviewed or row.get('catalog_name') != icons_by_key[key]['name']
+                or not re.fullmatch(r'200204[0-9]{4}', uid) or uid in source_ids
+                or not re.fullmatch(r'[a-f0-9]{64}', digest)
+                or row.get('evidence') != 'sequence_and_visual_plausibility_unverified'):
+            raise ValueError(f'Invalid LOTBG icon review evidence: {key}')
+        reviewed[key] = row
+        source_ids.add(uid)
     for key, filename in icon_faces.items():
-        if (not re.fullmatch(r'icon:[0-9]+', key) or key[5:] not in icon_ids
+        if (not re.fullmatch(r'icon:[0-9]+', key) or key not in reviewed
                 or filename != f'icon-{key[5:]}.png' or key in faces):
             raise ValueError(f'Invalid LOTBG icon face mapping: {key}')
     faces.update(icon_faces)
