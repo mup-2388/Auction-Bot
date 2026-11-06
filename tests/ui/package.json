@@ -11,7 +11,8 @@
     "test:quicksim": "node quick-sim.mjs",
     "test:faces": "node imagekit-faces.mjs",
     "test:lineups": "node lineup-sizing.mjs",
-    "test:penalties": "node missed-penalty.mjs"
+    "test:penalties": "node missed-penalty.mjs",
+    "test:keeper": "node keeper-and-playback.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",

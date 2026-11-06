@@ -109,7 +109,12 @@ async def player(interaction:discord.Interaction, name:str):
         result=await get('/api/players?q='+quote(name)+'&limit=1')
         if not result['players']: return await interaction.followup.send('No player found.',ephemeral=True)
         p=result['players'][0]; embed=discord.Embed(title=p['name'],description=f"**{p['ovr']} OVR** · {p['position']} · {p['club']}\nPlayer ID: `{p['id']}`\n{p['data_note']}",color=0xffce60)
-        for k,v in list((p.get('stats') or {}).items())[:6]: embed.add_field(name=k.upper(),value=str(v))
+        if p.get('position')=='GK':
+            for key,label in [('GKAwareness','GK Awareness'),('GKCatching','GK Catching'),('GKClearing','GK Clearing'),('GKReflexes','GK Reflexes'),('GKReach','GK Reach'),('Speed','Speed')]:
+                value=(p.get('all_stats') or {}).get(key)
+                embed.add_field(name=label,value=str(value) if value is not None else 'Unavailable')
+        else:
+            for k,v in list((p.get('stats') or {}).items())[:6]: embed.add_field(name=k.upper(),value=str(v))
         if p.get('face'): embed.set_thumbnail(url=API+p['face'] if p['face'].startswith('/') else p['face'])
         full=p.get('all_stats') or {}; embed.add_field(name='Detailed attributes',value=' · '.join(f'{k}: {v}' for k,v in full.items())[:1024] or 'Unavailable',inline=False)
         await interaction.followup.send(embed=embed)

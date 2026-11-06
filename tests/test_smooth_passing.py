@@ -50,7 +50,9 @@ def test_inaccurate_passes_are_not_steered_to_receiver_and_interceptions_remain_
 
 def test_new_version_roundtrips_and_old_version_is_unchanged():
     s=make_match_for_changes();m=s['match'];m['seed']=15;spatial.initialize(m)
-    assert m['engine_version']=='spatial-13' and type(spatial._restore(m)) is spatial.SmoothPassingMatchEngine
+    assert m['engine_version']=='spatial-14' and type(spatial._restore(m)) is spatial.SteadyPassingMatchEngine
+    prior=copy.deepcopy(m);spatial.initialize(prior,version='spatial-13')
+    assert type(spatial._restore(prior)) is spatial.SmoothPassingMatchEngine
     a=copy.deepcopy(s);b=json.loads(json.dumps(s))
     for _ in range(20):sim.step(a);sim.step(b)
     assert a['match']['spatial_private']==b['match']['spatial_private']
@@ -87,7 +89,8 @@ def test_new_version_samples_actual_frames_more_frequently():
     s=make_match_for_changes();m=s['match'];m['seed']=10;spatial.initialize(m)
     spatial.advance(s,1.)
     assert 12<=len(m['world']['frames'])<=16
-    assert m['world']['frames'][-1]==spatial._frame(spatial._restore(m))
+    assert {k:v for k,v in m['world']['frames'][-1].items() if k!='at'}==spatial._frame(spatial._restore(m))
+    assert [f['at'] for f in m['world']['frames']]==sorted(f['at'] for f in m['world']['frames'])
 
 
 def test_physical_penalty_outcome_survives_saved_flight_across_batches():
@@ -127,3 +130,67 @@ def test_shot_launch_velocity_is_not_changed():
         e.s.ball=np.array([85.,34.]);e.pos[5]=e.s.ball.copy()
         e.launch(5,None,np.array([106.,35.]),False,{'set_piece':None},'shot',.7)
     np.testing.assert_allclose(new.s.ball_v,old.s.ball_v)
+
+@pytest.mark.parametrize('distance,lofted',[(12,False),(34,False),(40,True),(60,True)])
+def test_pass_speed_constant_through_air_landing_and_until_aim(distance,lofted):
+    _,e=open_play();e.s.ball=np.array([20.,34.]);e.pos[:]=[5.,5.];e.pos[5]=e.s.ball.copy()
+    e.launch(5,6,e.s.ball+np.array([distance,0.]),lofted,{'set_piece':None},'pass',.7)
+    e.s.no_touch={i:999. for i in range(e.n)}
+    speed=np.linalg.norm(e.s.ball_v);landed=False;heights=[]
+    for _ in range(100):
+        old=e.s.ball.copy();e.step_ball();e.s.t+=spatial.DT
+        heights.append(spatial._frame(e)['lob_height']);landed |= bool(e.s.flight and e.s.flight.landed)
+        assert np.linalg.norm(e.s.ball-old)==pytest.approx(speed*spatial.DT,abs=1e-6)
+        if e.s.ball[0]>=20+distance:break
+    assert e.s.mode=='flight'
+    if lofted:assert max(heights)>0 and landed
+    else:assert max(heights)==0
+
+
+def test_penalty_save_is_recorded_for_actual_keeper_not_every_miss():
+    s=make_match_for_changes();m=s['match'];m['seed']=9;spatial.initialize(m)
+    e=spatial._restore(m);shooter=5;keeper=11
+    e.s.ball=np.array([94.,34.]);e.pos[shooter]=e.s.ball.copy()
+    e.launch(shooter,None,np.array([106.,34.]),False,{'set_piece':'penalty'},'shot')
+    e.log('save',keeper,on_target=True)
+    spatial._translate_events(m,e.events)
+    record=next(x for x in m['events'] if x['type']=='save')
+    assert record['player']==e.ids[keeper] and record['team']==e.uids[1] and record['penalty_save'] is True
+    assert m['performance'][e.uids[1]][e.ids[keeper]]['penalties_saved']==1
+    e.events=[];e.s.flight.event['set_piece']=None;e.log('save',keeper,on_target=True)
+    spatial._translate_events(m,e.events)
+    assert 'penalty_save' not in m['events'][-1]
+    assert m['performance'][e.uids[1]][e.ids[keeper]]['penalties_saved']==1
+
+
+def test_penalty_physical_save_after_restoring_flight():
+    from test_finishing import setup
+    for seed in range(20):
+        s,e,shooter,keeper=setup(0,1);m=s['match'];e.rng=np.random.default_rng(seed)
+        e.pos[shooter]=[94.,34.];e.pos[keeper]=[101.,34.]
+        e.s.ball=e.pos[shooter].copy();e.s.mode='owned';e.s.owner=shooter;e.s.poss_team=0
+        e.shoot(shooter,penalty=True);f=e.s.flight
+        f.target=np.array([106.,34.]);e.s.ball_v=np.array([24.,0.])
+        spatial._translate_events(m,e.events);e.events=[];m['spatial_private']=spatial._serialize(e,0)
+        s=json.loads(json.dumps(s));m=s['match']
+        for _ in range(8):
+            spatial.advance(s,.1)
+            if any(x.get('penalty_save') for x in m['events']):break
+        save=next((x for x in m['events'] if x.get('penalty_save')),None)
+        if save:
+            assert save['team']==m['away'] and save['player']==e.ids[keeper]
+            shot=next(x for x in m['events'] if x['type']=='shot')
+            assert shot['outcome']=='saved' and shot['player']==e.ids[shooter]
+            assert m['performance'][m['home']][e.ids[shooter]]['missed_penalties']==1
+            assert m['performance'][m['away']][e.ids[keeper]]['penalties_saved']==1
+            break
+    else:pytest.fail('no keeper save in physical attempts')
+
+
+def test_out_of_play_frames_never_reverse_at_restart():
+    s,e=open_play();m=s['match'];e.s.ball=np.array([104.,34.]);e.pos[:]=[5.,5.];e.pos[5]=e.s.ball.copy()
+    e.launch(5,6,np.array([110.,34.]),False,{'set_piece':None},'pass',.7)
+    e.s.no_touch={i:999. for i in range(e.n)};m['spatial_private']=spatial._serialize(e,0)
+    spatial.advance(s,1.)
+    xs=[f['ball'][0] for f in m['world']['frames']]
+    assert m['presentation']['kind']=='restart_pending' and xs==sorted(xs) and xs[-1]>1

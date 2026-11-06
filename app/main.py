@@ -126,7 +126,7 @@ async def scheduler():
                     if match and match['status'] == 'live' and match.get('quick_sim',{}).get('status') != 'running':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13'):
+                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)
@@ -606,7 +606,7 @@ def quick_sim_batch(match_id):
                 m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
             job['iterations']+=1
             engine=m.get('engine_version');target=job.get('target','fulltime');before=len(m['events'])
-            if engine in {f'spatial-{n}' for n in range(1,14)}:
+            if engine in {f'spatial-{n}' for n in range(1,15)}:
                 # Early engines do not break their advance at goal/half-time;
                 # use one fixed step so a partial jump cannot run past it.
                 seconds=spatial.DT/spatial._timing(m)[0] if engine in ('spatial-1','spatial-2') and target!='fulltime' else 4
