@@ -734,3 +734,36 @@ body.post-match-open #toast{z-index:260}
  .match-modal-footer p small{display:none}
 }
 .match-editor-avatar .report-face-events.goals,.match-editor-avatar .report-face-events.assists{bottom:0}
+
+/* Competition table follows the legacy table's Inter/Bungee typography and row treatments. */
+.competition-page .page-top h1{font-family:Bungee,Impact,sans-serif;letter-spacing:-.01em}
+.standings-scroll,.leaderboard-wrap{padding:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.standings-scroll{cursor:grab;overscroll-behavior-x:contain}.standings-scroll.is-dragging{cursor:grabbing;user-select:none}
+.standings-table{min-width:750px;font:14px/1.5 Inter,system-ui,sans-serif}
+.standings-table th,.leaderboard-table th{padding:12px 16px;color:#8888a0;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.standings-table th:not(:nth-child(2)),.standings-table td:not(:nth-child(2)){text-align:right}
+.standings-table th:first-child,.standings-table td:first-child{text-align:left}
+.standings-table th:nth-child(10),.standings-table td:nth-child(10){text-align:left}
+.standings-table th button{border:0;background:none;color:inherit;padding:0;font:inherit;letter-spacing:inherit;white-space:nowrap}
+.standings-table th button:hover{color:#f4f4f8}.standings-table .sort-arrow{margin-left:3px;font-size:10px;opacity:.55}
+.standings-table .sort-asc .sort-arrow,.standings-table .sort-desc .sort-arrow{color:var(--gold);opacity:.9}
+.standings-table td,.leaderboard-table td{padding:12px 16px;border-bottom:1px solid #1e1e28;color:#b8b8c8;font:14px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.standings-table tbody tr,.leaderboard-table tbody tr{transition:background .1s}.standings-table tbody tr:hover,.leaderboard-table tbody tr:hover{background:#1e1e28}
+.standings-table tr:last-child td,.leaderboard-table tr:last-child td{border-bottom:0}
+.standings-table .leader-row{background:rgba(255,206,96,.08)}.standings-table .zone-up{background:rgba(46,204,113,.06)}
+.standings-table .rank,.leaderboard-table .rank{width:40px;color:#8888a0;font:18px Bungee,Impact,sans-serif}
+.standings-table .leader-row .rank,.standings-table .leader-row .team-cell strong{color:var(--gold)}
+.standings-table .points,.leaderboard-table .points{color:#f4f4f8;font:18px Bungee,Impact,sans-serif;text-align:right}
+.standings-table .team-cell img,.leaderboard-table .team-cell img{width:22px;height:22px;flex:none;object-fit:contain}
+.standings-table .team-cell strong{color:#f4f4f8;font-weight:600;white-space:nowrap}
+.standings-table .form-dots{justify-content:flex-start;gap:3px}.standings-table .form-dot{width:20px;height:20px;border-radius:4px;background:#5a5a6e;color:#f4f4f8;font:800 11px Inter,sans-serif}.standings-table .form-dot.W{background:#2ecc71;color:#102719}.standings-table .form-dot.L{background:#e74c3c;color:#220d0b}
+.leaderboard-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.leaderboard-filters{display:flex;gap:6px;padding:4px;background:#14141b;border:1px solid var(--line);border-radius:10px}
+.leaderboard-filter{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:#a5a5b6}
+.leaderboard-filter:hover{color:#fff;background:#24242e}.leaderboard-filter.active{background:#392f1f;color:var(--gold)}.leaderboard-filter svg{width:22px;height:22px}
+.leaderboard-note{font:12px/1.5 Inter,sans-serif;color:#b8b8c8;margin:0 0 14px}.leaderboard-table{min-width:450px}.leaderboard-table .scorer-player strong{color:#f4f4f8;font-size:14px}.leaderboard-table .scorer-player:hover strong{color:var(--gold)}.leaderboard-table .avatar{width:40px;height:40px;border-radius:50%;object-fit:cover}.leaderboard-table .team-cell{white-space:nowrap}
+@media(max-width:600px){.competition-page .page-top h1{font-size:clamp(26px,7vw,38px)}.leaderboard-table{min-width:0}.leaderboard-table th,.leaderboard-table td{padding:10px 7px;font-size:12px}.leaderboard-table .scorer-player strong{font-size:12px}.leaderboard-table .scorer-player .avatar{width:32px;height:32px}.leaderboard-table .team-cell{gap:5px;white-space:normal}.leaderboard-table .team-cell img{width:20px;height:20px}.leaderboard-table .rank,.leaderboard-table .points{font-size:15px}.leaderboard-filters{gap:2px}.leaderboard-filter{width:40px;height:40px}}
+
+.mobile-nav button [data-standings-label]{font-size:10px;white-space:nowrap}
+.standings-hint{font:12px/1.4 Inter,sans-serif;color:#9191a2;margin:-5px 0 12px}
+@media(max-width:760px){.mobile-nav button.knockout-nav{flex-basis:115px;min-width:115px}}
