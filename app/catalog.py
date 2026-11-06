@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Public endpoint; contains no upload credentials. Override or disable per deployment.
 DEFAULT_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-cutouts'
 DEFAULT_FACE_FALLBACK_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-faces'
+DEFAULT_ICON_FACE_PUBLIC_BASE_URL = 'https://ik.imagekit.io/Mumu/auction-bot-icons'
 
 
 def slug(value):
@@ -28,9 +29,21 @@ def load_catalog():
                 or filename != f"current-{key[8:]}.png"):
             raise ValueError(f'Invalid recovery face mapping: {key}')
     faces.update(recovery)
+    icons = json.loads((ROOT / 'data/icons_fl26.json').read_text(encoding='utf8'))
+    icon_ids = {str(p['pes_id']) for p in icons}
+    icon_path = ROOT / 'data/lotbg_icon_manifest.json'
+    icon_faces = json.loads(icon_path.read_text(encoding='utf8')) if icon_path.exists() else {}
+    if not isinstance(icon_faces, dict):
+        raise ValueError('Invalid LOTBG icon manifest')
+    for key, filename in icon_faces.items():
+        if (not re.fullmatch(r'icon:[0-9]+', key) or key[5:] not in icon_ids
+                or filename != f'icon-{key[5:]}.png' or key in faces):
+            raise ValueError(f'Invalid LOTBG icon face mapping: {key}')
+    faces.update(icon_faces)
     players = {}
     for kind, filename in [('current', 'players_fl26.json'), ('icon', 'icons_fl26.json')]:
-        for i, original in enumerate(json.loads((ROOT / 'data' / filename).read_text(encoding='utf8'))):
+        records = icons if kind == 'icon' else json.loads((ROOT / 'data' / filename).read_text(encoding='utf8'))
+        for i, original in enumerate(records):
             p = dict(original)
             p['id'] = f'{kind}-{i}'
             p['era'] = kind
@@ -56,9 +69,12 @@ def face_url(pid, base=None):
     if not re.fullmatch(r'(current|icon)-[0-9]+\.(png|jpg|jpeg|webp)', key):
         return ''
     if base is None:
-        base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
-                or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
-                or DEFAULT_FACE_PUBLIC_BASE_URL)
+        if p and p.get('era') == 'icon':
+            base = os.getenv('ICON_FACE_PUBLIC_BASE_URL', '').strip() or DEFAULT_ICON_FACE_PUBLIC_BASE_URL
+        else:
+            base = (os.getenv('FACE_PUBLIC_BASE_URL', '').strip()
+                    or os.getenv('R2_PUBLIC_BASE_URL', '').strip()
+                    or DEFAULT_FACE_PUBLIC_BASE_URL)
     base = base.strip().rstrip('/')
     if base.lower() in ('off', 'none'):
         return ''
@@ -84,7 +100,7 @@ def face_url(pid, base=None):
 
 def face_fallback_url(pid, primary):
     """Temporary original-portrait fallback while the cutout batch uploads."""
-    if not primary:
+    if not primary or CATALOG.get(pid, {}).get('era') == 'icon':
         return ''
     configured = os.getenv('FACE_FALLBACK_BASE_URL', '').strip()
     if not configured and primary.startswith(DEFAULT_FACE_PUBLIC_BASE_URL + '/'):

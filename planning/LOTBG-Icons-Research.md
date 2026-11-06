@@ -219,3 +219,28 @@ are new name/sequence hypotheses only: their portraits were not in the
 258-image ZIP and have not been inspected. Do not quietly join them, confuse
 Nélson Dida with Edivaldo Dida, or interpret this as ten additional hosted or
 verified faces. Other fuzzy matches can be entirely different people.
+
+## Local staging and separate integration prepared
+
+A reproducible offline processing and staging workflow is now prepared (see
+`planning/LOTBG-Cutouts-Windows.md`). It obtains the same pinned MODNet model
+from an integrity-checked npm archive, rechecks the complete source ZIP against
+the pinned report, creates review cutouts in a new directory, then stages
+unflagged candidate copies under catalog-specific `icon-*.png` names in another
+new directory. Source and converted image hashes, existing output protection,
+separate paths, and simple warning flags are validated. It is non-destructive
+and never automatically uploads. All 258 were successfully staged and a
+separate icon uploader dry run passed in the isolated agent environment;
+Windows execution and real ImageKit upload remain unverified.
+
+The uploader now has an explicit `--icons` mode locked to
+`/auction-bot-icons`, with a separate icon-name ledger and the existing
+no-overwrite behavior. An empty `data/lotbg_icon_manifest.json` and independent
+`ICON_FACE_PUBLIC_BASE_URL` are wired into the catalog, keeping existing
+current-player images unchanged. An empty manifest means no icons have been
+activated. Actual ImageKit receipt and adequate identity evidence are required
+before adding entries. Staged matches are `likely_unverified`, not proof of
+258 correct identities. The images remain local to the agent and the Windows
+batch still needs user execution; neither icon uploads nor real production
+integration have occurred. The small processing toolkit (no model weights or
+portraits) was placed in Drive root as ID `1IPkPA_S8347dqOWfNlCJlRHPrTa0QU07`.
