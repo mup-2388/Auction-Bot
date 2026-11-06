@@ -22,6 +22,27 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   me={user:{id:'a'},is_admin:false};
   cache.set('p1',{id:'p1',name:'Scorer',position:'CF'});cache.set('p2',{id:'p2',name:'Creator',position:'CM'});
   window.report={id:'m',fixture_id:'fixture',home:'a',away:'b',score:[1,2],engine_version:'spatial-9',stats:{a:{shots:3,goals:1},b:{shots:4,goals:2}},events:[{type:'goal',team:'a',player:'p1',assist:'p2',minute:20}],ratings:{a:[{player:'p1',starter:true,rating:7.1}],b:[{player:'p2',starter:false,rating:5.7}]}}`);
+  // Exact shot outcomes carry minutes; legacy aggregate counts do not invent them.
+  w.eval(`window.penaltyReport={events:[
+   {type:'shot',team:'a',player:'p1',set_piece:'penalty',outcome:'saved',minute:21},
+   {type:'shot',team:'a',player:'p1',set_piece:'penalty',outcome:'goal',minute:30},
+   {type:'shot',team:'a',player:'p1',set_piece:'penalty',outcome:null,minute:31},
+   {type:'shot',team:'a',player:'p1',set_piece:null,outcome:'off_target',minute:32},
+   {type:'goal',team:'a',player:'p1',set_piece:'penalty',minute:30},
+   {type:'save',team:'a',player:'p2',set_piece:'penalty',minute:42}],
+   ratings:{a:[{player:'p1',events:{missed_penalties:2}},{player:'p2',events:{missed_penalties:1}}]}}`);
+  const p1=w.eval("reportPlayerEvents(window.penaltyReport,'a','p1')");
+  assert.equal(p1.filter(x=>x.kind==='missed_penalty').length,2);
+  assert.equal(p1.find(x=>x.kind==='missed_penalty').minute,'21′');
+  assert.equal(p1.filter(x=>x.kind==='missed_penalty')[1].minute,'');
+  assert.equal(w.eval("reportPlayerEvents(window.penaltyReport,'a','p2').filter(x=>x.kind==='missed_penalty').length"),1,'legacy save is not double counted');
+  assert.equal(w.eval("reportPlayerEvents({events:[{type:'shot',team:'a',player:'p1',set_piece:'penalty',outcome:null}]},'a','p1').length"),0,'unresolved shots are not misses');
+  for(const pitch of [true,false]){
+    const node=w.document.createElement('div');node.innerHTML=w.eval(`reportPlayerButton(window.penaltyReport,'a','p1','CF',${pitch})`);
+    assert.equal(node.querySelectorAll('.report-event-icon.missed_penalty').length,2);
+    assert.equal(node.querySelector('.report-missed-ball').getAttribute('src'),'/assets/icons/missed-penalty.svg');
+    assert(node.querySelector('button').getAttribute('aria-label').includes('Missed penalty 21′'));
+  }
   const goalWithAssist=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',assist:'p2',team:'a',score:[1,0]},home:'a',away:'b'})`);
   assert(goalWithAssist.includes('assist-boot') && goalWithAssist.includes('Creator') && !goalWithAssist.includes('ASSIST ·'));
   assert(goalWithAssist.includes('/assets/icons/soccer-shoe-134061.svg') && goalWithAssist.includes('alt="Assist"'),'locally hosted boot remains accessible');

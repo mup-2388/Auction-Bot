@@ -7,3 +7,5 @@ The previously bundled `assist-boot.svg` is adapted from [Material Design Icons:
 ## Report incidents
 
 `soccer-ball-77569.svg` is [Soccer Ball](https://www.svgrepo.com/svg/77569/soccer-ball) and `soccer-shoe-134061.svg` is [Soccer Shoe](https://www.svgrepo.com/svg/134061/soccer-shoe), both listed as CC0 by SVG Repo. Paths are reproduced from the SVG Viewer mirrors ([ball](https://www.svgviewer.dev/s/353505/soccer-ball), [shoe](https://www.svgviewer.dev/s/238855/soccer-shoe)); metadata and unused XML wrappers are simplified.
+
+`missed-penalty.svg` adapts the same CC0 soccer-ball SVG with an original red cross, following the familiar missed-penalty convention (see [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Missed_penalty_icon.svg)); no Commons artwork is copied.

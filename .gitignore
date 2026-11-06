@@ -12,3 +12,6 @@ output/thesportsdb-*/
 
 # Local-only DF11 datasets, reports and extracted portraits
 output/df11-*/
+
+# Local test and preview caches
+.cache/
