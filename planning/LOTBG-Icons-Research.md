@@ -37,3 +37,32 @@ metadata, identify a trustworthy mapping for this *specific pack version*,
 match to the 399 icon catalog records using names plus relevant corroboration,
 retain ambiguity for collision cases, and keep icon output/manifests/uploads
 separate from current players. Do not publish or activate guessed mappings.
+
+## Pack sample and author list
+
+User supplied a ZIP containing twelve portraits and two pack XML configs. The
+config files contain no player names. The `Players/config.xml` records only
+150 IDs (2002043284–2002043433); `Managers/config.xml` records four groups of
+15, 2002042489–2503, 2804–2818, 3119–3133, and 3434–3448. It is therefore
+not safe to treat all IDs as one uninterrupted player sequence.
+
+The creator announced a names list here:
+https://steamcommunity.com/sharedfiles/filedetails/?l=turkish&id=3225008553&tscn=1728223747
+https://pastebin.com/FBpmy9vt (raw: https://pastebin.com/raw/FBpmy9vt).
+It contains a separate `NEW PLAYERS` section and a `PLAYERS` section, not an
+explicit name-to-ID table. The first 300 names in the `PLAYERS` section, paired
+in order with 2002042189–2002042488, give plausible matches against the 12
+supplied samples from that block; examples include the sample at 2002042418
+paired with Marius Trésor, 2002042438 with José Antonio Camacho, and
+2002042459 with George Weah. These are **sequence inferences**, not direct
+assertions in the source, and were visually compared as a sanity check only.
+The unrelated Scribd list in the section above is inconsistent with the local
+portraits and must not be used.
+
+The creator's October 2024 list and this pack may not be the same revision.
+Further blocks need checks against pack images and version boundaries, and a
+few matching pictures do not prove every mapping. Matching by normalized name
+alone is unsafe: the first 300 list contains Brazilian attacking player Pepe,
+whereas the icon catalog's Pepe is the Portuguese centre-back. Disambiguation
+using country, role and identity evidence is required. Do not activate any
+mapping yet; no icons have been copied, converted or uploaded.
