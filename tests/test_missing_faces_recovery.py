@@ -101,3 +101,21 @@ def test_recovery_manifest_is_validated_and_serves_site_and_bot(tmp_path, monkey
     with pytest.raises(ValueError,match='Invalid recovery'):catalog.load_catalog()
     (data/'df11_recovery_manifest.json').write_text(json.dumps({'current:2':'../wrong.png'}))
     with pytest.raises(ValueError,match='Invalid recovery'):catalog.load_catalog()
+
+
+def test_uploaded_recovery_manifest_activates_the_confirmed_subset():
+    from app.catalog import CATALOG, public_player
+    recovery=json.loads((ROOT/'data/df11_recovery_manifest.json').read_text(encoding='utf8'))
+    initial=json.loads((ROOT/'data/df11_face_manifest.json').read_text(encoding='utf8'))
+    candidates=json.loads((ROOT/'data/df11_recovery_candidates.json').read_text(encoding='utf8'))
+    by_key={r['catalog_key']:r for r in candidates}
+    assert len(recovery)==227
+    assert not set(recovery)&set(initial)
+    for key, filename in recovery.items():
+        assert key in by_key and filename == f"current-{key.split(':')[1]}.png"
+        player_id=by_key[key]['catalog_id']
+        assert CATALOG[player_id]['face_key']==filename
+        assert public_player(player_id)['face'].endswith('/'+filename)
+    for key in ('current:110815','current:110626','current:110644','current:111207',
+                'current:57353','current:133157','current:135067','current:57123'):
+        assert key in recovery

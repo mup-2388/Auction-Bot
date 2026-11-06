@@ -72,12 +72,27 @@ catalog keys. A locally generated batch manifest represents exactly the files
 found once as valid PNGs; missing, ambiguous and non-PNG files are skipped.
 
 The application can consume a separate `data/df11_recovery_manifest.json`
-without changing the initial manifest. **It is intentionally empty until the
-user reports successful uploads and supplies their actual batch manifest.**
-This prevents the website/bot from advertising absent, failed or unuploaded
-images; the two can then use the existing shared `app.catalog` face logic.
+without changing the initial manifest. It was initially empty until the user reported successful uploads and supplied
+the actual batch manifest, avoiding URLs for absent or unuploaded images. The
+website and bot use the existing shared `app.catalog`/API face logic.
 The source pack, selection and output copies remain independent, and no tool
 changes an existing hosted image. This does not address all 4,759 initially
 unmapped players, nor does it promise perfect matching.
 
 See `planning/Recovery-Faces-Windows.md` for Windows commands and safety rules.
+
+## Recovery batch uploaded and activated
+
+The user reported the supplemental upload completed and supplied its
+`batch-manifest.json`. It contained all **227** candidate keys (29 in the first
+100 current catalog entries; 70 in the first 800), including all eight named
+players. The received manifest was checked for duplicate JSON keys, exact
+allowed filenames, candidate membership, distinct FM IDs and no overlap with
+the 7,179 original keys. It is now the separate
+`data/df11_recovery_manifest.json`; the initial manifest remains unchanged.
+The app and bot obtain face URLs through the existing catalog/API, so this
+mapping is active when the updated backend is deployed/restarted. Upload
+completion is based on the user's report; individual remote files, identity,
+image content and live Discord/production rendering have not been independently
+verified. The 204 metadata-corroborated entries in particular remain
+unverified; other missing players still require further investigation.
