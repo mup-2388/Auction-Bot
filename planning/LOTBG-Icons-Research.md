@@ -125,3 +125,44 @@ For the local isnet test, the model was obtained from npm package
 Apache-2.0: https://github.com/xuebinqin/DIS . Model weights were not added to
 the repository. A different, smaller npm general model was explored but does
 not match the official rembg checksum; it is not proposed for the pipeline.
+
+## MODNet trial and review collection
+
+The user rejected the previous cutout quality because shirts disappeared. Do
+not use u2netp, silueta, or the prior isnet results for bulk icon conversion.
+A new local trial used the MODNet photographic portrait matting ONNX model,
+with RGB normalized to [-1,1], 512×512 inference, a resized alpha mask, and
+the same `(20,20,240,290)` crop. Pelé's shirt was retained in this trial.
+All 23 supplied images were tested and inspected together; some edges still
+have halos, and this small sample does not prove acceptable quality for every
+portrait. The 23-portrait preview includes portraits not in the FL26 icon
+catalog and makes no identity claims. No bulk conversion, upload or activation
+has been performed, and neither source pack was modified.
+
+The trial ONNX file was assembled from the three shards of
+`@rmbg/model-modnet@0.0.1` on npm, SHA-256
+`07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`.
+That hash matches independently published references for the photographic
+portrait matting ONNX, including https://huggingface.co/DavG25/modnet-pretrained-models
+and the https://github.com/Zeyi-Lin/HivisionIDPhotos release referenced by
+https://aur.archlinux.org/cgit/aur.git/tree/PKGBUILD?h=hivision-id-photos-modnet .
+Upstream MODNet states its code, models and demos are Apache-2.0:
+https://github.com/ZHKKKe/MODNet . No model weights are committed. The
+quantized `sts-rmbg-modnet@1.0.0` variant produced severe holes in several
+black-and-white samples and must not be substituted for the tested model.
+
+`scripts/collect_lotbg_review.py` packages only the candidate source PNGs in a
+new ZIP for identity and quality investigation. It validates the exact CSV
+hash, all eight original config ranges and unique ID keys, skips absent or
+invalid-size PNGs, disallows paths outside the pack via image symlinks, will
+not write within the pack or overwrite an existing file, and records hashes and
+skips. It performs no conversion and no upload. The CSV is an unverified
+review list, not a deployment manifest. The collector has been tested with
+synthetic files and with the 23 provided sample images in a temporary copy;
+Windows execution and the complete original pack have not been verified here.
+
+Drive artifacts: four-sample preview ID `17HyoiOEr05ykL3dKDaQZDXRc216zhIYj`,
+23-sample preview ID `1hJXt9gLVf5E2aArbzTgBGpKS8-lkgmTI`, four trial PNGs ZIP
+ID `1krY_VCayBpcgWc_Q5XG02r-kZRhkTd6_`, and candidate review toolkit ZIP ID
+`19syd6NITopdsH1DgFQMwhE04P__gU6u5`. Review ZIP collection is optional and
+requires the user's local execution and upload; do not assume it exists.
