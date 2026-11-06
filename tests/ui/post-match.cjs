@@ -39,8 +39,10 @@ const script=w.document.createElement('script');script.textContent=source;w.docu
   assert.equal(w.eval("reportPlayerEvents({events:[{type:'shot',team:'a',player:'p1',set_piece:'penalty',outcome:null}]},'a','p1').length"),0,'unresolved shots are not misses');
   for(const pitch of [true,false]){
     const node=w.document.createElement('div');node.innerHTML=w.eval(`reportPlayerButton(window.penaltyReport,'a','p1','CF',${pitch})`);
-    assert.equal(node.querySelectorAll('.report-event-icon.missed_penalty').length,2);
-    assert.equal(node.querySelector('.report-missed-ball').getAttribute('src'),'/assets/icons/missed-penalty.svg');
+    assert.equal(node.querySelectorAll('.report-face-events.misses .report-event-icon.missed_penalty').length,2);
+    assert.equal(node.querySelectorAll('.report-face-events.goals .report-event-icon.missed_penalty').length,0);
+    assert.equal(node.querySelectorAll('.report-face-events.goals .report-event-icon.goal').length,1);
+    assert.equal(node.querySelector('.report-missed-ball').getAttribute('src'),'/assets/icons/missed-penalty.svg?v=goalpost-1');
     assert(node.querySelector('button').getAttribute('aria-label').includes('Missed penalty 21′'));
   }
   const goalWithAssist=w.eval(`matchPresentation({presentation:{kind:'goal',player:'p1',assist:'p2',team:'a',score:[1,0]},home:'a',away:'b'})`);

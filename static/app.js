@@ -195,7 +195,7 @@ function reportPlayerEvents(m,uid,pid){
 }
 function reportEventIcon(item){
  const title=`${item.label}${item.minute?' · '+item.minute:''}`;
- const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<img class="report-ball" src="/assets/icons/soccer-ball-77569.svg" alt="">':item.kind==='missed_penalty'?'<img class="report-missed-ball" src="/assets/icons/missed-penalty.svg" alt="">':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
+ const graphic=item.kind==='assist'?assistBoot():item.kind==='goal'?'<img class="report-ball" src="/assets/icons/soccer-ball-77569.svg" alt="">':item.kind==='missed_penalty'?'<img class="report-missed-ball" src="/assets/icons/missed-penalty.svg?v=goalpost-1" alt="">':item.kind==='yellow_card'||item.kind==='red_card'?`<span class="report-card-icon ${item.kind==='red_card'?'red':'yellow'}" aria-hidden="true"></span>`:`<span class="report-sub-arrow ${item.kind==='sub_out'?'off':'on'}" aria-hidden="true">${item.kind==='sub_out'?'↗':'↙'}</span>`;
  return `<span class="report-event-icon ${esc(item.kind)}" role="img" aria-label="${esc(title)}" title="${esc(title)}">${graphic}${item.kind.startsWith('sub_')&&item.minute?`<b>${esc(item.minute)}</b>`:''}</span>`;
 }
 function reportRating(m,uid,pid){return (m.ratings?.[uid]||[]).find(r=>r.player===pid)}
@@ -208,9 +208,9 @@ function reportPitchName(value){const words=String(value||'').trim().split(/\s+/
 function reportPlayerButton(m,uid,pid,position='',pitch=false){
  const p=player(pid),row=reportRating(m,uid,pid),events=reportPlayerEvents(m,uid,pid),preview=!!m.preview;
  const description=[p.name,position,!preview?(row?.rating!=null&&Number.isFinite(Number(row.rating))?`rating ${Number(row.rating).toFixed(1)}`:'rating unavailable'):null,...events.map(x=>`${x.label}${x.minute?' '+x.minute:''}`)].filter(Boolean).join(', ');
- const goals=events.filter(e=>e.kind==='goal'||e.kind==='missed_penalty').map(reportEventIcon).join(''),assists=events.filter(e=>e.kind==='assist').map(reportEventIcon).join('');
+ const goals=events.filter(e=>e.kind==='goal').map(reportEventIcon).join(''),assists=events.filter(e=>e.kind==='assist').map(reportEventIcon).join(''),misses=events.filter(e=>e.kind==='missed_penalty').map(reportEventIcon).join('');
  const others=events.filter(e=>e.kind!=='goal'&&e.kind!=='assist'&&e.kind!=='missed_penalty').map(reportEventIcon).join('');
- const faceEvents=`${goals?`<span class="report-face-events goals" aria-hidden="true">${goals}</span>`:''}${assists?`<span class="report-face-events assists" aria-hidden="true">${assists}</span>`:''}`;
+ const faceEvents=`${goals?`<span class="report-face-events goals" aria-hidden="true">${goals}</span>`:''}${assists?`<span class="report-face-events assists" aria-hidden="true">${assists}</span>`:''}${misses?`<span class="report-face-events misses" aria-hidden="true">${misses}</span>`:''}`;
  if(pitch){
   return `<button class="report-pitch-player" data-post-player="${esc(pid)}" data-post-player-team="${esc(uid)}" aria-label="${esc(description)}" title="${esc(description)}"><span class="report-pitch-avatar">${img(p.face,'report-player-face',p.face_fallback)}${preview?'':reportRatingBadge(row)}${faceEvents}</span><span class="report-pitch-name">${esc(reportPitchName(p.name))}</span>${others?`<span class="report-player-icons" aria-hidden="true">${others}</span>`:''}</button>`;
  }

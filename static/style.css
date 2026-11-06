@@ -643,7 +643,11 @@ body.post-match-open #toast{z-index:260}
  .formation-empty{width:55px;height:55px;min-width:55px}
 }
 
-/* Missed penalties share the goal-badge stack, but remain distinguishable. */
+/* Misses have their own upper-right stack; goals remain below the face.
+   Anchor the bottom of the stack so multiple misses grow upward, not into goals. */
+.report-face-events.misses{bottom:calc(100% - 16px);right:-10px}
+.report-roster-avatar .report-face-events.misses{bottom:calc(100% - 14px);right:-7px}
+@media(max-width:700px){.report-pitch-avatar .report-face-events.misses{bottom:calc(100% - 14px);right:-8px}}
 .report-face-events .report-event-icon.missed_penalty{background:#000;border-color:#777}
 .report-face-events .report-missed-ball{width:15px;height:15px;flex:none}
 .report-roster-avatar .report-face-events .report-missed-ball{width:13px;height:13px}
