@@ -767,3 +767,12 @@ body.post-match-open #toast{z-index:260}
 .mobile-nav button [data-standings-label]{font-size:10px;white-space:nowrap}
 .standings-hint{font:12px/1.4 Inter,sans-serif;color:#9191a2;margin:-5px 0 12px}
 @media(max-width:760px){.mobile-nav button.knockout-nav{flex-basis:115px;min-width:115px}}
+
+/* Lineup incident artwork, sized as clear leaderboard category icons. */
+.leaderboard-filter .leaderboard-icon{width:30px;height:30px;display:grid;place-items:center;overflow:hidden;border:1px solid #777;border-radius:50%;background:#000;flex:none}
+.leaderboard-filter .leaderboard-icon img{display:block;width:23px;height:23px;object-fit:contain}
+.leaderboard-filter .leaderboard-icon.goals img,.leaderboard-filter .leaderboard-icon.assists img{filter:invert(1)}
+.leaderboard-filter .leaderboard-icon.assists img{width:24px;height:18px}
+.leaderboard-filter .leaderboard-icon.tackles img{width:27px;height:27px}
+.leaderboard-filter .leaderboard-icon.saves img{width:25px;height:25px}
+.leaderboard-filter.active .leaderboard-icon{border-color:var(--gold)}

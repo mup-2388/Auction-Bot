@@ -25,6 +25,16 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>render());assert.equal(await p.evaluate(()=>document.activeElement.dataset.standingsSort),'wins','sort focus survives state rendering');
  if(width<500){const wrap=p.locator('.standings-scroll');assert(await wrap.evaluate(el=>el.scrollWidth>el.clientWidth));await wrap.evaluate(el=>el.scrollLeft=0);const box=await wrap.boundingBox();await p.mouse.move(box.x+box.width-20,box.y+85);await p.mouse.down();await p.mouse.move(box.x+20,box.y+85,{steps:8});await p.mouse.up();assert(await wrap.evaluate(el=>el.scrollLeft>40),'mouse grab scrolling');const before=await wrap.evaluate(el=>el.scrollLeft);await p.evaluate(()=>render());assert.equal(await p.locator('.standings-scroll').evaluate(el=>el.scrollLeft),before,'horizontal position survives state rendering');}
  await p.locator('[data-page="scorers"]').click();await p.locator('.leaderboard-table').waitFor();assert.equal(await p.locator('.leaderboard-filter').count(),4);assert.equal(await p.locator('.leaderboard-table .team-cell img').count(),1);
+ const expectedIcons={goals:'soccer-ball-77569.svg',assists:'soccer-shoe-134061.svg',tackles:'tackle.svg',saves:'penalty-save.svg'};
+ for(const [metric,file] of Object.entries(expectedIcons)){
+  const button=p.locator(`[data-metric="${metric}"]`),icon=button.locator('.leaderboard-icon img');
+  assert.equal(await icon.getAttribute('src'),`/assets/icons/${file}`);
+  assert.equal(await icon.getAttribute('alt'),'');assert(await button.getAttribute('aria-label'));
+  assert(fs.existsSync(`${root}/static/assets/icons/${file}`));
+ }
+ const lineupIcons=await p.evaluate(()=>({goal:reportEventIcon({kind:'goal',label:'Goal'}),assist:reportEventIcon({kind:'assist',label:'Assist'}),save:reportEventIcon({kind:'penalty_save',label:'Penalty saved'})}));
+ assert(lineupIcons.goal.includes(expectedIcons.goals));assert(lineupIcons.assist.includes(expectedIcons.assists));assert(lineupIcons.save.includes(expectedIcons.saves));
+
  for(const metric of ['assists','tackles','saves']){
   await p.locator(`[data-metric="${metric}"]`).click();assert.equal(await p.locator(`[data-metric="${metric}"]`).getAttribute('aria-pressed'),'true');
   if(metric==='saves')assert.match(await p.locator('.leaderboard-note').innerText(),/incomplete/);
