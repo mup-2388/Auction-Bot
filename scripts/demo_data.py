@@ -4,7 +4,7 @@ from app.catalog import CATALOG, CLUBS
 from app.simulation import formation_slots, fit
 
 
-def populate(s):
+def populate(s, mode='league'):
     s.clear();s.update(store.initial());s['demo_seed']='full-32-v1'
     available=sorted(CATALOG.values(),key=lambda p:(-int(p.get('ovr') or 0),p['name'],p['id']))
     used=set()
@@ -35,5 +35,5 @@ def populate(s):
             best=max(remaining,key=lambda pid:(fit(pid,role),int(CATALOG[pid].get('ovr') or 0)))
             lineup.append(best);remaining.remove(best)
         d.save_lineup(s,m['id'],m['formation'],lineup,m['tactics'])
-    d.league_fixtures(s,'league')
+    d.league_fixtures(s,mode)
     d.note(s,'32-manager demonstration data; no real accounts or budgets were imported.','info')

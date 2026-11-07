@@ -54,6 +54,39 @@ DEMO_MODE=true COOKIE_SECURE=false ADMIN_IDS=1 DATABASE_URL=sqlite:///./tactics-
 It has 32 distinct fictional tactic presets covering every available choice and slider value, and all 14 supported formations (there are not 32 distinct formations, so they repeat). From **Squads**, open a club to see its demo-only tactics and formation; use Demo Login as manager 1 to start a fixture. The profiles are illustrative, not real club tactics. Active participants' tactics remain hidden. Existing real or demo databases are not changed by the seed command.
 
 
+### Groups → knockout demo (Windows PowerShell)
+
+Use an updated checkout of this branch, open PowerShell in the repository root, and stop the old local server with Ctrl+C first. With the project's `.venv` and dependencies already installed:
+
+```powershell
+$env:DEMO_MODE = 'true'
+$env:ENVIRONMENT = 'development'
+.\.venv\Scripts\python.exe -m scripts.seed_groups_demo --db .\groups-demo.db
+# Run these only if the creation above succeeded:
+$env:DATABASE_URL = 'sqlite:///./groups-demo.db'
+$env:COOKIE_SECURE = 'false'
+$env:ADMIN_IDS = '1'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+
+The seed command only creates a new file and **refuses to overwrite any existing file**. If `groups-demo.db` already exists, choose a new filename and use it in both commands; don't point it at an existing event. Open localhost:8000, hard-refresh, and use **Demo Login**. The manager switcher lets you play either side. There are 32 fictional teams, unique 16-player squads/lineups and 32 distinct tactic presets across all 14 available formations (formations repeat). **Squads → select a club** shows its fictional preset. There are eight groups of four, with 48 scheduled group matches over three matchdays. Once all are finished, the organizer uses **Event Control → Advance knockout round** to create the 16-team knockout. Results and knockout qualifiers are not fabricated in advance.
+
+### Removing an old local demo safely
+
+You do **not** need to delete the old demo to run the new one. After stopping its server, first identify exactly which SQLite file that server used: check the old launch command, `$env:DATABASE_URL` in that same PowerShell session, and, if present, the `DATABASE_URL` line in `.env`. Environment variables take precedence over `.env`; relative SQLite paths are relative to the server's working directory. Do not share `.env` or credentials. The default with no `DATABASE_URL` is `auction.db`, but that might hold real data, so never assume it is disposable. Do not apply these instructions to PostgreSQL or an unidentified database.
+
+Only after confirming the file contains the old disposable demo, back it up and delete that *one* file. For example, **only if you confirmed the old demo really is `preview.db` in this folder**:
+
+```powershell
+# This copy refuses to overwrite an existing backup; choose a new name if needed.
+[System.IO.File]::Copy((Resolve-Path -LiteralPath .\preview.db).Path, (Join-Path (Get-Location) 'preview-demo-backup.db'), $false)
+# Confirm the copy succeeded and the backup exists before running the next command separately:
+Remove-Item -LiteralPath .\preview.db
+```
+
+Deleting the file permanently removes that demo's auction, fixtures and match history. The new `groups-demo.db`, other databases and face packs are separate. This sandbox preview and your Windows localhost use different files; deleting one does not delete the other.
+
+
 ## If the layout looks broken after updating
 
 A browser or proxy can sometimes combine an older CSS/JavaScript file with newer HTML. Restart the web server after pulling changes and hard-refresh the page (Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS). The site now serves fingerprinted asset URLs and prevents HTML from being cached to reduce this problem. A hard refresh or server restart does **not** reset your event or require changing `.env`. Resetting the demo is separate and deletes its demo data.
