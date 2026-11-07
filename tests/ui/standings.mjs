@@ -35,7 +35,7 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  }
  const lineupIcons=await p.evaluate(()=>({goal:reportEventIcon({kind:'goal',label:'Goal'}),assist:reportEventIcon({kind:'assist',label:'Assist'})}));
  assert(lineupIcons.goal.includes(expectedIcons.goals));assert(lineupIcons.assist.includes(expectedIcons.assists));
- assert.match(await p.locator('.leaderboard-credits').innerText(),/cube29.*Muhammad_Usman.*Flaticon/);
+ assert.equal(await p.locator('.leaderboard-credits').count(),0);
  const geometry=await p.evaluate(()=>{const r=document.querySelector('.leaderboard-controls').getBoundingClientRect(),f=document.querySelector('.leaderboard-filters').getBoundingClientRect(),b=document.querySelector('[data-leaderboard-back]').getBoundingClientRect();return {offset:Math.abs((r.left+r.right-f.left-f.right)/2),overlap:f.left<b.right&&f.right>b.left&&f.top<b.bottom&&f.bottom>b.top}});
  assert(geometry.offset<1,`${width}: icons must be centered`);assert(!geometry.overlap,`${width}: icons must not overlap back button`);
  for(const [metric,fallback] of [['tackles','/assets/icons/tackle.svg'],['saves','/assets/icons/penalty-save.svg']]){

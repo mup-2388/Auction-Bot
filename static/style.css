@@ -781,6 +781,4 @@ body.post-match-open #toast{z-index:260}
 .leaderboard-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
 .leaderboard-controls [data-leaderboard-back]{justify-self:start}.leaderboard-filters{grid-column:2;justify-self:center}
 .leaderboard-filter .leaderboard-icon img[src="/assets/icons/flaticon-player-14241364.png"],.leaderboard-filter .leaderboard-icon img[src="/assets/icons/flaticon-goalie-8011541.png"]{filter:invert(1)}
-.leaderboard-credits{font:11px/1.5 Inter,sans-serif;color:#b8b8c8;margin:-6px 0 14px}
-.leaderboard-credits a{color:#d7c18c;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:600px){.leaderboard-controls{grid-template-columns:minmax(0,1fr);gap:12px}.leaderboard-controls [data-leaderboard-back],.leaderboard-filters{grid-column:1}.leaderboard-filters{justify-self:center}}
