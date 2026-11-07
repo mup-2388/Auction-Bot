@@ -8,6 +8,7 @@
     "test:history": "node history-scroll.mjs",
     "test:fixtures": "node fixtures.mjs",
     "test:standings": "node standings.mjs",
+    "test:groups-demo": "node groups-demo.mjs",
     "test:formations": "node report-formations.mjs",
     "test:quicksim": "node quick-sim.mjs",
     "test:faces": "node imagekit-faces.mjs",

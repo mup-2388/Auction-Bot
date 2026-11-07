@@ -6,8 +6,8 @@ from app.simulation import formation_slots, fit
 from scripts.demo_data import populate
 
 
-def populate_varied(s):
-    populate(s)
+def populate_varied(s, mode='league'):
+    populate(s,mode)
     formations=list(FORMATIONS)
     attacks=list(tactics.ADV_ATTACK)
     defences=list(tactics.ADV_DEFENCE)
@@ -30,5 +30,5 @@ def populate_varied(s):
                   'adv_attack_1':attacks[i%len(attacks)],'adv_attack_2':attacks[(i+4)%len(attacks)] if i%3==0 else 'off',
                   'adv_defence_1':defences[i%len(defences)],'adv_defence_2':defences[(i+3)%len(defences)] if i%4==0 else 'off'})
         d.save_lineup(s,m['id'],formation,lineup,t)
-    s['demo_seed']='full-32-tactics-v1'
+    s['demo_seed']='groups-32-tactics-v1' if mode=='groups' else 'full-32-tactics-v1'
     d.note(s,'Tactics demonstration: fictional varied formations and instructions, not real club tactics.','info')
