@@ -15,6 +15,7 @@
     "test:lineups": "node lineup-sizing.mjs",
     "test:penalties": "node missed-penalty.mjs",
     "test:keeper": "node keeper-and-playback.mjs",
+    "test:pitch-alignment": "node pitch-alignment.mjs",
     "test:matchday": "node matchday-editor.mjs",
     "test:matchday-layout": "node matchday-layout.mjs"
   },

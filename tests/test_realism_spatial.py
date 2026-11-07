@@ -22,10 +22,10 @@ def test_penalty_setup_runup_and_legal_kick(team,period):
     e.kick_plan=None;e.kickoff_passes=0
     # Foul away from the mark; the ball must be moved to the mark, not shot here.
     foul=e.raw(np.array([90.,22.]),team);e.s.ball=foul.copy();e.go_dead('penalty',team,foul)
-    assert np.allclose(e.att(np.array(e.restart_info['spot']),team),[94.03,34])
+    assert np.allclose(e.att(np.array(e.restart_info['spot']),team),[94.,34])
     e.activate_restart();sp=e.setpiece;taker=e.s.dead_taker
-    assert sp['kind']=='penalty' and sp['phase']=='position' and np.allclose(e.att(e.s.ball,team),[94.03,34])
-    assert e.att(np.array(sp['targets'][str(taker)]),team)[0]<94.03
+    assert sp['kind']=='penalty' and sp['phase']=='position' and np.allclose(e.att(e.s.ball,team),[94.,34])
+    assert e.att(np.array(sp['targets'][str(taker)]),team)[0]<94.
     before=e.pos[taker].copy();runup=False
     for _ in range(800):
         e.move_players();e.step_ball();e.s.t+=.1
@@ -35,7 +35,7 @@ def test_penalty_setup_runup_and_legal_kick(team,period):
     assert e.s.flight and e.s.flight.event['set_piece']=='penalty'
     e.setpiece=sp
     assert e._penalty_legal()
-    assert np.linalg.norm(e.att(np.array(e.s.flight.event['start']),team)-np.array([94.03,34]))<1
+    assert np.linalg.norm(e.att(np.array(e.s.flight.event['start']),team)-np.array([94.,34]))<1
 
 
 def test_kickoff_off_ball_players_move_gradually_without_swarming():

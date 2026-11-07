@@ -657,9 +657,11 @@ function patchMatchPage(){
  if(old&&fresh){if(old.outerHTML!==fresh.outerHTML)old.replaceWith(fresh)}
  else if(old)old.remove();else if(fresh)app.querySelector('.pitch')?.append(fresh);
 }
+// Metres, matching app/vendor/betterball/pitch.py and IFAB Law 1.
+const LIVE_PITCH={length:105,width:68,penaltyDepth:16.5,penaltyWidth:40.3,goalAreaDepth:5.5,goalAreaWidth:18.32,penaltyMark:11,centreRadius:9.15};
 // Maintain the 105:68 field proportions as the surrounding stadium resizes.
 function pitchBounds(w,h){
- const marginX=w<450?12:22,marginY=w<450?10:20,scale=Math.min(Math.max(1,w-2*marginX)/105,Math.max(1,h-2*marginY)/68),pw=scale*105,ph=scale*68,l=(w-pw)/2,top=(h-ph)/2;
+ const marginX=w<450?12:22,marginY=w<450?10:20,scale=Math.min(Math.max(1,w-2*marginX)/LIVE_PITCH.length,Math.max(1,h-2*marginY)/LIVE_PITCH.width),pw=scale*LIVE_PITCH.length,ph=scale*LIVE_PITCH.width,l=(w-pw)/2,top=(h-ph)/2;
  return {l,r:l+pw,top,bottom:top+ph,pw,ph};
 }
 function startPitch(){
@@ -709,8 +711,14 @@ function startPitch(){
   const c=canvas.getContext('2d');c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
   const {l,r,top,bottom,pw,ph}=pitchBounds(w,h),X=x=>l+x*pw,Y=y=>top+y*ph;
   c.fillStyle='#153a28';c.fillRect(l,top,pw,ph);for(let i=0;i<10;i+=2){c.fillStyle='rgba(255,255,255,.035)';c.fillRect(l+i*pw/10,top,pw/10,ph)}
-  c.strokeStyle='rgba(224,244,225,.68)';c.lineWidth=1;c.strokeRect(l,top,pw,ph);c.beginPath();c.moveTo(X(.5),top);c.lineTo(X(.5),bottom);c.stroke();c.beginPath();c.arc(X(.5),Y(.5),Math.min(pw,ph)*.12,0,Math.PI*2);c.stroke();
-  c.strokeRect(l,Y(.29),pw*.13,ph*.42);c.strokeRect(r-pw*.13,Y(.29),pw*.13,ph*.42);c.strokeRect(l,Y(.39),pw*.045,ph*.22);c.strokeRect(r-pw*.045,Y(.39),pw*.045,ph*.22);
+  c.strokeStyle='rgba(224,244,225,.68)';c.lineWidth=1;c.strokeRect(l,top,pw,ph);c.beginPath();c.moveTo(X(.5),top);c.lineTo(X(.5),bottom);c.stroke();
+  const field=LIVE_PITCH,metre=pw/field.length,penaltyDepth=field.penaltyDepth*metre,penaltyWidth=field.penaltyWidth*metre,goalAreaDepth=field.goalAreaDepth*metre,goalAreaWidth=field.goalAreaWidth*metre,cy=Y(.5);
+  c.beginPath();c.arc(X(.5),cy,field.centreRadius*metre,0,Math.PI*2);c.stroke();
+  c.strokeRect(l,cy-penaltyWidth/2,penaltyDepth,penaltyWidth);c.strokeRect(r-penaltyDepth,cy-penaltyWidth/2,penaltyDepth,penaltyWidth);
+  c.strokeRect(l,cy-goalAreaWidth/2,goalAreaDepth,goalAreaWidth);c.strokeRect(r-goalAreaDepth,cy-goalAreaWidth/2,goalAreaDepth,goalAreaWidth);
+  const mark=field.penaltyMark*metre,arcRadius=field.centreRadius*metre,arcAngle=Math.acos((field.penaltyDepth-field.penaltyMark)/field.centreRadius);
+  for(const [x,a,b] of [[l+mark,-arcAngle,arcAngle],[r-mark,Math.PI-arcAngle,Math.PI+arcAngle]]){c.beginPath();c.arc(x,cy,arcRadius,a,b);c.stroke()}
+  c.fillStyle='rgba(224,244,225,.68)';for(const x of [l+mark,X(.5),r-mark]){c.beginPath();c.arc(x,cy,1.5,0,Math.PI*2);c.fill()}
   // Goal frames and a light net beyond each end line.
   const goalTop=.5-7.32/68/2,goalBottom=.5+7.32/68/2;
   for(const x of [l-9,r]){c.strokeStyle='rgba(238,242,230,.8)';c.strokeRect(x,Y(goalTop),9,Y(goalBottom)-Y(goalTop));c.strokeStyle='rgba(238,242,230,.27)';for(let y=Y(goalTop)+5;y<Y(goalBottom);y+=6){c.beginPath();c.moveTo(x,y);c.lineTo(x+9,y);c.stroke()}c.beginPath();c.moveTo(x+4,Y(goalTop));c.lineTo(x+4,Y(goalBottom));c.stroke()}

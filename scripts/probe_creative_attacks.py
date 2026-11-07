@@ -1,4 +1,4 @@
-"""Small, reproducible spatial-11/12 comparison using fictional demo squads.
+"""Small, reproducible version comparison using fictional demo squads.
 
 Run: PYTHONPATH=. DEMO_MODE=true python scripts/probe_creative_attacks.py
 This observes actual logged physical shots and pass release/aim locations, not
@@ -16,7 +16,7 @@ from scripts.tactical_demo_data import populate_varied
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--seeds',type=int,default=4);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--seeds',type=int,default=4);parser.add_argument('--versions',nargs=2,default=['spatial-11','spatial-12'],choices=['spatial-11','spatial-12','spatial-13','spatial-14','spatial-15']);args=parser.parse_args()
     if not 1<=args.seeds<=16:parser.error('--seeds must be between 1 and 16')
     state=initial();populate_varied(state)
     original_log=spatial.SpatialEngine.log;observed=[]
@@ -31,7 +31,7 @@ def main():
         return event
     spatial.SpatialEngine.log=capture
     try:
-        for version in ('spatial-11','spatial-12'):
+        for version in args.versions:
             all_events=[];print(f'\n{version}',flush=True)
             for seed in range(args.seeds):
                 fixture_state=copy.deepcopy(state);fixture=fixture_state['fixtures'][seed]
