@@ -9,7 +9,7 @@ from app.catalog import CATALOG
 
 def _starting_xi(match, uid):
     engine=match.get('engine_version', '')
-    if engine != '0.2' and engine not in {f'spatial-{n}' for n in range(1,15)}:
+    if engine != '0.2' and engine not in {f'spatial-{n}' for n in range(1,16)}:
         return None
     ledger=match.get('performance',{}).get(uid)
     rows=match.get('ratings',{}).get(uid)
