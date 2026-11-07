@@ -2,12 +2,12 @@
 import {chromium} from 'playwright-core';
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';import assert from 'node:assert/strict';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const html=fs.readFileSync(root+'/static/index.html','utf8').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
+const html=fs.readFileSync(root+'/static/index.html','utf8').replace('<head>', '<head><base href="http://ui-test.local/">').replace(/<script[^>]+><\/script>/g,'').replace(/<link rel="stylesheet"[^>]+>/,`<style>${fs.readFileSync(root+'/static/style.css','utf8')}</style>`);
 let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,source.indexOf('(async()=>{try{[me,window.formations'));
 for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox'],headless:true});
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
- await p.route('https://cdn-icons-png.flaticon.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}));
+ await p.route('http://ui-test.local/assets/**',route=>{const asset=new URL(route.request().url()).pathname.replace('/assets/','/static/assets/');route.fulfill({path:root+asset})});
  await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
  await p.evaluate(()=>{
   const teams=['Arsenal','Chelsea','Liverpool','Real Madrid'];const managers=Object.fromEntries(teams.map((club,i)=>[String(i),{id:String(i),name:'Manager '+i,club,players:[]}]));
@@ -26,15 +26,16 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>render());assert.equal(await p.evaluate(()=>document.activeElement.dataset.standingsSort),'wins','sort focus survives state rendering');
  if(width<500){const wrap=p.locator('.standings-scroll');assert(await wrap.evaluate(el=>el.scrollWidth>el.clientWidth));await wrap.evaluate(el=>el.scrollLeft=0);const box=await wrap.boundingBox();await p.mouse.move(box.x+box.width-20,box.y+85);await p.mouse.down();await p.mouse.move(box.x+20,box.y+85,{steps:8});await p.mouse.up();assert(await wrap.evaluate(el=>el.scrollLeft>40),'mouse grab scrolling');const before=await wrap.evaluate(el=>el.scrollLeft);await p.evaluate(()=>render());assert.equal(await p.locator('.standings-scroll').evaluate(el=>el.scrollLeft),before,'horizontal position survives state rendering');}
  await p.locator('[data-page="scorers"]').click();await p.locator('.leaderboard-table').waitFor();assert.equal(await p.locator('.leaderboard-filter').count(),4);assert.equal(await p.locator('.leaderboard-table .team-cell img').count(),1);
- const expectedIcons={goals:'/assets/icons/soccer-ball-77569.svg',assists:'/assets/icons/soccer-shoe-134061.svg',tackles:'https://cdn-icons-png.flaticon.com/512/14241/14241364.png',saves:'https://cdn-icons-png.flaticon.com/512/8011/8011541.png'};
+ const expectedIcons={goals:'/assets/icons/soccer-ball-77569.svg',assists:'/assets/icons/soccer-shoe-134061.svg',tackles:'/assets/icons/flaticon-player-14241364.png',saves:'/assets/icons/flaticon-goalie-8011541.png'};
  for(const [metric,src] of Object.entries(expectedIcons)){
   const button=p.locator(`[data-metric="${metric}"]`),icon=button.locator('.leaderboard-icon img');
   assert.equal(await icon.getAttribute('src'),src);
-  assert.equal(await icon.getAttribute('alt'),'');assert(await button.getAttribute('aria-label'));
+  assert.equal(await icon.getAttribute('alt'),'');assert(await button.getAttribute('aria-label'));assert(fs.existsSync(`${root}/static${src}`));
+  await icon.evaluate(el=>el.decode());assert(await icon.evaluate(el=>el.naturalWidth>0),`${metric}: local image must load`);
  }
  const lineupIcons=await p.evaluate(()=>({goal:reportEventIcon({kind:'goal',label:'Goal'}),assist:reportEventIcon({kind:'assist',label:'Assist'})}));
  assert(lineupIcons.goal.includes(expectedIcons.goals));assert(lineupIcons.assist.includes(expectedIcons.assists));
- assert.match(await p.locator('.leaderboard-credits').innerText(),/cube29.*Muhammad_Usman.*Flaticon/);
+ assert.equal(await p.locator('.leaderboard-credits').count(),0);
  const geometry=await p.evaluate(()=>{const r=document.querySelector('.leaderboard-controls').getBoundingClientRect(),f=document.querySelector('.leaderboard-filters').getBoundingClientRect(),b=document.querySelector('[data-leaderboard-back]').getBoundingClientRect();return {offset:Math.abs((r.left+r.right-f.left-f.right)/2),overlap:f.left<b.right&&f.right>b.left&&f.top<b.bottom&&f.bottom>b.top}});
  assert(geometry.offset<1,`${width}: icons must be centered`);assert(!geometry.overlap,`${width}: icons must not overlap back button`);
  for(const [metric,fallback] of [['tackles','/assets/icons/tackle.svg'],['saves','/assets/icons/penalty-save.svg']]){
