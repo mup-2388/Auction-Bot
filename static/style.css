@@ -776,3 +776,11 @@ body.post-match-open #toast{z-index:260}
 .leaderboard-filter .leaderboard-icon.tackles img{width:27px;height:27px}
 .leaderboard-filter .leaderboard-icon.saves img{width:25px;height:25px}
 .leaderboard-filter.active .leaderboard-icon{border-color:var(--gold)}
+
+/* The filters stay centered in the content, independently of the back button. */
+.leaderboard-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.leaderboard-controls [data-leaderboard-back]{justify-self:start}.leaderboard-filters{grid-column:2;justify-self:center}
+.leaderboard-filter .leaderboard-icon img[src^="https://cdn-icons-png.flaticon.com/"]{filter:invert(1)}
+.leaderboard-credits{font:11px/1.5 Inter,sans-serif;color:#b8b8c8;margin:-6px 0 14px}
+.leaderboard-credits a{color:#d7c18c;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:600px){.leaderboard-controls{grid-template-columns:minmax(0,1fr);gap:12px}.leaderboard-controls [data-leaderboard-back],.leaderboard-filters{grid-column:1}.leaderboard-filters{justify-self:center}}

@@ -13,3 +13,7 @@ The previously bundled `assist-boot.svg` is adapted from [Material Design Icons:
 `penalty-save.svg` is original glove-and-ball artwork drawn for this project, inspired by the user-provided reference.
 
 `tackle.svg` is an original composition of two copies of the CC0 Soccer Shoe 134061 and the CC0 Soccer Ball 77569 above; only sizing, mirroring, and a pair of short motion marks were added. The leaderboard saves button reuses the original `penalty-save.svg` artwork.
+
+## Leaderboard category icons
+
+The leaderboard requests Flaticon's [Player](https://www.flaticon.com/free-icon/player_14241364) by [cube29](https://www.flaticon.com/authors/cube29) and [Goalie](https://www.flaticon.com/free-icon/goalie_8011541) by [Muhammad_Usman](https://www.flaticon.com/authors/muhammad-usman) from Flaticon's PNG CDN. The free listing requires attribution, displayed on the leaderboard; see [Flaticon's attribution instructions](https://support.flaticon.com/s/article/Attribution-How-when-and-where-FI?language=en_US). These are externally hosted PNG previews, not locally bundled SVGs; the local CC0 tackle composition and project goalie artwork are fallbacks if the CDN cannot be reached. Verify suitability and delivery under Flaticon's current terms before production use.

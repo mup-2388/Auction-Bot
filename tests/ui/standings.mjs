@@ -7,6 +7,7 @@ let source=fs.readFileSync(root+'/static/app.js','utf8');source=source.slice(0,s
 for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,true]]){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox'],headless:true});
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+ await p.route('https://cdn-icons-png.flaticon.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}));
  await p.setContent(html);await p.addScriptTag({content:fs.readFileSync(root+'/static/rework.js','utf8')});await p.addScriptTag({content:source});
  await p.evaluate(()=>{
   const teams=['Arsenal','Chelsea','Liverpool','Real Madrid'];const managers=Object.fromEntries(teams.map((club,i)=>[String(i),{id:String(i),name:'Manager '+i,club,players:[]}]));
@@ -25,16 +26,22 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>render());assert.equal(await p.evaluate(()=>document.activeElement.dataset.standingsSort),'wins','sort focus survives state rendering');
  if(width<500){const wrap=p.locator('.standings-scroll');assert(await wrap.evaluate(el=>el.scrollWidth>el.clientWidth));await wrap.evaluate(el=>el.scrollLeft=0);const box=await wrap.boundingBox();await p.mouse.move(box.x+box.width-20,box.y+85);await p.mouse.down();await p.mouse.move(box.x+20,box.y+85,{steps:8});await p.mouse.up();assert(await wrap.evaluate(el=>el.scrollLeft>40),'mouse grab scrolling');const before=await wrap.evaluate(el=>el.scrollLeft);await p.evaluate(()=>render());assert.equal(await p.locator('.standings-scroll').evaluate(el=>el.scrollLeft),before,'horizontal position survives state rendering');}
  await p.locator('[data-page="scorers"]').click();await p.locator('.leaderboard-table').waitFor();assert.equal(await p.locator('.leaderboard-filter').count(),4);assert.equal(await p.locator('.leaderboard-table .team-cell img').count(),1);
- const expectedIcons={goals:'soccer-ball-77569.svg',assists:'soccer-shoe-134061.svg',tackles:'tackle.svg',saves:'penalty-save.svg'};
- for(const [metric,file] of Object.entries(expectedIcons)){
+ const expectedIcons={goals:'/assets/icons/soccer-ball-77569.svg',assists:'/assets/icons/soccer-shoe-134061.svg',tackles:'https://cdn-icons-png.flaticon.com/512/14241/14241364.png',saves:'https://cdn-icons-png.flaticon.com/512/8011/8011541.png'};
+ for(const [metric,src] of Object.entries(expectedIcons)){
   const button=p.locator(`[data-metric="${metric}"]`),icon=button.locator('.leaderboard-icon img');
-  assert.equal(await icon.getAttribute('src'),`/assets/icons/${file}`);
+  assert.equal(await icon.getAttribute('src'),src);
   assert.equal(await icon.getAttribute('alt'),'');assert(await button.getAttribute('aria-label'));
-  assert(fs.existsSync(`${root}/static/assets/icons/${file}`));
  }
- const lineupIcons=await p.evaluate(()=>({goal:reportEventIcon({kind:'goal',label:'Goal'}),assist:reportEventIcon({kind:'assist',label:'Assist'}),save:reportEventIcon({kind:'penalty_save',label:'Penalty saved'})}));
- assert(lineupIcons.goal.includes(expectedIcons.goals));assert(lineupIcons.assist.includes(expectedIcons.assists));assert(lineupIcons.save.includes(expectedIcons.saves));
-
+ const lineupIcons=await p.evaluate(()=>({goal:reportEventIcon({kind:'goal',label:'Goal'}),assist:reportEventIcon({kind:'assist',label:'Assist'})}));
+ assert(lineupIcons.goal.includes(expectedIcons.goals));assert(lineupIcons.assist.includes(expectedIcons.assists));
+ assert.match(await p.locator('.leaderboard-credits').innerText(),/cube29.*Muhammad_Usman.*Flaticon/);
+ const geometry=await p.evaluate(()=>{const r=document.querySelector('.leaderboard-controls').getBoundingClientRect(),f=document.querySelector('.leaderboard-filters').getBoundingClientRect(),b=document.querySelector('[data-leaderboard-back]').getBoundingClientRect();return {offset:Math.abs((r.left+r.right-f.left-f.right)/2),overlap:f.left<b.right&&f.right>b.left&&f.top<b.bottom&&f.bottom>b.top}});
+ assert(geometry.offset<1,`${width}: icons must be centered`);assert(!geometry.overlap,`${width}: icons must not overlap back button`);
+ for(const [metric,fallback] of [['tackles','/assets/icons/tackle.svg'],['saves','/assets/icons/penalty-save.svg']]){
+  const icon=p.locator(`[data-metric="${metric}"] img`);await icon.evaluate(el=>el.dispatchEvent(new Event('error')));
+  assert.equal(await icon.getAttribute('src'),fallback);assert.equal(await icon.evaluate(el=>getComputedStyle(el).filter),'none');
+ }
+ await p.evaluate(()=>render());
  for(const metric of ['assists','tackles','saves']){
   await p.locator(`[data-metric="${metric}"]`).click();assert.equal(await p.locator(`[data-metric="${metric}"]`).getAttribute('aria-pressed'),'true');
   if(metric==='saves')assert.match(await p.locator('.leaderboard-note').innerText(),/incomplete/);
