@@ -11,3 +11,5 @@ The previously bundled `assist-boot.svg` is adapted from [Material Design Icons:
 `missed-penalty.svg` is original goal-frame, net and red-cross artwork drawn for this project. The concept was informed by the goal/net imagery used for missed penalties in [Icons8’s example](https://icons8.com/icon/35716/missed-penalty), but no third-party artwork is copied. The search did not establish the exact FotMob lineup icon.
 
 `penalty-save.svg` is original glove-and-ball artwork drawn for this project, inspired by the user-provided reference.
+
+`tackle.svg` is an original composition of two copies of the CC0 Soccer Shoe 134061 and the CC0 Soccer Ball 77569 above; only sizing, mirroring, and a pair of short motion marks were added. The leaderboard saves button reuses the original `penalty-save.svg` artwork.
