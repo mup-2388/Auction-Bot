@@ -3,8 +3,8 @@ FL26 Tactics system — all attacking, defensive, and advanced instructions.
 
 Mirrors the exact tactics panel in Football Life 26 (PES 2021 engine).
 
-Data model is a flat dict of string keys → string/int values. Stored as JSON
-in the database (one row per manager). Defaults are balanced mid-range.
+Data model uses string/int tactic values and optional player IDs per advanced
+instruction slot. Stored as JSON in the database. Defaults are balanced mid-range.
 
 Usage:
     import tactics as T
@@ -189,7 +189,7 @@ ADV_ATTACK = {
     },
     "anchoring": {
         "label": "Anchoring",
-        "desc": "A selected player stays in their horizontal channel; this model anchors the central forward.",
+        "desc": "The selected player stays in their own horizontal channel when the team attacks.",
         "emoji": "",
     },
     "false_winger": {
@@ -199,7 +199,7 @@ ADV_ATTACK = {
     },
     "defensive": {
         "label": "Defensive",
-        "desc": "Players adopt more conservative positions, prioritizing defensive solidity over attacking ambition.",
+        "desc": "The selected player holds a more conservative position when the team attacks.",
         "emoji": "",
     },
     "hug_touchline": {
@@ -229,7 +229,7 @@ ADV_ATTACK = {
     },
     "centering_targets": {
         "label": "Centering Targets",
-        "desc": "Designated players position themselves in the box as aerial targets for crosses, focusing attacking play on delivery into dangerous areas.",
+        "desc": "Selected players make runs toward the box when the ball is advanced out wide.",
         "emoji": "",
     },
     "false_fullbacks": {
@@ -267,7 +267,7 @@ ADV_DEFENCE = {
     },
     "counter_target": {
         "label": "Counter Target",
-        "desc": "A forward stays high when defending as an outlet for a counter-attack.",
+        "desc": "The selected player stays high when defending as an outlet for a counter-attack.",
         "emoji": "",
     },
     "gegenpress": {
@@ -276,6 +276,18 @@ ADV_DEFENCE = {
         "emoji": "",
     },
 }
+
+
+# Player identities are stored per advanced-instruction slot. Two slots with the
+# same instruction can therefore nominate different players. Centering Targets
+# is a team instruction in PES; this game allows one to three explicit runners.
+PLAYER_INSTRUCTIONS = {
+    'anchoring': {'min': 1, 'max': 1},
+    'defensive': {'min': 1, 'max': 1},
+    'centering_targets': {'min': 1, 'max': 3},
+    'counter_target': {'min': 1, 'max': 1},
+}
+ADVANCED_SLOTS = ('adv_attack_1', 'adv_attack_2', 'adv_defence_1', 'adv_defence_2')
 
 
 # ============================================================================
@@ -370,13 +382,15 @@ def from_saved(raw):
     if 'defensive_line' not in raw and 'press' in raw:
         raw['defensive_line'] = {'low':3,'balanced':5,'high':7}.get(raw['press'],5)
     t = normalize(raw)
+    if isinstance(original.get('player_assignments'),dict):
+        t['player_assignments'] = {k:list(v) for k,v in original['player_assignments'].items() if k in ADVANCED_SLOTS and isinstance(v,list)}
     t['style'] = original.get('style') if 'attacking_style' not in original and 'style' in original else ('possession' if t['attacking_style']=='possession_game' else 'counter')
     t['width'] = original.get('width') if 'attacking_area' not in original and 'width' in original else ('wide' if t['attacking_area']=='wide' else 'balanced')
     t['press'] = original.get('press') if 'pressuring' not in original and 'press' in original else ('high' if t['pressuring']=='aggressive' else ('low' if t['defensive_style']=='all_out_defence' else 'balanced'))
     return t
 
 
-def validate(raw):
+def validate(raw, lineup=None):
     if not isinstance(raw, dict): raise ValueError('Invalid tactics.')
     choices = {'attacking_style':ATTACK_STYLE, 'build_up':BUILD_UP, 'attacking_area':ATTACK_AREA,
                'positioning':POSITIONING, 'defensive_style':DEFENSIVE_STYLE,
@@ -390,6 +404,21 @@ def validate(raw):
             raise ValueError(f'Invalid {k} tactic.')
     for k, allowed in {'style':('balanced','possession','counter'), 'width':('narrow','balanced','wide'), 'press':('low','balanced','high')}.items():
         if k in raw and raw[k] not in allowed:raise ValueError(f'Invalid {k} tactic.')
+    if 'player_assignments' in raw:
+        assignments=raw['player_assignments']
+        if not isinstance(assignments,dict) or any(k not in ADVANCED_SLOTS for k in assignments):
+            raise ValueError('Invalid player assignments.')
+        for slot in ADVANCED_SLOTS:
+            instruction=raw.get(slot,'off');spec=PLAYER_INSTRUCTIONS.get(instruction)
+            players=assignments.get(slot)
+            if spec is None:
+                if slot in assignments:raise ValueError('Remove assignments for inactive instructions.')
+                continue
+            if (not isinstance(players,list) or not spec['min']<=len(players)<=spec['max'] or
+                any(not isinstance(pid,str) or not pid for pid in players) or len(set(players))!=len(players)):
+                raise ValueError(f"Choose {spec['min']}–{spec['max']} player(s) for {label(ADV_ATTACK if slot.startswith('adv_attack') else ADV_DEFENCE,instruction)}.")
+            if lineup is not None and any(pid not in lineup or pid==lineup[0] for pid in players):
+                raise ValueError('Assigned players must be outfield players in the starting XI.')
     return from_saved(raw)
 
 
@@ -398,4 +427,4 @@ def config():
         'attacking_style':ATTACK_STYLE, 'build_up':BUILD_UP, 'attacking_area':ATTACK_AREA,
         'positioning':POSITIONING, 'defensive_style':DEFENSIVE_STYLE, 'containment_area':CONTAINMENT_AREA,
         'pressuring':PRESSURING, 'adv_attack_1':ADV_ATTACK, 'adv_attack_2':ADV_ATTACK,
-        'adv_defence_1':ADV_DEFENCE, 'adv_defence_2':ADV_DEFENCE},'sliders':SLIDERS}
+        'adv_defence_1':ADV_DEFENCE, 'adv_defence_2':ADV_DEFENCE},'sliders':SLIDERS,'player_instructions':PLAYER_INSTRUCTIONS}
