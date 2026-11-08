@@ -214,8 +214,10 @@ def save_lineup(s, uid, formation, lineup, tactics):
     need(is_gk(lineup[0]), 'The first lineup slot must be a goalkeeper.')
     need(isinstance(tactics, dict), 'Invalid tactics.')
     from app import tactics as tactic_config
-    try: validated=tactic_config.validate(tactics)
-    except (ValueError, TypeError): raise RuleError('Invalid tactics.')
+    try: validated=tactic_config.validate(tactics, lineup=lineup)
+    except (ValueError, TypeError) as exc: raise RuleError(str(exc) or 'Invalid tactics.') from exc
+    for assigned in validated.get('player_assignments',{}).values():
+        need(all(not is_gk(pid) for pid in assigned), 'Assigned players must be outfield players in the starting XI.')
     m['lineup'] = lineup[:]; m['formation'] = formation; m['tactics'] = validated
     note(s, f"{m['club']} saved their lineup.")
 

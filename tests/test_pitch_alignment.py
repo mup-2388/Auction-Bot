@@ -47,14 +47,14 @@ def test_live_renderer_dimensions_match_simulation_constants():
 
 def test_older_engine_keeps_its_decisions_and_new_engine_roundtrips():
     s, e = open_play(); m = s['match']
-    assert m['engine_version'] == 'spatial-16' and type(e) is spatial.PitchAlignedMatchEngine
+    assert m['engine_version'] == 'spatial-17' and type(e) is spatial.IndividualTacticsMatchEngine
     old = copy.deepcopy(m); spatial.initialize(old, version='spatial-14')
     before = spatial._restore(old)
     assert type(before) is spatial.SteadyPassingMatchEngine
     assert before._shot_distance_adjustment(30) == 0
     assert not before._penalty_area(np.array([88.5, 34.]))
     restored = spatial._restore(json.loads(json.dumps(m)))
-    assert type(restored) is spatial.PitchAlignedMatchEngine
+    assert type(restored) is spatial.IndividualTacticsMatchEngine
     assert restored._penalty_area(np.array([88.5, 34.]))
     assert restored._penalty_spot_x() == 94. and before._penalty_spot_x() == 94.03
 

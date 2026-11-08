@@ -180,7 +180,7 @@ def _stat_defaults(m):
 def step(s):
     m=s.get('match')
     if not m or m['status']!='live': return False
-    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15','spatial-16'):
+    if m.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15','spatial-16','spatial-17'):
         from app import spatial
         return spatial.advance(s,2*m['speed'])
     m['tick']+=1; m['minute']+=1; rng=random.Random(m['seed']+m['tick']*104729)
@@ -327,14 +327,14 @@ def player_ratings(m):
     return ratings
 
 def finish_match(s,m,seed,rng=None):
-    if m.get('engine_version')=='spatial-16' and next(f for f in s['fixtures'] if f['id']==m['fixture_id'])['stage']=='Knockout' and m['score'][0]==m['score'][1]:
+    if m.get('engine_version') in ('spatial-16','spatial-17') and next(f for f in s['fixtures'] if f['id']==m['fixture_id'])['stage']=='Knockout' and m['score'][0]==m['score'][1]:
         need(m.get('shootout',{}).get('winner') in (m['home'],m['away']), 'A tied knockout requires a completed shootout.')
     m['pending']={};m['status']='finished'
     if 'performance' in m:m['ratings']=player_ratings(m)
     m.pop('spatial_shot_assist',None)
     f=next(f for f in s['fixtures'] if f['id']==m['fixture_id'])
     if f['stage']=='Knockout' and m['score'][0]==m['score'][1]:
-        winner=m['shootout']['winner'] if m.get('engine_version')=='spatial-16' else (m['home'] if (rng or random.Random(seed)).random()<.5 else m['away'])
+        winner=m['shootout']['winner'] if m.get('engine_version') in ('spatial-16','spatial-17') else (m['home'] if (rng or random.Random(seed)).random()<.5 else m['away'])
         f['winner']=winner
         if m.get('shootout'):
             f['home_penalties'],f['away_penalties']=m['shootout']['score']

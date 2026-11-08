@@ -26,7 +26,9 @@
     "test:shootout-report": "node shootout-report.mjs",
     "test:shootout-report-live": "node shootout-report-live.mjs",
     "test:squad-overview": "node squad-overview.mjs",
-    "test:squad-overview-live": "node squad-overview-live.mjs"
+    "test:squad-overview-live": "node squad-overview-live.mjs",
+    "test:individual-tactics": "node individual-tactics.mjs",
+    "test:individual-tactics-live": "node individual-tactics-live.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",

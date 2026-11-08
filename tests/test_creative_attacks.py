@@ -153,7 +153,7 @@ def test_wide_cross_is_a_real_contestable_ball_flight():
 
 def test_versioned_restore_and_round_trip_keep_current_and_older_matches():
     s=make_match_for_changes();m=s['match'];m['seed']=15;spatial.initialize(m)
-    assert type(spatial._restore(m)) is spatial.PitchAlignedMatchEngine
+    assert type(spatial._restore(m)) is spatial.IndividualTacticsMatchEngine
     a=copy.deepcopy(s);b=json.loads(json.dumps(s))
     for _ in range(30):sim.step(a);sim.step(b)
     assert a['match']['spatial_private']==b['match']['spatial_private']

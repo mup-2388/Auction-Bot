@@ -133,7 +133,7 @@ async def scheduler():
                     if match and match['status'] == 'live' and match.get('quick_sim',{}).get('status') != 'running':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15','spatial-16'):
+                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15','spatial-16','spatial-17'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)
@@ -423,7 +423,7 @@ def recorded_appearance(match, uid, pid, row):
     events = recovered.get('events')
     final = match.get('lineups', {}).get(uid)
     fulltime = next((e.get('minute') for e in reversed(events) if isinstance(e,dict) and e.get('type')=='fulltime'), None) if isinstance(events,list) else None
-    end = 120 if fulltime==120 and match.get('engine_version')=='spatial-16' else 90
+    end = 120 if fulltime==120 and match.get('engine_version') in ('spatial-16','spatial-17') else 90
     if (not isinstance(starters, list) or len(starters) != 11 or len(set(starters)) != 11
             or not isinstance(final, list) or len(final) != 11 or not isinstance(events, list)
             or not any(e.get('type') == 'fulltime' and e.get('minute') == end for e in events)):
@@ -676,7 +676,7 @@ def quick_sim_batch(match_id):
                 m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
             job['iterations']+=1
             engine=m.get('engine_version');target=job.get('target','fulltime');before=len(m['events'])
-            if engine in {f'spatial-{n}' for n in range(1,17)}:
+            if engine in {f'spatial-{n}' for n in range(1,18)}:
                 # Early engines do not break their advance at goal/half-time;
                 # use one fixed step so a partial jump cannot run past it.
                 seconds=spatial.DT/spatial._timing(m)[0] if engine in ('spatial-1','spatial-2') and target!='fulltime' else 4

@@ -50,7 +50,7 @@ def test_inaccurate_passes_are_not_steered_to_receiver_and_interceptions_remain_
 
 def test_new_version_roundtrips_and_old_version_is_unchanged():
     s=make_match_for_changes();m=s['match'];m['seed']=15;spatial.initialize(m)
-    assert m['engine_version']=='spatial-16' and type(spatial._restore(m)) is spatial.PitchAlignedMatchEngine
+    assert m['engine_version']=='spatial-17' and type(spatial._restore(m)) is spatial.IndividualTacticsMatchEngine
     prior=copy.deepcopy(m);spatial.initialize(prior,version='spatial-13')
     assert type(spatial._restore(prior)) is spatial.SmoothPassingMatchEngine
     a=copy.deepcopy(s);b=json.loads(json.dumps(s))

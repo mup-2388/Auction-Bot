@@ -886,3 +886,17 @@ button.bk-match:hover{border-color:#c69d51;background:#1c1c24}button.bk-match:fo
 }
 @media(max-width:430px){.my-squad-editor .formation-pitch{--lineup-face-size:min(55px,clamp(30px,calc((100dvh - 320px)*.16 - 26px),60px))}}
 @media(max-width:400px){.my-squad-editor .formation-pitch{--lineup-face-size:min(50px,clamp(30px,calc((100dvh - 320px)*.16 - 26px),60px))}}
+
+/* Player-specific advanced instructions: a fixed-slot, keyboard-operable pitch. */
+body.tactic-picker-open{overflow:hidden}
+.tactic-assignment{align-self:start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gold)}
+#tactic-picker{position:fixed;inset:0;z-index:250;background:#08080de8;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto;overscroll-behavior:contain}
+.tactic-picker-card{width:min(520px,100%);max-height:calc(100dvh - 20px);overflow:auto;background:#14141b;border:1px solid #6f5936;border-radius:12px;padding:14px;box-shadow:0 20px 80px #000b}
+.tactic-picker-head{display:flex;align-items:start;justify-content:space-between;gap:8px}.tactic-picker-head h2{font:19px var(--display);margin:3px 0}.tactic-picker-head p{color:#b8b8c8;font-size:11px;line-height:1.3;margin:0 0 8px}
+.tactic-picker-pitch{--lineup-face-size:clamp(28px,calc((100dvh - 220px)*.16 - 22px),50px);height:clamp(320px,calc(100dvh - 220px),510px);aspect-ratio:auto}
+.tactic-picker-pitch .formation-node .formation-player{width:max(44px,var(--lineup-face-size));min-height:44px}
+.tactic-picker-pitch .formation-node .formation-face{width:var(--lineup-face-size);height:var(--lineup-face-size)}
+.tactic-picker-pitch .formation-node .formation-empty{width:44px;height:44px;min-width:44px}
+.tactic-picker-pitch .formation-name{font-size:9px;line-height:11px;margin-top:1px}.tactic-picker-pitch .formation-position{font-size:8px;line-height:10px}
+.tactic-picker-footer{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}.tactic-picker-footer span{margin-right:auto;color:var(--gold);font:10px JetBrains,monospace}
+@media(max-height:580px){#tactic-picker{align-items:flex-start}.tactic-picker-card{max-height:calc(100dvh - 20px)}}
