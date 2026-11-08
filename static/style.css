@@ -812,5 +812,26 @@ button.bk-match:hover{border-color:#c69d51;background:#1c1c24}button.bk-match:fo
 .shootout-row>b{text-align:right;font-size:1rem}.shootout-marks{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .shootout-mark{width:19px;height:19px;display:inline-grid;place-items:center;border-radius:50%;font-size:.7rem;font-weight:800;background:#243b2d;color:#a5edb7}
 .shootout-mark.missed{background:#4b2929;color:#ffb1a8}.shootout-mark.pending{background:#2e3330;color:#a3aaa3}
-.shootout-history{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:10px;padding-top:9px;border-top:1px solid #45483e;color:#c7c9c2;font-size:.72rem}
-.shootout-report{max-width:none}
+
+/* Post-match shootout: score beneath the match, then an ordered centre-line timeline. */
+.post-score-stack{min-width:0}.post-penalty-score{margin-top:7px;color:#b9b7b1;font:600 13px/1.2 Inter,sans-serif;white-space:nowrap}
+.shootout-report{padding:27px 18px 30px;border-bottom:1px solid #302e37;background:#18181f;text-align:center}
+.shootout-report h3{margin:0 0 20px;font:700 16px/1.2 Inter,sans-serif;color:#f2f0eb}
+.penalty-series{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:570px;margin:0 auto 23px}
+.penalty-series-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0;padding:0 16px}
+.penalty-series-side.away{align-items:flex-start;border-left:1px solid #47434a}
+.penalty-team-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/1.2 Inter,sans-serif;color:#aaa8ae}
+.penalty-dots{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}.penalty-series-side.away .penalty-dots{justify-content:flex-start}
+.penalty-dot{width:29px;height:29px;display:inline-grid;place-items:center;flex:none;border-radius:50%;font:700 12px/1 Inter,sans-serif}
+.penalty-dot.scored{background:#2abb70;color:#091a11}.penalty-dot.missed{background:#eb4651;color:#fff}.penalty-dot.pending,.penalty-dot.unknown{border:1px solid #55535a;color:#a5a2aa;background:#232329}
+.penalty-timeline{position:relative;max-width:660px;margin:0 auto;padding:0;list-style:none}
+.penalty-timeline:before{content:'';position:absolute;top:16px;bottom:16px;left:50%;width:1px;background:#36343c;transform:translateX(-50%)}
+.penalty-kick{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);align-items:center;min-height:45px;position:relative}
+.penalty-kick-copy{min-width:0;font:600 13px/1.35 Inter,sans-serif;overflow-wrap:anywhere}
+.penalty-kick-copy strong{font-weight:650}.penalty-kick-copy small{display:block;margin-top:2px;color:#a5a4a9;font:10px/1.2 Inter,sans-serif}
+.penalty-kick.home .penalty-kick-copy{grid-column:1;text-align:right;padding-right:12px}.penalty-kick.away .penalty-kick-copy{grid-column:3;text-align:left;padding-left:12px}
+.penalty-kick.unknown-side .penalty-kick-copy{grid-column:3;text-align:left;padding-left:12px}
+.penalty-kick-icon{grid-column:2;grid-row:1;z-index:1;width:32px;height:32px;display:grid;place-items:center;justify-self:center;border:1px solid #69676d;border-radius:50%;background:#18181f;font:700 18px/1 Inter,sans-serif}
+.penalty-kick-icon.scored,.penalty-running b.scored{color:#55d68b}.penalty-kick-icon.missed,.penalty-running b.missed{color:#ff6874}.penalty-kick-icon.unknown{color:#c5c2c6}.penalty-running{white-space:nowrap}.penalty-running b{font-weight:700;color:#f2f0eb}.penalty-kick-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}.penalty-kick-icon .penalty-net{stroke-width:1.5}.penalty-kick-icon text{fill:currentColor;stroke:none;font:700 13px Inter,sans-serif}
+.penalty-unavailable{margin:0;color:#a9a7ae;font-size:12px}
+@media(max-width:500px){.shootout-report{padding:23px 10px 26px}.shootout-report h3{margin-bottom:18px}.penalty-series-side{padding:0 7px}.penalty-dots{gap:3px}.penalty-dot{width:21px;height:21px;font-size:10px}.penalty-kick{min-height:45px}.penalty-kick-copy{font-size:11px}.penalty-kick.home .penalty-kick-copy{padding-right:6px}.penalty-kick.away .penalty-kick-copy,.penalty-kick.unknown-side .penalty-kick-copy{padding-left:6px}.post-penalty-score{font-size:11px}}

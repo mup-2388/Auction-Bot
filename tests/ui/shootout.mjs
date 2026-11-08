@@ -21,7 +21,7 @@ try{for(const [width,height] of [[1440,900],[390,844],[320,568]]){
  await p.evaluate(()=>{let so=state.match.shootout;so.kicks.push({team:'a',player:'p1',outcome:'goal'});so.score=[1,0];so.phase='result';patchMatchPage()});
  assert.equal(await p.locator('.shootout-mark.scored').count(),1);assert.match(await p.locator('.shootout-heading').innerText(),/scores/i);
  await p.evaluate(()=>{let m=state.match;m.status='finished';m.shootout.status='complete';m.shootout.winner='a';m.shootout.phase='complete';state.fixtures[0].winner='a';postMatch=m;postMatchMode='historical';drawPostMatch()});
- assert.match(await p.locator('#post-match-heading').innerText(),/ARSENAL WIN ON PENALTIES/i);assert.match(await p.locator('.shootout-report').innerText(),/scored/i);
+ assert.match(await p.locator('#post-match-heading').innerText(),/ARSENAL WIN ON PENALTIES/i);assert.match(await p.locator('.shootout-report .penalty-kick').first().getAttribute('aria-label'),/scored/i);
  assert.equal(await p.locator('.post-goal').count(),0);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
  assert.deepEqual(errors,[]);console.log(`${width}px: staged shootout, score, kick history and report passed`);await p.close();
 }}finally{await browser.close()}
