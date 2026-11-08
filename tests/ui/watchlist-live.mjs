@@ -40,11 +40,11 @@ try{
  // Reload shows an active watched lot in-site but does not send a second browser notification.
  await a.reload();await a.waitForFunction(()=>watchlistReady);await a.locator('.watch-alert-card').waitFor();assert.equal((await a.evaluate(()=>noticeCalls)).length,0);
  // Denied permission still permits an in-site alert; another manager's list stays private.
- await op.evaluate(id=>showPlayer(id),pid);await op.locator(`[data-watch="${pid}"]`).click();await op.waitForFunction(id=>watchIds.includes(id),pid);await op.locator('.watch-alert-card').waitFor();assert.equal((await op.evaluate(()=>permissionCalls)).length,0);assert.equal((await op.evaluate(()=>noticeCalls)).length,0);
+ await op.evaluate(id=>showPlayer(id),pid);if(await op.locator('[data-floating-close]').isVisible())await op.locator('[data-floating-close]').click();await op.locator(`[data-watch="${pid}"]`).click();await op.waitForFunction(id=>watchIds.includes(id),pid);await op.locator('.watch-alert-card').waitFor();assert.equal((await op.evaluate(()=>permissionCalls)).length,0);assert.equal((await op.evaluate(()=>noticeCalls)).length,0);
  assert.deepEqual(await (await other.request.get(base+'/api/my-watchlist')).json(),[pid]);
  await op.screenshot({path:'.cache/screenshots/watchlist-alert-desktop.png'});
  await op.setViewportSize({width:320,height:568});const small=await op.locator('.watch-alert-card').boundingBox(),smallNav=await op.locator('.mobile-nav').boundingBox();assert(small.x>=0&&small.x+small.width<=320&&small.y+small.height<=smallNav.y+1);
- await a.evaluate(id=>showPlayer(id),pid);await a.locator(`[data-watch="${pid}"]`).click();await a.waitForFunction(id=>!watchIds.includes(id),pid);assert.equal(await a.locator('.watch-alert-card').count(),0);
+ await a.evaluate(id=>showPlayer(id),pid);if(await a.locator('[data-floating-close]').isVisible())await a.locator('[data-floating-close]').click();await a.locator(`[data-watch="${pid}"]`).click();await a.waitForFunction(id=>!watchIds.includes(id),pid);assert.equal(await a.locator('.watch-alert-card').count(),0);
  // A different login in another tab must never load its list into stale manager state.
  await c.request.post(base+'/auth/demo/2');assert.equal(await a.evaluate(()=>loadWatchlist(true)),false);assert.equal(await a.evaluate(()=>watchlistReady),false);assert.equal(await a.locator('.watch-alert-card').count(),0);
  for(const p of [a,b,op,gp])assert.deepEqual(p.errors,[]);

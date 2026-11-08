@@ -103,6 +103,12 @@ A browser or proxy can sometimes combine an older CSS/JavaScript file with newer
 
 A compact auction card stays available while browsing outside the Auction page during a live or paused lot, including inside dialogs. Drag its header to reposition it, or focus the header and use the arrow keys (Shift moves farther). It shows the player, current price, leader and countdown, with quick and custom bids for eligible connected managers. Use the close button to hide it for that player in the current browser tab; it returns for the next lot. Paused or disconnected cards cannot submit bids, and the server still checks every bid, balance and deadline.
 
+## Online managers
+
+The Auction page shows registered managers whose authenticated website connection is active; this means connected to the website, not necessarily bidding or viewing the auction. Names and clubs are visible to spectators, but anonymous visitors and unregistered users are not identified or counted. Multiple tabs for one manager count once. Short-lived, session-bound heartbeat tickets and periodic guild membership checks prevent a browser from claiming another manager's presence. Logout or account switching removes that session; a suspended or disconnected tab can take up to roughly 75 seconds to time out. Presence is transient, not stored in the event database, and shares the existing single-worker requirement; it does not affect bidding or auction progress. Tabs running an older version of the site need a refresh before they can appear in the online list.
+
+In local demo mode, the live count still reflects actual connected demo sessions. A separate, clearly marked **Demo preview** row shows fictional example cards that are not counted as online; it can be hidden. To see multiple genuinely connected demo managers, open separate browser profiles or private windows and select a different demo manager in each.
+
 ## Website watchlist alerts
 
 A signed-in, registered manager can add players from the Players page or a player profile. When adding one, a supported browser that has not yet decided its notification permission is asked directly from that click. Managers can also enable alerts from the Watchlist page; a denied permission must be changed in browser settings. The private watchlist is loaded only for the current manager and is not in public snapshots.
