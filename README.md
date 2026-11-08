@@ -99,6 +99,10 @@ Deleting the file permanently removes that demo's auction, fixtures and match hi
 
 A browser or proxy can sometimes combine an older CSS/JavaScript file with newer HTML. Restart the web server after pulling changes and hard-refresh the page (Ctrl+Shift+R on Windows/Linux, or Cmd+Shift+R on macOS). The site now serves fingerprinted asset URLs and prevents HTML from being cached to reduce this problem. A hard refresh or server restart does **not** reset your event or require changing `.env`. Resetting the demo is separate and deletes its demo data.
 
+## Auction while browsing
+
+A compact auction card stays available across the website during a live or paused lot, including inside dialogs. It shows the player, current price, leader and countdown, with quick and custom bids for eligible connected managers. Use the close button to hide it for that player in the current browser tab; it returns for the next lot. Paused or disconnected cards cannot submit bids, and the server still checks every bid, balance and deadline.
+
 ## Website watchlist alerts
 
 A signed-in, registered manager can add players from the Players page or a player profile. When adding one, a supported browser that has not yet decided its notification permission is asked directly from that click. Managers can also enable alerts from the Watchlist page; a denied permission must be changed in browser settings. The private watchlist is loaded only for the current manager and is not in public snapshots.

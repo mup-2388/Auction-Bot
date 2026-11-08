@@ -29,6 +29,7 @@
     "test:squad-overview-live": "node squad-overview-live.mjs",
     "test:individual-tactics": "node individual-tactics.mjs",
     "test:individual-tactics-live": "node individual-tactics-live.mjs",
+    "test:floating-auction-live": "node floating-auction-live.mjs",
     "test:watchlist-live": "node watchlist-live.mjs",
     "test:watch-permission-native": "node watch-permission-native.mjs"
   },
