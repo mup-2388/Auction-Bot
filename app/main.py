@@ -64,6 +64,7 @@ def public_match(match):
         result.pop('performance',None)
     result.pop('_substitution_notice',None)
     result.pop('_match_transition',None)
+    result.pop('_shootout_private',None)
     result['events'] = result.get('events', [])[-20:]
     # Indicate a pending change without exposing an opponent's planned XI.
     result['pending'] = {uid: True for uid in result.get('pending', {})}
@@ -132,7 +133,7 @@ async def scheduler():
                     if match and match['status'] == 'live' and match.get('quick_sim',{}).get('status') != 'running':
                         # Clamp elapsed time after stalls; avoid silently simulating an entire match on restart.
                         elapsed = min(2.5, max(0, t-match['last_tick'])) * match['speed'] + match.get('elapsed', 0)
-                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15'):
+                        if match.get('engine_version') in ('spatial-1','spatial-2','spatial-3','spatial-4','spatial-5','spatial-6','spatial-7','spatial-8','spatial-9','spatial-10','spatial-11','spatial-12','spatial-13','spatial-14','spatial-15','spatial-16'):
                             from app import spatial
                             match['elapsed']=0; match['last_tick']=t
                             spatial.advance(s,elapsed)
@@ -412,7 +413,7 @@ def recorded_appearance(match, uid, pid, row):
     """Derive regulation minutes only from a coherent recorded match timeline.
 
     Added time is deliberately excluded: the simulator's numeric match clock
-    ends at 90, and its stoppage-time labels do not provide precise durations.
+    ends at 90 or 120, and its stoppage-time labels do not provide precise durations.
     Older ambiguous timelines remain unknown rather than inventing minutes.
     """
     recovered = recover_report(match)
@@ -421,9 +422,11 @@ def recorded_appearance(match, uid, pid, row):
     result = {'started': started, 'minutes': None}
     events = recovered.get('events')
     final = match.get('lineups', {}).get(uid)
+    fulltime = next((e.get('minute') for e in reversed(events) if isinstance(e,dict) and e.get('type')=='fulltime'), None) if isinstance(events,list) else None
+    end = 120 if fulltime==120 and match.get('engine_version')=='spatial-16' else 90
     if (not isinstance(starters, list) or len(starters) != 11 or len(set(starters)) != 11
             or not isinstance(final, list) or len(final) != 11 or not isinstance(events, list)
-            or not any(e.get('type') == 'fulltime' and e.get('minute') == 90 for e in events)):
+            or not any(e.get('type') == 'fulltime' and e.get('minute') == end for e in events)):
         return result
     active = set(starters)
     entered = 0 if pid in active else None
@@ -433,7 +436,7 @@ def recorded_appearance(match, uid, pid, row):
         if event.get('team') != uid or event.get('type') not in ('substitution', 'red_card'):
             continue
         minute = event.get('minute')
-        if isinstance(minute, bool) or not isinstance(minute, int) or not last_minute <= minute <= 90:
+        if isinstance(minute, bool) or not isinstance(minute, int) or not last_minute <= minute <= end:
             return result
         last_minute = minute
         if event['type'] == 'substitution':
@@ -455,7 +458,7 @@ def recorded_appearance(match, uid, pid, row):
             exited = minute
     if active != set(final) or entered is None:
         return result
-    result['minutes'] = (exited if exited is not None else 90) - entered
+    result['minutes'] = (exited if exited is not None else end) - entered
     return result
 
 
@@ -666,7 +669,7 @@ def quick_sim_batch(match_id):
                 m['status']='paused';job['status']='failed';d.note(s,'Quick sim reached its safety limit; the match was paused.','pause');return 'failed'
             job['iterations']+=1
             engine=m.get('engine_version');target=job.get('target','fulltime');before=len(m['events'])
-            if engine in {f'spatial-{n}' for n in range(1,16)}:
+            if engine in {f'spatial-{n}' for n in range(1,17)}:
                 # Early engines do not break their advance at goal/half-time;
                 # use one fixed step so a partial jump cannot run past it.
                 seconds=spatial.DT/spatial._timing(m)[0] if engine in ('spatial-1','spatial-2') and target!='fulltime' else 4

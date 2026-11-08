@@ -299,8 +299,11 @@ def test_fulltime_saves_result_once_and_preserves_draw_or_shootout(stage):
     m['clock']={'half':2,'start':half,'lost':0.,'announced':1,'deadline':2*half-1};m['spatial_private']['state']['period']=2
     m['spatial_private']['score']=[2,2];m['score']=[2,2]
     m['spatial_private']['state']['mode']='dead';m['spatial_private']['state']['dead_kind']='throw_in';m['spatial_private']['state']['pause_until']=99999
-    assert sim.step(s) and m['status']=='finished'
-    assert f['status']=='finished' and (f['home_goals'],f['away_goals'])==(2,2)
-    if stage=='League':assert f['winner'] is None
-    else:assert f['winner'] in (m['home'],m['away']) and any(e['type']=='penalties' for e in m['events'])
-    assert len(s['match_history'])==1 and not sim.step(s) and len(s['match_history'])==1
+    assert sim.step(s)
+    if stage=='Knockout':
+        assert m['status']=='live' and f['status']=='live'
+        assert m['presentation']['kind']=='extra_time_break' and not s.get('match_history')
+    else:
+        assert m['status']=='finished' and f['status']=='finished' and (f['home_goals'],f['away_goals'])==(2,2)
+        assert f['winner'] is None
+        assert len(s['match_history'])==1 and not sim.step(s) and len(s['match_history'])==1

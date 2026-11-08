@@ -20,7 +20,9 @@
     "test:pitch-alignment": "node pitch-alignment.mjs",
     "test:matchday": "node matchday-editor.mjs",
     "test:matchday-layout": "node matchday-layout.mjs",
-    "test:bracket-advance-live": "node bracket-advance-live.mjs"
+    "test:bracket-advance-live": "node bracket-advance-live.mjs",
+    "test:shootout": "node shootout.mjs",
+    "test:shootout-live": "node shootout-live.mjs"
   },
   "devDependencies": {
     "jsdom": "22.1.0",
