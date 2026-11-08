@@ -912,7 +912,7 @@ function bracket(){
 const leaderboardInfo={
  goals:{name:'Top scorers',unit:'Goals',description:'Goals from completed matches.',icon:'/assets/icons/soccer-ball-77569.svg'},
  assists:{name:'Top assists',unit:'Assists',description:'Recorded goal assists from completed matches.',icon:'/assets/icons/soccer-shoe-134061.svg'},
- tackles:{name:'Top tackles',unit:'Tackles won',description:'Successful challenges recorded in completed matches.',icon:'/assets/icons/flaticon-player-14241364.png',fallback:'/assets/icons/tackle.svg'},
+ tackles:{name:'Top tackles',unit:'Tackles',description:'Recorded tackles that win the ball or knock it loose in completed matches.',icon:'/assets/icons/flaticon-player-14241364.png',fallback:'/assets/icons/tackle.svg'},
  saves:{name:'Top saves',unit:'Saves',description:'Saves recorded in completed matches.',icon:'/assets/icons/flaticon-goalie-8011541.png',fallback:'/assets/icons/penalty-save.svg'}
 };
 function scorers(){

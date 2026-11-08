@@ -505,8 +505,9 @@ async def leaderboards():
     """Aggregate only recorded completed-match contributions, per player and team.
 
     Goal/assist recovery follows the same conservative rules as player history;
-    successful challenges and saves require the newer detailed counters. Older
-    matches can contribute known goals/assists but may have incomplete records.
+    Recorded tackles (including loose-ball challenges) and saves require the
+    newer detailed counters. Older matches can contribute known goals/assists
+    but may have incomplete records.
     """
     matches=store.read().get('match_history',[])
     totals={key:{} for key in ('goals','assists','tackles','saves')}
@@ -538,8 +539,14 @@ async def leaderboards():
                         totals[key][(pid,uid)]=totals[key].get((pid,uid),0)+item['value']
                 counts=(row or {}).get('events')
                 if match.get('performance_model')==2 and isinstance(counts,dict):
-                    for key,field in (('tackles','tackles_won'),('saves','saves')):
+                    for key,field in (('tackles','tackles'),('saves','saves')):
                         value=counts.get(field,0)
+                        if key=='tackles':
+                            # A contradictory/missing total cannot erase known wins.
+                            # Treat them as a lower bound, never as a complete total.
+                            won=counts.get('tackles_won',0)
+                            if type(won) is int and won>0 and (type(value) is not int or value<won):
+                                value=won;partial[key]=True
                         if type(value) is int and value>0:
                             totals[key][(pid,uid)]=totals[key].get((pid,uid),0)+value
                         elif type(value) is not int or value<0: partial[key]=True

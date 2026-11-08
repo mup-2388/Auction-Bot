@@ -45,6 +45,7 @@ for(const [width,height,mobile] of [[1440,900,false],[390,844,true],[320,568,tru
  await p.evaluate(()=>render());
  for(const metric of ['assists','tackles','saves']){
   await p.locator(`[data-metric="${metric}"]`).click();assert.equal(await p.locator(`[data-metric="${metric}"]`).getAttribute('aria-pressed'),'true');
+  if(metric==='tackles'){assert.equal((await p.locator('.leaderboard-table th').last().textContent()).trim(),'Tackles');assert.match(await p.locator('.page-top').innerText(),/win the ball or knock it loose/);}
   if(metric==='saves')assert.match(await p.locator('.leaderboard-note').innerText(),/incomplete/);
   await p.locator('.scorer-player').click();await p.locator('[data-profile-back]').waitFor();assert.match(await p.locator('[data-profile-back]').innerText(),new RegExp(metric.toUpperCase()));
   await p.locator('[data-profile-back]').click();assert.equal(await p.locator(`[data-metric="${metric}"]`).getAttribute('aria-pressed'),'true');
