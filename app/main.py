@@ -208,6 +208,13 @@ async def index():
         html = html.replace(token, version)
     return HTMLResponse(html, headers={'Cache-Control': 'no-store'})
 
+@app.get('/notification-worker.js')
+async def notification_worker():
+    # Root scope lets notification clicks focus any page. No offline caching or push.
+    path=Path(__file__).resolve().parent.parent / 'static' / 'notification-worker.js'
+    return FileResponse(path, media_type='application/javascript', headers={'Cache-Control':'no-cache', 'Service-Worker-Allowed':'/'})
+
+
 @app.get('/api/state')
 async def state(): return snapshot(store.read())
 
@@ -586,8 +593,12 @@ def perform(s, action, payload, actor, is_admin):
     elif action == 'lineup': d.save_lineup(s,uid,payload.get('formation'),payload.get('lineup'),payload.get('tactics'))
     elif action == 'watch':
         m=d.manager(s,uid); pid=payload.get('player_id'); d.need(pid in CATALOG,'Player not found.')
-        if pid in m['watchlist']: m['watchlist'].remove(pid)
-        else: m['watchlist'].append(pid)
+        if 'enabled' in payload:
+            enabled=payload['enabled'];d.need(type(enabled) is bool, 'Invalid watchlist selection.')
+            if enabled and pid not in m['watchlist']:m['watchlist'].append(pid)
+            elif not enabled and pid in m['watchlist']:m['watchlist'].remove(pid)
+        elif pid in m['watchlist']:m['watchlist'].remove(pid)
+        else:m['watchlist'].append(pid)
     elif action == 'create_fixtures': d.league_fixtures(s,payload.get('format'))
     elif action == 'advance': d.advance(s)
     elif action == 'start_match': sim.start(s,payload.get('fixture_id'))
@@ -642,7 +653,7 @@ def perform(s, action, payload, actor, is_admin):
 async def my_watchlist(request: Request):
     user=await current_user(request)
     m=d.manager(store.read(),str(user['id']))
-    return JSONResponse(m['watchlist'], headers={'Cache-Control':'no-store'})
+    return JSONResponse(m['watchlist'], headers={'Cache-Control':'no-store','X-Watchlist-Owner':str(user['id'])})
 
 
 @app.get('/api/my-trades')

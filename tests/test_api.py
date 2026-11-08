@@ -132,7 +132,7 @@ def test_watchlist_is_private_to_registered_manager():
         c.post('/api/action/register',headers={'x-csrf-token':csrf},json={'user_id':'1','name':'One'})
         c.post('/api/action/register',headers={'x-csrf-token':csrf},json={'user_id':'2','name':'Two'})
         assert c.post('/api/action/watch',headers={'x-csrf-token':csrf},json={'player_id':'current-0'}).status_code==200
-        result=c.get('/api/my-watchlist');assert result.json()==['current-0'] and result.headers['cache-control']=='no-store'
+        result=c.get('/api/my-watchlist');assert result.json()==['current-0'] and result.headers['cache-control']=='no-store' and result.headers['x-watchlist-owner']=='1'
         assert 'watchlist' not in c.get('/api/state').json()['managers']['1']
         c.post('/auth/demo/2');assert c.get('/api/my-watchlist').json()==[]
 
@@ -166,3 +166,31 @@ def test_full_demo_is_complete_and_refuses_overwrite(tmp_path):
     from app.domain import is_gk
     assert all(sum(is_gk(pid) for pid in m['players'])==2 for m in s['managers'].values())
     assert subprocess.run(cmd,env=env,capture_output=True).returncode!=0 and db.read_bytes()==before
+
+
+def test_watchlist_explicit_selection_is_private_idempotent_and_validated():
+    from app import store, domain as d
+    with TestClient(app) as c:
+        with store.transaction() as s:
+            s.clear();s.update(store.initial());d.register(s,'1','One');d.register(s,'2','Two')
+        assert c.get('/notification-worker.js').status_code==200
+        worker=c.get('/notification-worker.js')
+        assert 'javascript' in worker.headers['content-type'] and worker.headers['service-worker-allowed']=='/' and worker.headers['cache-control']=='no-cache'
+        assert c.post('/api/action/watch',json={'player_id':'current-0','enabled':True}).status_code==403
+        c.post('/auth/demo/1');csrf=c.get('/api/me').json()['csrf'];headers={'x-csrf-token':csrf}
+        add={'player_id':'current-0','enabled':True}
+        assert c.post('/api/action/watch',headers=headers,json=add).status_code==200
+        assert c.post('/api/action/watch',headers=headers,json=add).status_code==200
+        assert c.get('/api/my-watchlist').json()==['current-0']
+        assert c.post('/api/action/watch',headers=headers,json={'player_id':'current-0','enabled':'true'}).status_code==400
+        assert c.get('/api/my-watchlist').json()==['current-0']
+        assert c.post('/api/action/watch',headers=headers,json={'player_id':'missing','enabled':True}).status_code==400
+        assert all('watchlist' not in m for m in c.get('/api/state').json()['managers'].values())
+        c.post('/auth/demo/2');assert c.get('/api/my-watchlist').json()==[]
+        c.post('/auth/demo/1');csrf=c.get('/api/me').json()['csrf'];headers={'x-csrf-token':csrf}
+        assert c.post('/api/action/watch',headers=headers,json={'player_id':'current-0','enabled':False}).status_code==200
+        assert c.post('/api/action/watch',headers=headers,json={'player_id':'current-0','enabled':False}).status_code==200
+        assert c.get('/api/my-watchlist').json()==[]
+        # Existing Discord clients may still use the original toggle form.
+        assert c.post('/api/action/watch',headers=headers,json={'player_id':'current-0'}).status_code==200
+        assert c.get('/api/my-watchlist').json()==['current-0']
