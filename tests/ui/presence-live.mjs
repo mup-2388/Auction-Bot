@@ -5,8 +5,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 async function make(uid,width=1440){const c=await browser.newContext({viewport:{width,height:width<500?844:900}});contexts.push(c);if(uid)assert((await c.request.post(base+'/auth/demo/'+uid)).ok());const p=await c.newPage();pages.push(p);p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>state&&onlineManagers!==null&&ws?.readyState===1);return [c,p]}
 async function waitOnline(p,ids){await p.waitForFunction(ids=>JSON.stringify([...onlineManagers].sort())===JSON.stringify([...ids].sort()),ids)}
 try{
- const [guest,g]=await make(null,390);await waitOnline(g,[]);assert.match(await g.locator('.presence-count').innerText(),/0 ONLINE/);
- assert.equal(await g.locator('.presence-card:not(.is-example)').count(),0);assert.equal(await g.locator('.presence-card.is-example').count(),6);assert.match(await g.locator('.presence-demo-head').innerText(),/not connected managers/i);
+ const [guest,g]=await make(null,390);await waitOnline(g,[]);assert.match(await g.locator('.presence-count').innerText(),/0 online/i);
+ assert.equal(await g.locator('.presence-card:not(.is-example)').count(),0);assert.equal(await g.locator('.presence-card.is-example').count(),6);assert.match(await g.locator('.presence-demo-head').innerText(),/not connected or included in the count/i);
  await g.locator('[data-presence-demo-toggle]').click();assert.equal(await g.locator('.presence-card.is-example').count(),0);await g.locator('[data-presence-demo-toggle]').click();assert.equal(await g.locator('.presence-card.is-example').count(),6);
  const example=g.locator('.presence-card.is-example[data-view-squad="2"]');await example.focus();await g.locator('.presence-example-rail').evaluate(el=>el.scrollLeft=80);
  const [one,a]=await make('1');await waitOnline(g,['1']);assert(await g.locator('.presence-card.is-example[data-view-squad="2"]').evaluate(el=>document.activeElement===el));
@@ -35,6 +35,16 @@ try{
  // Presence is patched independently of bid input while a new manager connects.
  await g.evaluate(()=>document.querySelector('[data-page="auction"]').click());const input=b.locator('#bid-form input'); // may be disabled if demo manager 3 cannot bid after a leader change
  if(await input.isEnabled()){await input.fill('42');await input.focus();const [four,f]=await make('4');await waitOnline(g,['3','4']);assert.equal(await input.inputValue(),'42');assert(await input.evaluate(el=>document.activeElement===el));await f.close()}
+ // Exercise the real-card layout at capacity with long names, no club, and failed photos.
+ const [edge,x]=await make(null,320);
+ await x.evaluate(()=>{me.demo=false;onlineManagers=Object.keys(state.managers);state.managers['1'].name='Long manager name '.repeat(4)+'<test>';state.managers['1'].club='';patchAuctionPresence()});
+ assert.equal(await x.locator('.presence-card').count(),32);assert.match(await x.locator('.presence-count').innerText(),/32 online/i);
+ const first=x.locator('.presence-card[data-view-squad="1"]');assert.match(await first.getAttribute('aria-label'),/Awaiting club draw.*online.*view squad/);assert.match(await first.innerText(),/<test>/);assert.equal(await first.locator('test').count(),0);
+ assert.equal(await first.locator('.presence-crest').count(),0);const photo=first.locator('.presence-photo');await photo.evaluate(el=>el.src='/missing-profile-test.png');await x.waitForFunction(()=>document.querySelector('.presence-card[data-view-squad="1"] .presence-photo')?.getAttribute('src')==='/assets/silhouette.png');
+ const size=await first.boundingBox();assert(size.width>=44&&size.height>=44);assert((await x.locator('.presence-rail').evaluate(el=>el.scrollWidth))>(await x.locator('.presence-rail').evaluate(el=>el.clientWidth)));
+ const last=x.locator('.presence-card[data-view-squad="32"]');await last.focus();const before=await x.locator('.presence-rail').evaluate(el=>el.scrollLeft);assert(before>0);await x.evaluate(()=>patchAuctionPresence());assert(await last.evaluate(el=>document.activeElement===el));assert.equal(await x.locator('.presence-rail').evaluate(el=>el.scrollLeft),before);
+ assert.equal(await x.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'long names do not widen the document');
+ const initials=await x.evaluate(()=>{me.demo=true;const host=document.createElement('div');host.innerHTML=presenceManagerCard({id:'long',name:'9'.repeat(80),club:''},true);return host.querySelector('.presence-demo-initials').textContent});assert.equal(initials.length,3,'long numeric demo names cannot overflow avatars');
  for(const p of pages)if(!p.isClosed())assert.deepEqual(p.errors,[]);
  console.log('Presence: real sessions, tabs, guests, forged tickets, logout/switch, leader, demo labels and mobile layout passed.');
 }finally{for(const c of contexts)await c.close();await browser.close()}
