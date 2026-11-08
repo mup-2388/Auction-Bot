@@ -298,6 +298,11 @@ async def notification_worker():
 @app.get('/api/state')
 async def state(): return snapshot(store.read())
 
+@app.get('/api/activity')
+async def activity():
+    # Same public activity as /api/state without recomputing standings for every bot poll.
+    return store.read().get('activity',[])
+
 @app.get('/api/me')
 async def me(request: Request):
     user = request.session.get('user')
@@ -357,15 +362,26 @@ def verify_csrf(request):
     expected=request.session.get('csrf',''); supplied=request.headers.get('x-csrf-token','')
     if not expected or not secrets.compare_digest(expected,supplied): raise HTTPException(403,'Invalid request token. Refresh and try again.')
 
+async def verify_guild_member(uid):
+    """Check current guild membership for both website sessions and the bot bridge."""
+    uid=str(uid)
+    if not uid.isdigit() or len(uid)>20: raise HTTPException(400,'Invalid Discord user ID.')
+    if DEMO or membership_cache.get(uid,0) >= time.time(): return
+    if not BOT_TOKEN or not GUILD_ID.isdigit(): raise HTTPException(503,'Guild membership verification is not configured.')
+    try:
+        async with httpx.AsyncClient(timeout=8) as client:
+            res=await client.get(f'https://discord.com/api/v10/guilds/{GUILD_ID}/members/{uid}',headers={'Authorization':'Bot '+BOT_TOKEN})
+    except httpx.HTTPError:
+        raise HTTPException(503,'Discord membership verification is temporarily unavailable.')
+    if res.status_code == 404: raise HTTPException(403,'Join the event Discord server first.')
+    if res.status_code != 200: raise HTTPException(503,'Discord membership verification is temporarily unavailable.')
+    membership_cache[uid]=time.time()+300
+
 async def current_user(request):
     user=request.session.get('user')
     if not user: raise HTTPException(401,'Log in with Discord first.')
-    if not DEMO and membership_cache.get(str(user['id']),0) < time.time():
-        if not BOT_TOKEN or not GUILD_ID: raise HTTPException(503,'Guild membership verification is not configured.')
-        async with httpx.AsyncClient(timeout=8) as client:
-            res=await client.get(f'https://discord.com/api/v10/guilds/{GUILD_ID}/members/{user["id"]}',headers={'Authorization':'Bot '+BOT_TOKEN})
-        if res.status_code != 200: raise HTTPException(403,'Could not verify current Discord server membership.')
-        membership_cache[str(user['id'])]=time.time()+300
+    # Local demo identities can be alphanumeric; real Discord IDs are numeric.
+    if not DEMO: await verify_guild_member(user['id'])
     return user
 
 @app.get('/api/faces/{pid}')
@@ -676,14 +692,18 @@ def perform(s, action, payload, actor, is_admin):
     if action in admin_actions and not is_admin: raise HTTPException(403,'Organizer access required.')
     if action in ('start_match','quick_sim','pause_match','resume_match','speed','substitute','match_lineup'):
         d.need(not (s.get('match') and s['match'].get('quick_sim',{}).get('status')=='running'), 'Quick sim is already running; match controls are unavailable.')
-    if action == 'register':
+    if action == 'join':
+        d.register(s,uid,actor.get('name',''))
+    elif action == 'register':
         target=str(payload.get('user_id','')); d.need(target.isdigit() and 1 <= len(target) <= 20, 'Enter a valid Discord user ID.'); d.register(s,target,payload.get('name',''))
     elif action == 'draw': d.draw(s, bool(payload.get('all',True)))
     elif action == 'nominate': d.nominate(s,payload.get('player_id'))
     elif action == 'bid': return d.bid(s,uid,payload.get('amount'),payload.get('lot_id'),payload.get('key'))
     elif action == 'pause_auction': d.pause_lot(s)
     elif action == 'resume_auction': d.resume_lot(s)
-    elif action == 'unsold': d.settle(s,True)
+    elif action == 'unsold':
+        if 'expected_lot_id' in payload: d.need(s.get('lot') and s['lot']['id']==payload['expected_lot_id'], 'The current player changed; try again.')
+        d.settle(s,True)
     elif action == 'undo_sale': d.undo_sale(s,payload.get('lot_id'))
     elif action == 'lineup': d.save_lineup(s,uid,payload.get('formation'),payload.get('lineup'),payload.get('tactics'))
     elif action == 'watch':
@@ -843,6 +863,8 @@ async def action(action: str, request: Request):
     try: payload=await request.json()
     except Exception: raise HTTPException(400,'Invalid JSON.')
     if not isinstance(payload,dict): raise HTTPException(400,'Invalid request.')
+    if action=='register' and str(user['id']) in ADMIN_IDS: await verify_guild_member(payload.get('user_id',''))
+    if action=='trade_offer': await verify_guild_member(payload.get('other',''))
     global storage_failed_at
     try:
         if storage_failed_at is not None: raise HTTPException(503,'Event storage is recovering. Please wait.')
@@ -854,21 +876,43 @@ async def action(action: str, request: Request):
     await broadcast()
     return result
 
-@app.get('/internal/trades/{uid}')
-async def internal_trades(uid: str, request: Request):
+# The bridge is a trusted server-to-server interface, not a public user API.
+# Only the Discord companion's explicitly supported actions are allowed.
+BOT_ACTIONS = frozenset({'join','register','draw','nominate','pause_auction','resume_auction',
+    'unsold','undo_sale','queue_next','queue_add','queue_remove','create_fixtures','advance','start_match','quick_sim',
+    'pause_match','resume_match','speed','trade_offer','trade_accept','trade_reject'})
+
+def require_bot_secret(request):
     token=request.headers.get('x-internal-secret','')
     if not INTERNAL_SECRET or not secrets.compare_digest(INTERNAL_SECRET,token): raise HTTPException(403,'Unauthorized.')
-    if not uid.isdigit(): raise HTTPException(400,'Invalid user ID.')
+
+@app.get('/internal/trades/{uid}')
+async def internal_trades(uid: str, request: Request):
+    require_bot_secret(request)
+    await verify_guild_member(uid)
     return [t for t in store.read()['trades'] if uid in (t['from'],t['to']) and t['status']=='pending']
 
 @app.post('/internal/action/{action}')
 async def internal_action(action: str, request: Request):
-    token=request.headers.get('x-internal-secret','')
-    if not INTERNAL_SECRET or not secrets.compare_digest(INTERNAL_SECRET,token): raise HTTPException(403,'Unauthorized.')
+    global storage_failed_at
+    require_bot_secret(request)
+    if action not in BOT_ACTIONS: raise HTTPException(404,'Unsupported bot action.')
     if storage_failed_at is not None: raise HTTPException(503,'Event storage is recovering.')
-    data=await request.json(); actor=data.get('actor',{}); payload=data.get('payload',{})
-    if not isinstance(actor,dict) or not str(actor.get('id','')).isdigit(): raise HTTPException(400,'Invalid actor.')
-    with store.transaction() as s: result=perform(s,action,payload,actor,str(actor['id']) in ADMIN_IDS)
+    try: data=await request.json()
+    except Exception: raise HTTPException(400,'Invalid JSON.')
+    if not isinstance(data,dict): raise HTTPException(400,'Invalid request.')
+    actor=data.get('actor',{}); payload=data.get('payload',{})
+    if not isinstance(actor,dict) or not str(actor.get('id','')).isdigit() or len(str(actor['id']))>20: raise HTTPException(400,'Invalid actor.')
+    if not isinstance(payload,dict): raise HTTPException(400,'Invalid request.')
+    if action=='join' and (not isinstance(actor.get('name'),str) or not actor['name'].strip()): raise HTTPException(400,'Invalid manager name.')
+    await verify_guild_member(actor['id'])
+    if action=='register': await verify_guild_member(payload.get('user_id',''))
+    if action=='trade_offer': await verify_guild_member(payload.get('other',''))
+    try:
+        with store.transaction() as s: result=perform(s,action,payload,actor,str(actor['id']) in ADMIN_IDS)
+    except SQLAlchemyError:
+        storage_failed_at = storage_failed_at or time.time()
+        raise HTTPException(503,'Event storage is unavailable. Try again shortly.')
     if action=='quick_sim':launch_quick_sim(result['match_id'])
     await broadcast()
     return result
