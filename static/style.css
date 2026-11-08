@@ -942,3 +942,6 @@ body.tactic-picker-open{overflow:hidden}
 .auction-bottom #bid-form input{flex:1 1 0;width:0;min-height:44px;padding:8px 11px}
 .auction-bottom #bid-form .btn{flex:0 0 auto;min-height:44px;white-space:nowrap}
 @media(max-width:760px){.auction-bottom .bid-controls{max-width:440px}.auction-bottom #bid-form{flex-basis:100%;min-width:100%}}
+
+/* The quiet state uses a local icon so it does not depend on emoji fonts. */
+.no-player img.ball{width:44px;height:44px;filter:invert(1)}

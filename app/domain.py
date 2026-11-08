@@ -68,6 +68,7 @@ def nominate(s, pid):
     s['unsold'] = [x for x in s['unsold'] if x != pid]
     s['queue'] = [x for x in s['queue'] if x != pid]
     s['next_at'] = None; s['queue_paused'] = False; s['queue_remaining'] = None
+    s['auction_end_reason'] = None
     s['lot'] = {'id': uuid.uuid4().hex, 'player_id': pid, 'price': s['settings']['opening'], 'leader': None, 'status': 'live', 'deadline': now() + s['settings']['duration'], 'remaining': None, 'bids': []}
     note(s, f"{CATALOG[pid]['name']} is up for auction.", 'lot')
 

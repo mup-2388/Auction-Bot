@@ -128,6 +128,27 @@ def test_catalog_stops_only_when_no_manager_can_buy(monkeypatch):
     clock[0]=1006; assert d.advance_queue(s)
 
 
+@pytest.mark.parametrize('with_bid', [True, False])
+def test_final_queued_lot_preserves_result_and_allows_new_nomination(monkeypatch, with_bid):
+    clock=[1000.0]; monkeypatch.setattr(d,'now',lambda:clock[0])
+    s=make_event(); s['settings']['auto_pool']=False
+    first,second=list(CATALOG)[:2]; s['queue']=[first]
+    d.nominate(s,first); lot_id=s['lot']['id']
+    if with_bid: d.bid(s,'1',25,lot_id,'final-lot-request')
+    d.settle(s)
+    assert s['lot']['status']==('sold' if with_bid else 'unsold')
+    assert s['queue']==[] and s['next_at'] is None and not s['queue_paused']
+    assert (first in s['managers']['1']['players'])==with_bid
+    assert (first in s['unsold'])!=with_bid
+    s['auction_end_reason']='Old stop reason'
+    d.nominate(s,second)
+    assert s['lot']['status']=='live' and s['lot']['player_id']==second
+    assert s['auction_end_reason'] is None
+    if with_bid:
+        d.undo_sale(s,lot_id)
+        assert first not in s['managers']['1']['players'] and first in s['unsold']
+
+
 def test_one_full_team_does_not_stop_automatic_lots(monkeypatch):
     clock=[1000.0]; monkeypatch.setattr(d,'now',lambda:clock[0])
     s=make_event(); s['managers']['1']['players']=list(CATALOG)[:16]
