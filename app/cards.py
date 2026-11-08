@@ -47,12 +47,20 @@ def _crest_asset(club):
     if np.any(visible) and np.mean(np.max(pixels[:,:,:3],axis=2)[visible]<48)>.97:
         # A monochrome black crest is illegible on a dark surface; use its white variant.
         alpha=badge.getchannel('A');badge=ImageOps.invert(badge.convert('RGB')).convert('RGBA');badge.putalpha(alpha)
-    return badge
+        pixels=np.asarray(badge)
+    # Dark coloured crests retain their original colours on a light backing.
+    needs_backing=bool(np.any(visible) and np.mean(pixels[:,:,:3][visible])<65)
+    return badge,needs_backing
 
 
 def crest(img, club, box):
-    badge=_crest_asset(club or '')
-    if badge is None:return
+    asset=_crest_asset(club or '')
+    if asset is None:return
+    badge,needs_backing=asset
+    if needs_backing:
+        ImageDraw.Draw(img).ellipse(box,fill='#dedfe2')
+        inset=max(2,(box[2]-box[0])//10)
+        box=(box[0]+inset,box[1]+inset,box[2]-inset,box[3]-inset)
     badge=ImageOps.contain(badge,(box[2]-box[0],box[3]-box[1]))
     img.paste(badge,(box[0]+(box[2]-box[0]-badge.width)//2,box[1]+(box[3]-box[1]-badge.height)//2),badge)
 
@@ -186,6 +194,25 @@ def standings_card(rows, managers, title='STANDINGS'):
         y=180+i*58;name=team_name(managers,r.get('manager_id'));text(d,(50,y+4),str(i+1),font(19),MUTED);crest(img,name,(82,y,118,y+36));text(d,(130,y+5),name,font(19),width=490)
         for x,value in [(670,r.get('played',0)),(745,r.get('wins',0)),(810,r.get('draws',0)),(875,r.get('losses',0)),(945,r.get('gf',0)-r.get('ga',0)),(1045,r.get('points',0))]:text(d,(x,y+4),str(value),font(19),GOLD if x==1045 else TEXT,anchor='ma')
         d.line((45,y+48,1075,y+48),fill=LINE,width=1)
+    return png(img)
+
+
+def leaders_card(rows, managers, players, metric, partial=False):
+    """Top recorded player contributions; no scores or players are inferred."""
+    rows=rows[:10];names={p['id']:p.get('name') or p['id'] for p in players}
+    img=Image.new('RGB',(1200,max(330,220+len(rows)*82)),BG);d=ImageDraw.Draw(img)
+    subtitle='Recorded contributions' + (' · some older match records are incomplete' if partial else '')
+    header(img,metric.upper()+' LEADERS',subtitle)
+    text(d,(50,145),'#',font(16),MUTED);text(d,(135,145),'PLAYER',font(16),MUTED)
+    text(d,(720,145),'CLUB',font(16),MUTED);text(d,(1135,145),metric.upper(),font(16),MUTED,anchor='ra')
+    if not rows:text(d,(50,205),'No recorded contributions yet.',font(22),MUTED)
+    for i,row in enumerate(rows):
+        y=193+i*82;club_name=team_name(managers,row.get('manager_id'));name=names.get(row.get('player_id'),row.get('player_id') or 'Player unavailable')
+        text(d,(50,y+10),f'{i+1:02}',font(24,True),GOLD if i==0 else MUTED)
+        text(d,(135,y+8),name,font(23),width=500)
+        crest(img,club_name,(720,y+1,764,y+45));text(d,(775,y+9),club_name,font(20),width=230)
+        text(d,(1135,y+3),str(row.get('value','—')),font(29,True),GOLD,anchor='ra')
+        d.line((45,y+65,1155,y+65),fill=LINE,width=1)
     return png(img)
 
 

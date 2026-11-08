@@ -13,7 +13,7 @@ from discord.ext import commands, tasks
 import httpx
 from dotenv import load_dotenv
 
-from app.bot_emojis import emoji
+from app.bot_emojis import emoji, club_emoji
 
 load_dotenv()
 LOG=logging.getLogger('auctionbot.discord')
@@ -35,6 +35,25 @@ def safe(value, limit=300):
 
 def club(s,uid):
     m=s.get('managers',{}).get(str(uid),{});return m.get('club') or m.get('name') or 'Team unavailable'
+
+
+def display_club(name):
+    """Badge codes apply only to Discord text, not rendered image assets."""
+    badge=club_emoji(name);return (badge+' ' if badge else '')+safe(name)
+
+
+def club_text(s,uid):
+    m=s.get('managers',{}).get(str(uid),{})
+    return display_club(m['club']) if m.get('club') else safe(m.get('name') or 'Team unavailable')
+
+
+def description_lines(lines,limit=4000):
+    result=[];used=0
+    for line in lines:
+        if used+len(line)+1>limit-45:
+            result.append('… Additional entries omitted from text.');break
+        result.append(line);used+=len(line)+1
+    return '\n'.join(result)
 
 
 def result_text(f):
@@ -328,8 +347,15 @@ async def draw(interaction:discord.Interaction,mode:app_commands.Choice[str]):
     try:
         before=await bot.service.get('/api/state');await bot.service.action(actor(interaction),'draw',{'all':mode.value=='all'});after=await bot.service.get('/api/state')
         assigned=[m for uid,m in after['managers'].items() if m.get('club') and not before['managers'].get(uid,{}).get('club')]
-        lines=[f"**{safe(m['name'])}**  →  {safe(m['club'])}" for m in assigned]
-        await interaction.followup.send(embed=embed(f'{emoji("draw")} Club draw','\n'.join(lines) or 'Draw completed; refresh to see the assignments.'),ephemeral=True)
+        lines=[f"**{safe(m['name'],60)}**  →  {display_club(m['club'])}" for m in assigned]
+        em=embed(f'{emoji("draw")} Club draw','Draw completed; refresh to see the assignments.' if not lines else '')
+        groups=[];current=[];length=0
+        for line in lines:
+            if length+len(line)+1>1000:groups.append('\n'.join(current));current=[];length=0
+            current.append(line);length+=len(line)+1
+        if current:groups.append('\n'.join(current))
+        for i,group in enumerate(groups):em.add_field(name='Assignments' if i==0 else 'Assignments continued',value=group,inline=False)
+        await interaction.followup.send(embed=em,ephemeral=True)
     except Exception as exc:await failed(interaction,exc)
 
 
@@ -339,7 +365,7 @@ async def balance(interaction:discord.Interaction,member:discord.Member|None=Non
     try:
         s=await bot.service.get('/api/state');m=s['managers'].get(str((member or interaction.user).id))
         if not m:raise ServiceError('That manager is not registered.')
-        await interaction.followup.send(embed=embed('Auction budget',f"**{safe(m.get('club') or m['name'])}**\n{m['budget']:,}M remaining · {len(m['players'])}/16 players"),ephemeral=True)
+        await interaction.followup.send(embed=embed('Auction budget',f"**{club_text(s,(member or interaction.user).id)}**\n{m['budget']:,}M remaining · {len(m['players'])}/16 players"),ephemeral=True)
     except Exception as exc:await failed(interaction,exc)
 
 
@@ -352,7 +378,7 @@ async def squad(interaction:discord.Interaction,member:discord.Member|None=None)
         if not m:raise ServiceError('That manager is not registered.')
         players=await bot.service.players(m.get('players',[]));by_id={p['id']:p for p in players};lineup=m.get('lineup') or []
         starters=[by_id[pid] for pid in lineup if pid in by_id];bench=[p for p in players if p['id'] not in lineup]
-        em=embed(f"{emoji('ball')} {safe(m.get('club') or m['name'])} · Squad",f"{safe(m['name'])} · {safe(m.get('formation') or 'No formation')} · {m['budget']:,}M remaining")
+        em=embed(f"{emoji('ball')} {club_text(s,(member or interaction.user).id)} · Squad",f"{safe(m['name'])} · {safe(m.get('formation') or 'No formation')} · {m['budget']:,}M remaining")
         em.add_field(name='Starting XI' if len(lineup)==11 else 'Starting XI not saved',value=field_lines([f"{safe(p['name'])} · {safe(p.get('position'))} · {p.get('ovr','—')}" for p in starters], 'Set the lineup on the website.'),inline=False)
         if len(lineup)==11:em.add_field(name='Bench',value=field_lines([f"{safe(p['name'])} · {safe(p.get('position'))}" for p in bench], 'No bench recorded.'),inline=False)
         elif players:em.add_field(name='Owned players',value=field_lines([safe(p['name']) for p in players],'No players recorded.'),inline=False)
@@ -406,8 +432,8 @@ async def fixtures(interaction:discord.Interaction,matchday:app_commands.Range[i
         live=s.get('match') or {};score=live.get('score')
         if live.get('quick_sim',{}).get('status')!='running' and isinstance(score,(list,tuple)) and len(score)==2 and all(type(n) is int for n in score):
             fs=[{**f,'home_goals':score[0],'away_goals':score[1]} if f.get('id')==live.get('fixture_id') and f.get('status')=='live' else f for f in fs]
-        lines=[f"{safe(club(s,f['home']))} **{safe(result_text(f))}** {safe(club(s,f['away']))} · {safe(f.get('stage'))}{' '+safe(f['group']) if f.get('group') else ''}" for f in fs]
-        em=embed(f'{emoji("ball")} Matchday {day}','\n'.join(lines)[:4000]);await card_send(interaction,em,fixtures_card,'fixtures.png',fs,s['managers'],f'MATCHDAY {day}')
+        lines=[f"{club_text(s,f['home'])} **{safe(result_text(f))}** {club_text(s,f['away'])} · {safe(f.get('stage'))}{' '+safe(f['group']) if f.get('group') else ''}" for f in fs]
+        em=embed(f'{emoji("ball")} Matchday {day}',description_lines(lines));await card_send(interaction,em,fixtures_card,'fixtures.png',fs,s['managers'],f'MATCHDAY {day}')
     except Exception as exc:await failed(interaction,exc)
 
 
@@ -426,8 +452,8 @@ async def table(interaction:discord.Interaction,group:str|None=None):
             if s.get('format')=='knockout':raise ServiceError('This is a knockout competition. Use /bracket.')
             rows=s.get('standings') or [];title='STANDINGS'
         if not rows:raise ServiceError('No standings are available yet.')
-        lines=[f"{i+1}. {safe(club(s,r['manager_id']))} · **{r['points']} pts** · {r['played']} played · GD {r['gf']-r['ga']:+d}" for i,r in enumerate(rows)]
-        em=embed(f'{emoji("trophy")} {title.title()}','\n'.join(lines));await card_send(interaction,em,standings_card,'standings.png',rows,s['managers'],title)
+        lines=[f"{i+1}. {club_text(s,r['manager_id'])} · **{r['points']} pts** · {r['played']} played · GD {r['gf']-r['ga']:+d}" for i,r in enumerate(rows)]
+        em=embed(f'{emoji("trophy")} {title.title()}',description_lines(lines));await card_send(interaction,em,standings_card,'standings.png',rows,s['managers'],title)
     except Exception as exc:await failed(interaction,exc)
 
 
@@ -438,8 +464,8 @@ async def bracket(interaction:discord.Interaction):
         from app.cards import bracket_card
         s=await bot.service.get('/api/state');fs=[f for f in s.get('fixtures',[]) if f.get('stage')=='Knockout']
         if not fs:raise ServiceError('No knockout fixtures have been created yet.')
-        lines=[f"R{f['round']} · {safe(club(s,f['home']))} **{safe(result_text(f))}** {safe(club(s,f['away']))}" for f in fs]
-        em=embed(f'{emoji("trophy")} Knockout bracket','\n'.join(lines)[:4000]);await card_send(interaction,em,bracket_card,'bracket.png',fs,s['managers'])
+        lines=[f"R{f['round']} · {club_text(s,f['home'])} **{safe(result_text(f))}** {club_text(s,f['away'])}" for f in fs]
+        em=embed(f'{emoji("trophy")} Knockout bracket',description_lines(lines));await card_send(interaction,em,bracket_card,'bracket.png',fs,s['managers'])
     except Exception as exc:await failed(interaction,exc)
 
 
@@ -449,9 +475,9 @@ async def match(interaction:discord.Interaction):
     try:
         s=await bot.service.get('/api/state');m=s.get('match')
         if not m:raise ServiceError('No match is active or recorded in Match Centre.')
-        home=club(s,m['home']);away=club(s,m['away']);score=m.get('score')
+        home=club_text(s,m['home']);away=club_text(s,m['away']);score=m.get('score')
         score_text=f'{score[0]} – {score[1]}' if isinstance(score,(list,tuple)) and len(score)==2 and all(type(n) is int for n in score) else 'Score unavailable'
-        status=str(m.get('status') or 'unknown').upper();description=f"**{safe(home)}  {score_text}  {safe(away)}**\n{status}"
+        status=str(m.get('status') or 'unknown').upper();description=f"**{home}  {score_text}  {away}**\n{status}"
         if m.get('quick_sim',{}).get('status')=='running':description+=' · Quick Sim running'
         elif m.get('status') in ('live','paused'):description+=f" · {int(m.get('minute') or 0)}′"
         em=embed(f'{emoji("ball")} Match Centre',description)
@@ -471,11 +497,13 @@ async def match(interaction:discord.Interaction):
 async def leaders(interaction:discord.Interaction,metric:app_commands.Choice[str]):
     await defer(interaction)
     try:
+        from app.cards import leaders_card
         data=await bot.service.get('/api/leaderboards');s=await bot.service.get('/api/state');rows=data['metrics'].get(metric.value,[])[:10];players=await bot.service.players([x['player_id'] for x in rows]);names={p['id']:p['name'] for p in players}
-        lines=[f"{i+1}. **{safe(names.get(r['player_id'],r['player_id']))}** · {safe(club(s,r['manager_id']))} · {r['value']}" for i,r in enumerate(rows)]
-        em=embed(f"{emoji({'goals':'goal','assists':'assist','tackles':'tackle','saves':'save'}[metric.value])} {metric.name}",'\n'.join(lines) or 'No recorded contributions yet.')
-        if data.get('partial',{}).get(metric.value):em.set_footer(text='Some older match records are incomplete; totals may be partial.')
-        await interaction.followup.send(embed=em,view=link_view())
+        lines=[f"{i+1}. **{safe(names.get(r['player_id'],r['player_id']))}** · {club_text(s,r['manager_id'])} · {r['value']}" for i,r in enumerate(rows)]
+        partial=bool(data.get('partial',{}).get(metric.value))
+        em=embed(metric.name+' leaders',description_lines(lines) or 'No recorded contributions yet.')
+        if partial:em.set_footer(text='Some older match records are incomplete; totals may be partial.')
+        await card_send(interaction,em,leaders_card,'leaders.png',rows,s['managers'],players,metric.name,partial)
     except Exception as exc:await failed(interaction,exc)
 
 

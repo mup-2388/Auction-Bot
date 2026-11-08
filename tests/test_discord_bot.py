@@ -367,3 +367,62 @@ async def test_announcements_bound_backlog(monkeypatch):
     assert channel.send.await_count==40
     assert 'sale 5' in channel.send.await_args_list[0].args[0] and 'sale 44' in channel.send.await_args_list[-1].args[0]
     del bot.announcements.seen
+
+
+def test_club_emoji_slots_match_all_draw_clubs_and_use_safe_fallbacks(monkeypatch):
+    from app.bot_emojis import CLUB_CUSTOM, club_emoji
+    from app.catalog import CLUBS, logo
+    assert len(CLUB_CUSTOM)==32 and set(CLUB_CUSTOM)==set(CLUBS)
+    assert all(logo(club) for club in CLUBS)
+    assert bot.display_club('Arsenal')=='Arsenal'
+    monkeypatch.setitem(CLUB_CUSTOM,'Arsenal','<:arsenal:123456789012345678>')
+    assert bot.display_club('Arsenal')=='<:arsenal:123456789012345678> Arsenal'
+    assert bot.club_text({'managers':{'1':{'name':'Arsenal','club':''}}},'1')=='Arsenal'
+    monkeypatch.setitem(CLUB_CUSTOM,'Arsenal','<@everyone>')
+    assert club_emoji('Arsenal')=='' and bot.display_club('Arsenal')=='Arsenal'
+    assert bot.display_club('@everyone')=='@\u200beveryone'
+
+
+@pytest.mark.asyncio
+async def test_leaders_graphic_and_club_emoji_follow_real_data(monkeypatch):
+    from app.bot_emojis import CLUB_CUSTOM
+    from PIL import Image
+    monkeypatch.setitem(CLUB_CUSTOM,'Arsenal','<:arsenal:123456789012345678>')
+    state={'managers':{'1':{'club':'Arsenal'}}}
+    data={'metrics':{'goals':[{'player_id':'current-0','manager_id':'1','value':5}]},'partial':{'goals':True}}
+    async def get(path):return data if path=='/api/leaderboards' else state
+    service=SimpleNamespace(get=get,players=AsyncMock(return_value=[{'id':'current-0','name':'Kylian Mbappé'}]))
+    monkeypatch.setattr(bot.bot,'service',service)
+    i=interaction();await invoke(bot.leaders,i,bot.app_commands.Choice(name='Goals',value='goals'))
+    kw=i.followup.send.await_args.kwargs;assert kw['file'].filename=='leaders.png'
+    assert '<:arsenal:123456789012345678> Arsenal' in kw['embed'].description
+    assert 'Mbappé' in kw['embed'].description and '5' in kw['embed'].description
+    assert 'incomplete' in kw['embed'].footer.text
+    assert Image.open(kw['file'].fp).format=='PNG'
+
+
+@pytest.mark.asyncio
+async def test_leaders_graphic_failure_falls_back_to_text(monkeypatch):
+    from app import cards
+    data={'metrics':{'saves':[]},'partial':{'saves':False}}
+    async def get(path):return data if path=='/api/leaderboards' else {'managers':{}}
+    monkeypatch.setattr(bot.bot,'service',SimpleNamespace(get=get,players=AsyncMock(return_value=[])))
+    def broken(*args):raise OSError('graphics unavailable')
+    monkeypatch.setattr(cards,'leaders_card',broken)
+    i=interaction();await invoke(bot.leaders,i,bot.app_commands.Choice(name='Saves',value='saves'))
+    kw=i.followup.send.await_args.kwargs
+    assert 'file' not in kw and 'No recorded contributions yet' in kw['embed'].description
+
+
+@pytest.mark.asyncio
+async def test_full_draw_text_fits_discord_with_all_custom_club_emojis(monkeypatch):
+    from app.bot_emojis import CLUB_CUSTOM
+    from app.catalog import CLUBS
+    for club in CLUBS:monkeypatch.setitem(CLUB_CUSTOM,club,'<:abcdefghijklmnopqrstuvwxyz123456:12345678901234567890>')
+    before={'managers':{str(i):{'name':f'{i}-'+('M'*75),'club':''} for i in range(32)}}
+    after={'managers':{str(i):{'name':f'{i}-'+('M'*75),'club':club} for i,club in enumerate(CLUBS)}}
+    monkeypatch.setattr(bot.bot,'service',SimpleNamespace(get=AsyncMock(side_effect=[before,after]),action=AsyncMock()))
+    i=interaction();await invoke(bot.draw,i,bot.app_commands.Choice(name='Draw all',value='all'))
+    em=i.followup.send.await_args.kwargs['embed'];content='\n'.join(field.value for field in em.fields)
+    assert all(club in content for club in CLUBS)
+    assert all(len(field.value)<=1024 for field in em.fields) and len(em)<=6000
