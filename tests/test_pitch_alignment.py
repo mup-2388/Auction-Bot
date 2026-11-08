@@ -47,7 +47,7 @@ def test_live_renderer_dimensions_match_simulation_constants():
 
 def test_older_engine_keeps_its_decisions_and_new_engine_roundtrips():
     s, e = open_play(); m = s['match']
-    assert m['engine_version'] == 'spatial-15' and type(e) is spatial.PitchAlignedMatchEngine
+    assert m['engine_version'] == 'spatial-16' and type(e) is spatial.PitchAlignedMatchEngine
     old = copy.deepcopy(m); spatial.initialize(old, version='spatial-14')
     before = spatial._restore(old)
     assert type(before) is spatial.SteadyPassingMatchEngine

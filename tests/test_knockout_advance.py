@@ -5,7 +5,7 @@ import random
 from contextlib import contextmanager
 
 import pytest
-from app import domain as d, simulation as sim, store
+from app import domain as d, simulation as sim, spatial, store
 from scripts.tactical_demo_data import populate_varied
 
 
@@ -23,7 +23,14 @@ def knockout(s,round_no):
 
 def finish(s,f,score=(1,0)):
     sim.start(s,f['id']);m=s['match'];m['score']=list(score)
-    sim.finish_match(s,m,42,random.Random(42))
+    if score[0]==score[1]:
+        m['minute']=120;m['clock']['half']=4;m['spatial_private']['score']=list(score)
+        spatial._begin_shootout(s)
+        for _ in range(500):
+            spatial.advance(s,4)
+            if m['status']=='finished':break
+        assert m['status']=='finished'
+    else:sim.finish_match(s,m,42,random.Random(42))
     return f['winner']
 
 
@@ -33,7 +40,7 @@ def test_winners_are_authoritative_and_next_round_auto_created_once():
     for i in (1,0,7,3,6,2,4):
         finish(s,first[i],(0,0) if i==1 else (1,0))
         assert not knockout(s,5)
-    finish(s,first[5]);quarter=knockout(s,5)
+    finish(s,first[5],(0,0));quarter=knockout(s,5)
     assert len(quarter)==4
     assert [(f['home'],f['away']) for f in quarter]==[(first[i]['winner'],first[i+1]['winner']) for i in range(0,8,2)]
     assert [f['id'] for f in first]==original_ids and len(s['match_history'])==8

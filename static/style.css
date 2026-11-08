@@ -801,3 +801,16 @@ button.bk-match:hover{border-color:#c69d51;background:#1c1c24}button.bk-match:fo
 .bk-tbd,.bk-fallback{color:#aaaab2;font:700 9px Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:53px}
 .bracket-champion{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;padding:12px;background:#292317;border:1px solid #78643d;border-radius:8px}.bracket-champion img{width:32px;height:32px;object-fit:contain}.bracket-champion span{font:10px JetBrains,monospace;letter-spacing:.1em;color:#c7a85d}.bracket-champion strong{color:var(--gold);font:16px Bungee,Impact,sans-serif}
 .bracket-fallback{display:flex;gap:22px;min-width:max-content}.bracket-fallback section{width:110px}.bracket-fallback h2{font:10px Inter,sans-serif;color:#b89040}.bracket-fallback section>div{display:grid;gap:12px}.bracket-fallback .bk-match{position:static}
+
+/* Shootouts are separate from the match score and update one kick at a time. */
+.shootout-panel{margin:14px auto;padding:12px 15px;max-width:560px;border:1px solid rgba(214,177,84,.4);border-radius:10px;background:#171b19;color:#f3f0e7}
+.shootout-heading{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:9px}
+.shootout-heading span{font-weight:800;font-size:.75rem;letter-spacing:.09em;color:#e0bb6a}
+.shootout-heading small{color:#ddd;font-size:.75rem;text-align:right}
+.shootout-row{display:grid;grid-template-columns:minmax(85px,1fr) auto 24px;gap:8px;align-items:center;padding:3px 0;font-size:.78rem}
+.shootout-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shootout-row>b{text-align:right;font-size:1rem}.shootout-marks{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.shootout-mark{width:19px;height:19px;display:inline-grid;place-items:center;border-radius:50%;font-size:.7rem;font-weight:800;background:#243b2d;color:#a5edb7}
+.shootout-mark.missed{background:#4b2929;color:#ffb1a8}.shootout-mark.pending{background:#2e3330;color:#a3aaa3}
+.shootout-history{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:10px;padding-top:9px;border-top:1px solid #45483e;color:#c7c9c2;font-size:.72rem}
+.shootout-report{max-width:none}
