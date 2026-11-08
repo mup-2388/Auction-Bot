@@ -71,6 +71,8 @@ $env:ADMIN_IDS = '1'
 
 The seed command only creates a new file and **refuses to overwrite any existing file**. If `groups-demo.db` already exists, choose a new filename and use it in both commands; don't point it at an existing event. Open localhost:8000, hard-refresh, and use **Demo Login**. The manager switcher lets you play either side. There are 32 fictional teams, unique 16-player squads/lineups and 32 distinct tactic presets across all 14 available formations (formations repeat). **Squads → select a club** shows its fictional preset. There are eight groups of four, with 48 scheduled group matches over three matchdays. Once all are finished, the organizer uses **Event Control → Advance knockout round** to create the 16-team knockout. Results and knockout qualifiers are not fabricated in advance.
 
+The knockout view follows the compact mirrored legacy bracket: select a real match to open its lineup preview or report. Later-round TBD slots are a visual guide only, not generated fixtures or predicted winners; scroll sideways on narrow screens.
+
 ### Removing an old local demo safely
 
 You do **not** need to delete the old demo to run the new one. After stopping its server, first identify exactly which SQLite file that server used: check the old launch command, `$env:DATABASE_URL` in that same PowerShell session, and, if present, the `DATABASE_URL` line in `.env`. Environment variables take precedence over `.env`; relative SQLite paths are relative to the server's working directory. Do not share `.env` or credentials. The default with no `DATABASE_URL` is `auction.db`, but that might hold real data, so never assume it is disposable. Do not apply these instructions to PostgreSQL or an unidentified database.

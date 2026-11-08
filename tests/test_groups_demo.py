@@ -52,6 +52,18 @@ def test_groups_demo_has_varied_valid_squads_and_advances(tmp_path):
     knockout=[f for f in state['fixtures'] if f['stage']=='Knockout']
     assert len(knockout)==8 and all(f['round']==4 and f['status']=='scheduled' for f in knockout)
     assert len({f[side] for f in knockout for side in ('home','away')})==16
+    # Later rounds pair the preceding winners in fixture order. The browser's
+    # mirrored connectors must follow this actual progression, not redraw it.
+    previous=knockout
+    for round_no in (5,6,7):
+        for f in previous:
+            f.update(status='finished',home_goals=1,away_goals=0,winner=f['home'])
+        expected=[(previous[i]['winner'],previous[i+1]['winner']) for i in range(0,len(previous),2)]
+        domain.advance(state)
+        current=[f for f in state['fixtures'] if f['stage']=='Knockout' and f['round']==round_no]
+        assert [(f['home'],f['away']) for f in current]==expected
+        previous=current
+    assert len(previous)==1  # final
 
 
 def test_groups_seed_refuses_existing_file_and_production(tmp_path):
