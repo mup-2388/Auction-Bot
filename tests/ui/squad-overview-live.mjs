@@ -14,4 +14,11 @@ try{
   await p.reload();await p.waitForFunction(()=>state?.managers?.['1']);assert.equal(await p.evaluate(()=>state.managers['1'].lineup[1]),newStarter);
   assert.deepEqual(errors,[]);console.log(`${width}x${height}: actual lineup save, return to squad, persistence and reload passed`);await context.close();
  }
+ const context=await browser.newContext({viewport:{width:390,height:844}}),p=await context.newPage();
+ assert((await context.request.post(baseURL+'/auth/demo/19')).ok());await p.goto(baseURL,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.managers?.['19']&&me.user?.id==='19');
+ await p.evaluate(()=>document.querySelector('button[data-page="teams"]').click());
+ assert.equal(await p.locator('.squad-list-card').first().getAttribute('data-view-squad'),'19');
+ assert.equal(await p.locator('.squad-list-card').first().locator('i').innerText(),'YOU');
+ await p.locator('.squad-list-card').first().click();assert.match(await p.locator('.squad-heading .eyebrow').innerText(),/Demo Manager 19/);
+ console.log('Actual demo manager 19 is first with YOU and opens the correct squad.');await context.close();
 }finally{await browser.close()}
