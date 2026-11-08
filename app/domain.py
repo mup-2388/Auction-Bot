@@ -275,6 +275,64 @@ def standings(s, group=None):
     return sorted(table.values(),key=lambda x:(-x['points'], -(x['gf']-x['ga']),-x['gf'], manager(s,x['manager_id'])['club']))
 
 
+def knockout_advance_plan(s):
+    """Return the next full round only for a complete, verified bracket.
+
+    Never infer winners, reorder fixtures, or repair an inconsistent history.
+    The tuple is (round number, [(home, away), ...]); None means no safe work.
+    This is read-only and can be checked before opening a write transaction.
+    """
+    if s.get('format') not in ('knockout', 'groups', 'playoffs'):
+        return None
+    fixtures=s.get('fixtures', [])
+    knockout=[f for f in fixtures if f.get('stage')=='Knockout']
+    if not knockout or any(not isinstance(f.get('round'), int) or isinstance(f.get('round'), bool) for f in knockout):
+        return None
+    rounds=sorted({f['round'] for f in knockout})
+    first=rounds[0]
+    if any(not isinstance(f.get('round'),int) or isinstance(f.get('round'),bool) for f in fixtures):
+        return None
+    if any(f['round']>=first and f.get('stage')!='Knockout' for f in fixtures):
+        return None
+    if any(f['round']<first and f.get('status')!='finished' for f in fixtures):
+        return None
+    if s.get('match') and s['match'].get('status')!='finished':
+        return None
+    groups=[[f for f in knockout if f['round']==round_no] for round_no in rounds]
+    count=len(groups[0])
+    if count<1 or count>16 or count & (count-1) or len(groups)>count.bit_length():
+        return None
+    managers=s.get('managers',{})
+    for index, group in enumerate(groups):
+        if rounds[index]!=first+index or len(group)!=count//(2**index):
+            return None
+        participants=[uid for f in group for uid in (f.get('home'), f.get('away'))]
+        if any(uid not in managers for uid in participants) or len(set(participants))!=len(participants):
+            return None
+        if index:
+            previous=groups[index-1]
+            if any(f.get('status')!='finished' or f.get('winner') not in (f.get('home'),f.get('away')) for f in previous):
+                return None
+            if any((f.get('home'),f.get('away'))!=(previous[2*i]['winner'],previous[2*i+1]['winner']) for i,f in enumerate(group)):
+                return None
+    last=groups[-1]
+    if len(last)==1 or any(f.get('status')!='finished' or f.get('winner') not in (f.get('home'),f.get('away')) for f in last):
+        return None
+    winners=[f['winner'] for f in last]
+    return rounds[-1]+1, [(winners[i],winners[i+1]) for i in range(0,len(winners),2)]
+
+
+def auto_advance_knockout(s):
+    """Atomically create a full next round, at most once; do not run a draw."""
+    plan=knockout_advance_plan(s)
+    if not plan:return False
+    round_no,pairs=plan
+    for home,away in pairs:
+        s['fixtures'].append({'id':uuid.uuid4().hex,'home':home,'away':away,'round':round_no,'stage':'Knockout','group':None,'status':'scheduled','home_goals':None,'away_goals':None})
+    note(s, 'The next knockout round was created automatically.', 'match')
+    return True
+
+
 def advance(s):
     need(s['fixtures'] and all(f['status'] == 'finished' for f in s['fixtures']), 'Complete all scheduled fixtures before advancing.')
     if s['format'] == 'playoffs' and not any(f['stage']=='Knockout' for f in s['fixtures']):
@@ -291,11 +349,11 @@ def advance(s):
     else:
         last = max((f['round'] for f in s['fixtures'] if f['stage']=='Knockout'), default=0)
         need(last > 0, 'This format has no knockout stage to advance.')
-        winners = [f['winner'] for f in s['fixtures'] if f['stage']=='Knockout' and f['round']==last]
-        need(all(winners), 'A knockout result has no winner.')
-        if len(winners) == 1:
-            note(s, f"{manager(s,winners[0])['club']} are champions!", 'champion'); return
-        round_no=last+1
+        last_fixtures=[f for f in s['fixtures'] if f['stage']=='Knockout' and f['round']==last]
+        if len(last_fixtures)==1 and last_fixtures[0].get('winner'):
+            note(s, f"{manager(s,last_fixtures[0]['winner'])['club']} are champions!", 'champion'); return
+        need(auto_advance_knockout(s), 'Cannot safely advance this knockout bracket; check fixture order and winners.')
+        return
     for i in range(0,len(winners),2):
         s['fixtures'].append({'id':uuid.uuid4().hex,'home':winners[i],'away':winners[i+1],'round':round_no,'stage':'Knockout','group':None,'status':'scheduled','home_goals':None,'away_goals':None})
     note(s, 'The next knockout round is ready.', 'match')

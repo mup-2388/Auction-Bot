@@ -44,6 +44,16 @@ try{
   });
   assert(alignment.maxError<.1,`${width}: connector alignment ${alignment.maxError}`);
   if(width<500)assert(alignment.scrollWidth>alignment.container,'native horizontal scrolling on mobile');
+  // Finish two neighbours in separate server snapshots; each recorded winner
+  // appears in the correct next-round slot, even before the full round ends.
+  await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.fixtures[0].status='finished';next.fixtures[0].home_goals=2;next.fixtures[0].away_goals=1;next.fixtures[0].winner='0';await receive(next)});
+  let projected=p.locator('.bk-left').nth(1).locator('.bk-placeholder').first();
+  assert.match(await projected.getAttribute('aria-label'),/Arsenal versus TBD/);assert.equal(await projected.locator('img').count(),1);assert.equal(await projected.locator('.bk-tbd').count(),1);
+  await p.evaluate(async()=>{const next=structuredClone(state);next.version++;next.fixtures[1].status='finished';next.fixtures[1].home_goals=0;next.fixtures[1].away_goals=0;next.fixtures[1].winner='3';await receive(next)});
+  projected=p.locator('.bk-left').nth(1).locator('.bk-placeholder').first();
+  assert.match(await projected.getAttribute('aria-label'),/Arsenal versus Real Madrid/);assert.equal(await projected.locator('img').count(),2);
+  assert.equal(await p.evaluate(()=>state.fixtures.length),8,'displaying qualifiers must not fabricate a fixture');
+  await p.evaluate(()=>{Object.assign(state.fixtures[1],{status:'scheduled',home_goals:null,away_goals:null});delete state.fixtures[1].winner;render()});
   // Completed match opens the real report; scheduled match opens a lineup preview.
   await p.evaluate(()=>{state.fixtures[0].status='finished';state.fixtures[0].home_goals=2;state.fixtures[0].away_goals=1;state.fixtures[0].winner='0';render()});
   const played=p.locator('[data-fixture="r4-0"]');assert.match(await played.getAttribute('aria-label'),/Final score 2–1.*Arsenal advances/);assert.equal(await played.locator('.bk-row.won').count(),1);

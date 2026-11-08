@@ -165,6 +165,11 @@ async def lifespan(app):
             if s.get('next_at'):
                 s['queue_remaining']=max(0,s['next_at']-time.time()); s['next_at']=None; s['queue_paused']=True
                 d.note(s, 'Queued auction paused after server restart. Organizer can resume.', 'pause')
+    # Reconcile a completed older knockout round after an upgrade/restart.
+    # Recheck under the write lock so concurrent calls cannot create duplicates.
+    if d.knockout_advance_plan(store.read()):
+        with store.transaction() as s:
+            d.auto_advance_knockout(s)
     task = asyncio.create_task(scheduler())
     yield
     task.cancel()

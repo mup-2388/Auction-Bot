@@ -335,5 +335,8 @@ def finish_match(s,m,seed,rng=None):
         f['winner']=winner;add(m,'penalties',f"{manager(s,winner)['club']} wins the penalty shootout.",winner)
     else: f['winner']=m['home'] if m['score'][0]>m['score'][1] else m['away'] if m['score'][1]>m['score'][0] else None
     f.update({'status':'finished','home_goals':m['score'][0],'away_goals':m['score'][1]})
+    if f['stage']=='Knockout':
+        from app.domain import auto_advance_knockout
+        auto_advance_knockout(s)
     add(m,'fulltime','Full time.');s.setdefault('match_history',[]).append({k:v for k,v in m.items() if k not in ('spatial_private','spatial_last_pass','world')})
     note(s,f"Full time: {manager(s,m['home'])['club']} {m['score'][0]}–{m['score'][1]} {manager(s,m['away'])['club']}.",'match')
