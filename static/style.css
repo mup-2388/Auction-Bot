@@ -835,3 +835,29 @@ button.bk-match:hover{border-color:#c69d51;background:#1c1c24}button.bk-match:fo
 .penalty-kick-icon.scored,.penalty-running b.scored{color:#55d68b}.penalty-kick-icon.missed,.penalty-running b.missed{color:#ff6874}.penalty-kick-icon.unknown{color:#c5c2c6}.penalty-running{white-space:nowrap}.penalty-running b{font-weight:700;color:#f2f0eb}.penalty-kick-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}.penalty-kick-icon .penalty-net{stroke-width:1.5}.penalty-kick-icon text{fill:currentColor;stroke:none;font:700 13px Inter,sans-serif}
 .penalty-unavailable{margin:0;color:#a9a7ae;font-size:12px}
 @media(max-width:500px){.shootout-report{padding:23px 10px 26px}.shootout-report h3{margin-bottom:18px}.penalty-series-side{padding:0 7px}.penalty-dots{gap:3px}.penalty-dot{width:21px;height:21px;font-size:10px}.penalty-kick{min-height:45px}.penalty-kick-copy{font-size:11px}.penalty-kick.home .penalty-kick-copy{padding-right:6px}.penalty-kick.away .penalty-kick-copy,.penalty-kick.unknown-side .penalty-kick-copy{padding-left:6px}.post-penalty-score{font-size:11px}}
+
+/* Squad overview: compact enough to see the full XI, with the legacy portrait bench. */
+.club-squad .toolbar{margin-bottom:10px}
+.club-squad .squad-heading{margin:0 0 14px}
+.club-squad .squad-heading p{margin:0}
+.club-squad .squad-title{margin:4px 0}
+.club-squad .formation-layout{grid-template-columns:minmax(280px,440px) minmax(200px,1fr);gap:24px}
+.club-squad .formation-pitch{--lineup-face-size:clamp(30px,calc((100dvh - 300px)*.16 - 26px),60px);height:clamp(350px,calc(100dvh - 300px),560px);aspect-ratio:auto}
+.club-squad .formation-face,.club-squad .formation-empty{width:var(--lineup-face-size);height:var(--lineup-face-size);min-width:var(--lineup-face-size)}
+.club-squad .formation-label{margin-bottom:8px}
+.club-bench h2{margin:0 0 12px;font:13px var(--display);color:#b8b8c8;letter-spacing:.06em}
+.club-bench-list{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.club-sub{display:flex;flex:0 0 72px;min-width:0;flex-direction:column;align-items:center;text-align:center;padding:0;border:0;background:transparent;color:var(--ink)}
+.club-sub-face{width:48px;height:48px;border:2px solid #3a3945;border-radius:50%;overflow:hidden;background:#1e1e28;transition:border-color .15s}
+.club-sub-face img{width:100%;height:100%;object-fit:cover;display:block}
+.club-sub:hover .club-sub-face,.club-sub:focus-visible .club-sub-face{border-color:var(--gold)}
+.club-sub-name{font-size:11px;font-weight:600;max-width:72px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.club-sub-position{font-size:10px;font-weight:700;color:var(--gold)}
+@media(max-width:760px){.club-squad .formation-layout{grid-template-columns:minmax(0,1fr);gap:18px}.club-pitch{width:100%;max-width:440px;margin:auto}.club-bench h2{text-align:center}}
+
+.club-squad .formation-name{line-height:11px;margin-top:1px}.club-squad .formation-position{line-height:10px}
+@media(max-width:760px){.club-squad .formation-pitch{height:clamp(350px,calc(100dvh - 312px),560px);--lineup-face-size:clamp(30px,calc((100dvh - 312px)*.16 - 26px),60px)}}
+@media(max-width:430px){.club-squad .formation-pitch{--lineup-face-size:min(55px,clamp(30px,calc((100dvh - 312px)*.16 - 26px),60px))}}
+@media(max-width:400px){.club-squad .formation-pitch{--lineup-face-size:min(50px,clamp(30px,calc((100dvh - 312px)*.16 - 26px),60px))}}
+/* Keep pitch players easy to tap when shorter screens shrink the portraits. */
+.club-squad .formation-node .formation-player{width:max(44px,var(--lineup-face-size));min-height:44px}
