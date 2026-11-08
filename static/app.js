@@ -153,18 +153,46 @@ function postMatchBookings(match,uid){
   return `<div class="post-card-event"><span class="report-card-icon ${red?'red':'yellow'}" role="img" aria-label="${red?'Red':'Yellow'} card"></span><strong>${esc(who)} <span>${esc(minute)}</span></strong></div>`;
  }).join('');
 }
-function shootoutPanel(m,report=false){
+function shootoutPanel(m){
  const so=m.shootout;if(!so)return '';
  const teams=[m.home,m.away],kicks=so.kicks||[],current=so.current;
  const row=(uid,index)=>{const taken=kicks.filter(k=>k.team===uid);return `<div class="shootout-row"><strong>${esc(name(uid))}</strong><span class="shootout-marks">${taken.map(k=>`<span class="shootout-mark ${k.outcome==='goal'?'scored':'missed'}" title="${esc(player(k.player).name)}: ${esc(k.outcome)}" aria-label="${esc(player(k.player).name+': '+k.outcome)}">${k.outcome==='goal'?'✓':'×'}</span>`).join('')}${Array.from({length:Math.max(0,5-taken.length)},()=>'<span class="shootout-mark pending" aria-hidden="true">·</span>').join('')}</span><b>${esc(so.score?.[index]??0)}</b></div>`};
  let message='Penalty shootout';
  if(so.status==='active'&&current){const kick=so.phase==='result'?kicks.at(-1):null;message=kick?`${player(kick.player).name} ${kick.outcome==='goal'?'scores':kick.outcome==='saved'?'is saved':'misses'}`:`${player(current.player).name} to take · ${name(current.team)}`}
  if(so.status==='complete'&&so.winner)message=`${name(so.winner)} win on penalties`;
- return `<section class="shootout-panel ${report?'shootout-report':''}" aria-label="Penalty shootout"><div class="shootout-heading"><span>PENALTY SHOOTOUT</span><small>${esc(message)}</small></div>${teams.map(row).join('')}${report?`<div class="shootout-history">${kicks.map((k,i)=>`<span>${i+1}. ${esc(name(k.team))} · ${esc(player(k.player).name)} — ${esc(k.outcome==='goal'?'scored':k.outcome==='saved'?'saved':'missed')}</span>`).join('')}</div>`:''}</section>`;
+ return `<section class="shootout-panel" aria-label="Penalty shootout"><div class="shootout-heading"><span>PENALTY SHOOTOUT</span><small>${esc(message)}</small></div>${teams.map(row).join('')}</section>`;
 }
+function shootoutReport(m){
+ const so=m.shootout;if(!so)return '';
+ const kicks=Array.isArray(so.kicks)?so.kicks:[],teams=[m.home,m.away];
+ const kind=k=>k.outcome==='goal'?'scored':['saved','off_target','out','blocked'].includes(k.outcome)?'missed':'unknown';
+ const outcome=k=>k.outcome==='goal'?'Scored':k.outcome==='saved'?'Saved':['off_target','out','blocked'].includes(k.outcome)?'Missed':'Result unavailable';
+ const validScore=Array.isArray(so.score)&&so.score.length===2&&so.score.every(n=>Number.isInteger(n)&&n>=0);
+ const coherent=validScore&&kicks.every(k=>teams.includes(k.team)&&kind(k)!=='unknown')&&teams.every((uid,i)=>kicks.filter(k=>k.team===uid&&kind(k)==='scored').length===so.score[i]);
+ const markers=(uid,side)=>{
+  const attempts=kicks.filter(k=>k.team===uid);
+  const marks=Array.from({length:Math.max(5,attempts.length)},(_,i)=>{
+   const kick=attempts[i];
+   if(!kick)return `<span class="penalty-dot pending" role="img" aria-label="Kick ${i+1}: ${so.status==='complete'&&!m.reportIncomplete&&coherent?'not taken':'not recorded'}">${i+1}</span>`;
+   return `<span class="penalty-dot ${kind(kick)}" role="img" aria-label="Kick ${i+1}: ${esc(outcome(kick))}" title="${esc(player(kick.player).name+': '+outcome(kick))}">${i+1}</span>`;
+  }).join('');
+  return `<div class="penalty-series-side ${side}"><span class="penalty-team-name">${esc(name(uid))}</span><div class="penalty-dots" role="group" aria-label="${esc(name(uid))} kicks">${marks}</div></div>`;
+ };
+ let running=[0,0],known=coherent;
+ const timeline=kicks.map((kick,i)=>{
+  const side=teams.indexOf(kick.team),status=kind(kick);if(side<0||status==='unknown')known=false;
+  if(known&&status==='scored')running[side]++;
+  const score=known?`<span class="penalty-running">(<b class="${side===0?status:''}">${running[0]}</b> – <b class="${side===1?status:''}">${running[1]}</b>)</span>`:'';
+  const who=kick.player?player(kick.player).name:'Player unavailable';
+  const icon=`<svg viewBox="0 0 24 24" aria-hidden="true"><path class="penalty-net" d="M3.5 18V6.5h17V18M6.5 6.5v3M17.5 6.5v3"/>${status==='scored'?'<path d="M8 13l2.5 2.5L16.5 10"/>':status==='missed'?'<path d="M8.5 10.5l7 7m0-7l-7 7"/>':'<text x="12" y="17" text-anchor="middle">?</text>'}</svg>`;
+  return `<li class="penalty-kick ${side===0?'home':side===1?'away':'unknown-side'}" aria-label="${esc(`Kick ${i+1}: ${name(kick.team)}, ${who}, ${outcome(kick)}${known?`, shootout score ${running[0]}–${running[1]}`:''}`)}"><span class="penalty-kick-copy"><strong>${esc(who)}</strong> ${score}${status==='scored'?'':`<small>${esc(outcome(kick))}</small>`}</span><span class="penalty-kick-icon ${status}" aria-hidden="true">${icon}</span></li>`;
+ }).join('');
+ return `<section class="shootout-report" aria-label="Penalty shootout details"><h3>Penalty shootout</h3>${kicks.length?`<div class="penalty-series">${markers(m.home,'home')}${markers(m.away,'away')}</div><ol class="penalty-timeline" aria-label="Kicks in order">${timeline}</ol>${!coherent?'<p class="penalty-unavailable">Some kick details may be missing; running scores are unavailable.</p>':''}`:'<p class="penalty-unavailable">Kick details unavailable.</p>'}</section>`;
+}
+
 function postMatchScoreDetails(match){
  const homeCards=postMatchBookings(match,match.home),awayCards=postMatchBookings(match,match.away),hasCards=!!(homeCards||awayCards);
- return `${shootoutPanel(match,true)}<section class="post-goals${hasCards?' has-bookings':''}" aria-label="Goals"><div role="group" aria-label="${esc(name(match.home))} goals">${postMatchGoals(match,match.home)}</div><div role="group" aria-label="${esc(name(match.away))} goals">${postMatchGoals(match,match.away)}</div></section>${hasCards?`<section class="post-bookings" aria-label="Bookings"><div class="post-bookings-title" aria-hidden="true">BOOKINGS</div><div class="post-bookings-grid"><div role="group" aria-label="${esc(name(match.home))} bookings">${homeCards}</div><div role="group" aria-label="${esc(name(match.away))} bookings">${awayCards}</div></div></section>`:''}`;
+ return `<section class="post-goals${hasCards?' has-bookings':''}" aria-label="Goals"><div role="group" aria-label="${esc(name(match.home))} goals">${postMatchGoals(match,match.home)}</div><div role="group" aria-label="${esc(name(match.away))} goals">${postMatchGoals(match,match.away)}</div></section>${hasCards?`<section class="post-bookings" aria-label="Bookings"><div class="post-bookings-title" aria-hidden="true">BOOKINGS</div><div class="post-bookings-grid"><div role="group" aria-label="${esc(name(match.home))} bookings">${homeCards}</div><div role="group" aria-label="${esc(name(match.away))} bookings">${awayCards}</div></div></section>`:''}${shootoutReport(match)}`;
 }
 function reportStartingXI(m,uid){
  const original=m.starting_lineups?.[uid];if(Array.isArray(original)&&original.length===11&&original.every(Boolean)&&new Set(original).size===11)return original;
@@ -304,10 +332,11 @@ function drawPostMatch(){
  const m=postMatch,el=document.querySelector('#fulltime-notice'),[home,away]=m.score,preview=postMatchMode==='preview',closable=postMatchMode!=='live';
  const fixture=state.fixtures.find(f=>f.id===m.fixture_id),winner=fixture?.winner||(home>away?m.home:away>home?m.away:null);
  const result=preview?'MATCH PREVIEW':winner?(home===away?(m.shootout?`${name(winner)} WIN ON PENALTIES`:`${name(winner)} ADVANCE · LEGACY RESULT`):`${name(winner)} WIN${m.extra_time?' AFTER EXTRA TIME':''}`):'MATCH DRAWN';
+ const pens=Array.isArray(m.shootout?.score)&&m.shootout.score.length===2&&m.shootout.score.every(n=>Number.isInteger(n)&&n>=0)?m.shootout.score:null;
  const sections=[['lineups','LINEUPS'],['stats','STATS'],['commentary','COMMENTARY']];
  const busy=state.match&&['live','paused'].includes(state.match.status);
  const previewControls=preview&&me.is_admin?`<div class="preview-actions" aria-label="Start match"><button class="btn primary" data-preview-play="${esc(m.fixture_id)}" ${busy?'disabled':''}>PLAY <span aria-hidden="true">→</span></button><button class="btn quick-sim-button" data-preview-sim="fulltime" ${busy?'disabled':''}>SIM TO END</button><button class="btn" data-preview-sim="goal" ${busy?'disabled':''}>SIM TO GOAL</button><button class="btn" data-preview-sim="halftime" ${busy?'disabled':''}>SIM TO HALF-TIME</button>${busy?'<small>Finish the current match before starting another.</small>':''}</div>`:'';
- el.innerHTML=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / ${preview?'UPCOMING':'FULL TIME'}</div><h2 id="post-match-heading">${esc(result)}</h2></div>${closable?'<button type="button" class="report-close" data-report-close aria-label="Close and return to fixtures">×</button>':'<span class="post-final">FINAL RESULT</span>'}</header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-number">${preview?'VS':`${esc(home)} <span>–</span> ${esc(away)}`}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section>${preview?previewControls+'<p class="report-preview-note">Current saved lineups · subject to change before kick-off</p>':postMatchScoreDetails(m)}${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some events or lineup details may be missing.</p>':''}${preview?'':`<div class="report-tabs" role="tablist" aria-label="Match report sections">${sections.map(([id,label])=>`<button type="button" role="tab" id="report-tab-${id}" data-report-section="${id}" aria-selected="${id===postMatchSection}" aria-controls="report-section" tabindex="${id===postMatchSection?'0':'-1'}">${label}</button>`).join('')}</div>`}<div id="report-section" ${preview?'':'role="tabpanel" aria-labelledby="report-tab-'+postMatchSection+'"'}>${reportSection(m,postMatchSection)}</div>${closable?'':`<footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer>`}</div>`;
+ el.innerHTML=`<div class="post-match-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="post-match-heading"><header class="post-head"><div><div class="post-kicker">MATCHDAY / ${preview?'UPCOMING':'FULL TIME'}</div><h2 id="post-match-heading">${esc(result)}</h2></div>${closable?'<button type="button" class="report-close" data-report-close aria-label="Close and return to fixtures">×</button>':'<span class="post-final">FINAL RESULT</span>'}</header><section class="post-score"><div class="post-club"><img src="${esc(clubLogo(name(m.home)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.home))}</strong></div><div class="post-score-stack"><div class="post-score-number">${preview?'VS':`${esc(home)} <span>–</span> ${esc(away)}`}</div>${!preview&&pens?`<div class="post-penalty-score" aria-label="Penalty shootout ${pens[0]} to ${pens[1]}">Pen: ${pens[0]} – ${pens[1]}</div>`:''}</div><div class="post-club away"><img src="${esc(clubLogo(name(m.away)))}" alt="" onerror="this.style.display='none'"><strong>${esc(name(m.away))}</strong></div></section>${preview?previewControls+'<p class="report-preview-note">Current saved lineups · subject to change before kick-off</p>':postMatchScoreDetails(m)}${m.reportIncomplete?'<p class="post-warning">Full event details could not be loaded. Some events or lineup details may be missing.</p>':''}${preview?'':`<div class="report-tabs" role="tablist" aria-label="Match report sections">${sections.map(([id,label])=>`<button type="button" role="tab" id="report-tab-${id}" data-report-section="${id}" aria-selected="${id===postMatchSection}" aria-controls="report-section" tabindex="${id===postMatchSection?'0':'-1'}">${label}</button>`).join('')}</div>`}<div id="report-section" ${preview?'':'role="tabpanel" aria-labelledby="report-tab-'+postMatchSection+'"'}>${reportSection(m,postMatchSection)}</div>${closable?'':`<footer class="post-actions"><span>Result saved · Review any time from Fixtures</span><button class="btn primary" id="post-match-next">NEXT MATCH →</button></footer>`}</div>`;
  el.classList.add('visible');
 }
 function switchPostMatchSection(section){
@@ -335,7 +364,7 @@ function closePostMatchPlayer(){
 async function showFullTime(match,complete=false,mode='live',origin=null){
  const token=++postMatchToken;let report=match;
  if(!complete){try{report=await api('/api/matches/'+encodeURIComponent(match.fixture_id))}catch(e){report={...match,reportIncomplete:true}}}
- const ids=[...(report.events||[]).flatMap(e=>[e.player,e.assist,...(e.players_in||[]),...(e.players_out||[])]),...Object.values(report.ratings||{}).flatMap(rows=>rows.map(r=>r.player)),...Object.values(report.starting_lineups||{}).flat(),...Object.values(report.starting_bench||{}).flat(),...Object.values(report.lineups||{}).flat()];
+ const ids=[...(report.shootout?.kicks||[]).map(k=>k.player),...(report.events||[]).flatMap(e=>[e.player,e.assist,...(e.players_in||[]),...(e.players_out||[])]),...Object.values(report.ratings||{}).flatMap(rows=>rows.map(r=>r.player)),...Object.values(report.starting_lineups||{}).flat(),...Object.values(report.starting_bench||{}).flat(),...Object.values(report.lineups||{}).flat()];
  await loadPlayers(ids);if(token!==postMatchToken)return;
  postMatch=report;postMatchMode=mode;postMatchReturn=origin?{element:origin,kind:mode==='preview'?'lineup':'report',id:match.fixture_id,scrollY:window.scrollY}:null;postMatchPlayer=null;postPlayerOrigin=null;postMatchSection='lineups';fulltimeMatchId=report.id;
  if(mode==='live')try{sessionStorage.setItem('postMatchFixture',report.fixture_id)}catch(e){}
