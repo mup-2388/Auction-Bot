@@ -34,4 +34,4 @@ store.setup()
 with store.transaction() as state:
     populate_varied(state, mode='groups')
 print(f'Created {path}: 32 complete squads, 14 formations, 32 tactic presets, 8 groups and 48 group fixtures.')
-print('Complete the group matches, then use Event Control → Advance knockout round to draw the round of 16.')
+print('Complete the group matches, then use Event Control → Advance knockout round to draw the round of 16; later knockout rounds advance automatically.')
