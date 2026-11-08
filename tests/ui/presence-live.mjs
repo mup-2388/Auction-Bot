@@ -23,6 +23,10 @@ try{
  const info=await (await one.request.get(base+'/api/me')).json();const nominate=await one.request.post(base+'/api/action/nominate',{headers:{'x-csrf-token':info.csrf},data:{player_id:'current-2000'}});assert(nominate.ok(),await nominate.text());
  await b.waitForFunction(()=>state.lot?.status==='live');await b.locator('[data-quick="1"]').click();await g.waitForFunction(()=>state.lot?.leader==='2');
  assert.match(await g.locator('.presence-card:not(.is-example)[data-view-squad="2"]').innerText(),/LEADING BID/);
+ // Main auction controls still accept custom bids and update quick increments.
+ await tab.locator('#bid-form input').fill('85');await tab.locator('#bid-form button').click();await g.waitForFunction(()=>state.lot?.leader==='1'&&state.lot.price===85);
+ assert.deepEqual(await b.locator('.bid-controls [data-quick]').allTextContents(),['+5M','+10M','+20M']);await b.locator('[data-quick="5"]').click();await g.waitForFunction(()=>state.lot?.leader==='2'&&state.lot.price===90);
+
  // Logging out removes every socket with that session, while another manager stays online.
  const logout=await one.request.post(base+'/auth/logout',{headers:{'x-csrf-token':info.csrf}});assert(logout.ok());await waitOnline(g,['2']);
  // Switching the same browser to another demo manager removes the old identity and reconnects as the new one.

@@ -934,3 +934,11 @@ body.tactic-picker-open{overflow:hidden}
 .presence-card-copy{min-width:0;display:flex;flex-direction:column;gap:2px}.presence-card-copy strong,.presence-card-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}.presence-card-copy strong{font-size:13px;font-weight:700}.presence-card-copy small{color:#b8b6ba;font-size:11px}.presence-card-status{color:#d9be88;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1.3}.presence-empty{margin:0;color:#b3b0b2;font-size:12px;padding:16px 0 3px}
 .presence-demo{margin-top:17px;padding-top:15px;border-top:1px solid #343238}.presence-demo-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.presence-demo-head span{display:flex;align-items:baseline;gap:9px;min-width:0;flex-wrap:wrap}.presence-demo-head b{color:#ded8cf;font-size:12px;letter-spacing:.04em}.presence-demo-head small{color:#b3b0b2;font-size:11px}.presence-demo-head button{flex:none;min-height:44px;border:0;background:transparent;color:#d5c39f;font-size:12px;font-weight:650;padding:6px 4px}.presence-demo-head button:focus-visible{outline:2px solid #ffce60;outline-offset:2px}.presence-demo-head button:active{text-decoration:underline}.presence-card.is-example{background:#1c1c22}.presence-card.is-example .presence-card-status{color:#b9ada0}
 @media(max-width:760px){.auction-presence{padding:16px 12px}.presence-heading h2{font-size:15px}.presence-heading p{font-size:11px;max-width:230px}.presence-card{flex-basis:210px}.presence-demo-head span{display:block}.presence-demo-head small{display:block;margin-top:3px;line-height:1.35}}
+
+/* Keep the auction bid row compact without squeezing the submit label. */
+.auction-bottom .bid-controls{align-items:stretch}
+.auction-bottom .bid-controls>.btn{min-height:44px;white-space:nowrap}
+.auction-bottom #bid-form{flex:0 1 320px;min-width:min(100%,220px)}
+.auction-bottom #bid-form input{flex:1 1 0;width:0;min-height:44px;padding:8px 11px}
+.auction-bottom #bid-form .btn{flex:0 0 auto;min-height:44px;white-space:nowrap}
+@media(max-width:760px){.auction-bottom .bid-controls{max-width:440px}.auction-bottom #bid-form{flex-basis:100%;min-width:100%}}
