@@ -910,8 +910,10 @@ body.tactic-picker-open{overflow:hidden}
 
 /* Compact, persistent auction surface; it joins an open dialog’s focus boundary. */
 #floating-auction{position:fixed;top:76px;right:16px;z-index:260;width:min(380px,calc(100vw - 24px));pointer-events:none}
+#floating-auction[hidden]{display:none}
 .floating-auction-card{pointer-events:auto;background:#17171f;border:1px solid #8d7546;border-radius:10px;box-shadow:0 12px 40px #000b;overflow:hidden;color:var(--ink)}
 .floating-auction-head{height:29px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 12px;background:#1e1c1d;border-bottom:1px solid #3c332a}
+.floating-auction-drag{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:100%;border:0;background:transparent;color:inherit;padding:0;cursor:grab;touch-action:none;user-select:none;text-align:left}.floating-auction-drag.dragging{cursor:grabbing}.floating-auction-grip{color:#a59981;font-size:17px;line-height:1}
 .floating-auction-kicker{font:10px Oswald,sans-serif;letter-spacing:.14em;color:#ffce60}.floating-auction-kicker i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef7d7d;margin-right:5px}.floating-auction-kicker.paused i{background:#999}
 .floating-auction-close{border:0;background:transparent;border-radius:5px;color:#e7e4e3;font-size:21px;line-height:1;width:30px;height:28px}
 .floating-auction-player{display:flex;align-items:center;gap:9px;padding:5px 12px 4px;min-width:0}.floating-auction-face{width:38px;height:38px;flex:none;border:1px solid #725c36;border-radius:50%;overflow:hidden;background:#22232a}.floating-auction-portrait{width:100%;height:100%;object-fit:contain;object-position:center bottom}.floating-auction-identity{flex:1;min-width:0}.floating-auction-identity strong{display:block;font:17px/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.floating-auction-identity span{display:block;margin-top:3px;color:#aaa9b3;font:10px Oswald,sans-serif;letter-spacing:.07em}.floating-auction-rating{background:#ffce60;color:#19150d;border-radius:4px;font:17px var(--display);padding:3px 7px;flex:none}

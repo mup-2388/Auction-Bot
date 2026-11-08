@@ -101,7 +101,7 @@ A browser or proxy can sometimes combine an older CSS/JavaScript file with newer
 
 ## Auction while browsing
 
-A compact auction card stays available across the website during a live or paused lot, including inside dialogs. It shows the player, current price, leader and countdown, with quick and custom bids for eligible connected managers. Use the close button to hide it for that player in the current browser tab; it returns for the next lot. Paused or disconnected cards cannot submit bids, and the server still checks every bid, balance and deadline.
+A compact auction card stays available while browsing outside the Auction page during a live or paused lot, including inside dialogs. Drag its header to reposition it, or focus the header and use the arrow keys (Shift moves farther). It shows the player, current price, leader and countdown, with quick and custom bids for eligible connected managers. Use the close button to hide it for that player in the current browser tab; it returns for the next lot. Paused or disconnected cards cannot submit bids, and the server still checks every bid, balance and deadline.
 
 ## Website watchlist alerts
 

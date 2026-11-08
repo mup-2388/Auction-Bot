@@ -6,7 +6,7 @@ let squadDraft=null, squadSelection=null, lineupSaving=false, squadReturnY=0, sq
 let postMatch=null, postMatchToken=0, postMatchPlayer=null, postMatchSection='lineups', postPlayerOrigin=null, postMatchMode='live', postMatchReturn=null;
 let profileHistory=[], profileHistoryStatus='idle', profileSelectedMatch=null;
 let quickSimPending=null, quickResultLoading=null;
-let floatingDismissed=null, floatingBidLot=null;
+let floatingDismissed=null, floatingBidLot=null, floatingPosition=null, floatingDrag=null;
 let watchlistReady=false, watchlistRequest=0, watchBusy=false, dismissedWatchLot=null, watchAlertRendered=null, notificationWorker=null;
 const sentWatchLots=new Set(), sendingWatchLots=new Set();
 let competitionView=null, standingsSort={}, leaderboardMetric='goals', leaderboardData={metrics:{},partial:{}}, leaderboardLoading=false, leaderboardError='', leaderboardRequest=0, detailReturnPage='players', leaderboardReturnY=0, leaderboardReturnPlayer=null;
@@ -424,8 +424,13 @@ function playerRow(pid,extra=''){const p=player(pid);return `<div class="row">${
 // snapshots; the backend remains the authority for every bid and deadline.
 function floatingOnline(){return !!(ws&&ws.readyState===WebSocket.OPEN)}
 function floatingDismissedLot(){try{return sessionStorage.getItem('floating-auction-dismissed')||floatingDismissed}catch(e){return floatingDismissed}}
+function cancelFloatingDrag(){
+ if(!floatingDrag)return;
+ const {handle,pointer}=floatingDrag;floatingDrag=null;handle.classList.remove('dragging');
+ if(handle.hasPointerCapture(pointer))handle.releasePointerCapture(pointer);
+}
 function clearFloatingAuction(){
- const el=floatingRoot;if(!el||!el.childElementCount)return;
+ const el=floatingRoot;if(!el||!el.childElementCount)return;cancelFloatingDrag();
  const focused=el.contains(document.activeElement),dialog=el.closest('[role="dialog"]');
  el.replaceChildren();delete el.dataset.lot;
  if(focused){const target=dialog?.querySelector('button:not([disabled]), input:not([disabled]), [tabindex="0"]')||app;target.focus({preventScroll:true})}
@@ -445,24 +450,53 @@ function updateFloatingTimer(){
 // The same element is moved, not recreated, so an entered bid survives.
 function placeFloatingAuction(){
  if(!floatingRoot)return;
- const modal=document.querySelector('#tactic-picker .tactic-picker-card')||
+ const modal=page==='auction'?null:document.querySelector('#tactic-picker .tactic-picker-card')||
   document.querySelector('#fulltime-notice.visible .report-player-dialog')||
   document.querySelector('#match-editor.visible .match-modal')||
   document.querySelector('#fill-dialog.visible .fill-modal')||
   document.querySelector('#fulltime-notice.visible .post-match-card');
- const target=modal||document.body;if(floatingRoot.parentElement!==target)target.appendChild(floatingRoot);
+ const target=modal||document.body;if(floatingRoot.parentElement!==target){cancelFloatingDrag();target.appendChild(floatingRoot)}
 }
 new MutationObserver(()=>placeFloatingAuction()).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+// The header is the drag handle; bid controls remain ordinary clickable controls.
+function moveFloatingAuction(x,y){
+ if(!floatingRoot||floatingRoot.hidden||!floatingRoot.childElementCount)return;
+ const rect=floatingRoot.getBoundingClientRect(),margin=8;
+ const topbar=document.querySelector('.topbar')?.getBoundingClientRect();
+ const nav=document.querySelector('.mobile-nav'),navRect=nav?.getBoundingClientRect();
+ const top=Math.max(margin,Math.min(innerHeight-margin,(topbar?.bottom||0)+margin));
+ const bottom=navRect&&navRect.height?Math.min(innerHeight,navRect.top):innerHeight;
+ const maxX=Math.max(margin,innerWidth-rect.width-margin),maxY=Math.max(top,bottom-rect.height-margin);
+ floatingPosition={x:Math.max(margin,Math.min(maxX,x)),y:Math.max(top,Math.min(maxY,y))};
+ floatingRoot.style.left=floatingPosition.x+'px';floatingRoot.style.top=floatingPosition.y+'px';floatingRoot.style.right='auto';
+}
+document.addEventListener('pointerdown',e=>{
+ const handle=e.target.closest?.('[data-floating-drag]');
+ if(!handle||e.button!==0||!e.isPrimary)return;
+ const rect=floatingRoot.getBoundingClientRect();floatingDrag={pointer:e.pointerId,dx:e.clientX-rect.left,dy:e.clientY-rect.top,handle};
+ handle.setPointerCapture(e.pointerId);handle.classList.add('dragging');e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{if(floatingDrag?.pointer===e.pointerId){moveFloatingAuction(e.clientX-floatingDrag.dx,e.clientY-floatingDrag.dy);e.preventDefault()}});
+function endFloatingDrag(e){if(floatingDrag?.pointer!==e.pointerId)return;floatingDrag.handle.classList.remove('dragging');floatingDrag=null}
+document.addEventListener('pointerup',endFloatingDrag);document.addEventListener('pointercancel',endFloatingDrag);document.addEventListener('lostpointercapture',endFloatingDrag);
+document.addEventListener('keydown',e=>{
+ if(!e.target.matches?.('[data-floating-drag]'))return;
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!delta)return;
+ const rect=floatingRoot.getBoundingClientRect(),step=e.shiftKey?40:10;moveFloatingAuction(rect.left+delta[0]*step,rect.top+delta[1]*step);e.preventDefault();
+});
+window.addEventListener('resize',()=>{if(floatingPosition&&!floatingRoot.hidden)moveFloatingAuction(floatingPosition.x,floatingPosition.y)});
 function syncFloatingAuction(){
  const el=floatingRoot,lot=state?.lot;
  if(!el)return;placeFloatingAuction();
+ const wasHidden=el.hidden;el.hidden=page==='auction';if(el.hidden&&!wasHidden)cancelFloatingDrag();
+ if(wasHidden&&!el.hidden&&floatingPosition)requestAnimationFrame(()=>moveFloatingAuction(floatingPosition.x,floatingPosition.y));
  if(!lot||!['live','paused'].includes(lot.status)||floatingDismissedLot()===lot.id){
   clearFloatingAuction();return;
  }
  const p=player(lot.player_id),leader=lot.leader&&state.managers?.[lot.leader],manager=own(),live=lot.status==='live';
  if(el.dataset.lot!==lot.id){
-  el.dataset.lot=lot.id;
-  el.innerHTML=`<section class="floating-auction-card" aria-label="Live auction"><div class="floating-auction-head"><span class="floating-auction-kicker"><i></i><span data-floating-kicker>LIVE AUCTION</span></span><button type="button" class="floating-auction-close" data-floating-close aria-label="Close auction card for this player">×</button></div><div class="floating-auction-player"><span class="floating-auction-face">${img(p.face,'floating-auction-portrait',p.face_fallback)}</span><div class="floating-auction-identity"><strong data-floating-name></strong><span data-floating-player-meta></span></div><span class="floating-auction-rating" data-floating-ovr></span></div><div class="floating-auction-info"><div><span>CURRENT BID</span><strong data-floating-price aria-live="polite"></strong></div><div class="floating-auction-leader"><span>LEADING BIDDER</span><div class="floating-leader-line"><img data-floating-crest alt="" hidden><strong data-floating-leader aria-live="polite"></strong></div><small data-floating-club></small></div><div class="floating-auction-clock"><span data-floating-clock-label>TIME LEFT</span><strong data-floating-timer>—</strong></div></div><div class="floating-auction-quick"><button type="button" class="btn small" data-floating-quick="0"></button><button type="button" class="btn small" data-floating-quick="1"></button><button type="button" class="btn small" data-floating-quick="2"></button></div><form id="floating-bid-form" class="floating-auction-custom"><input class="input" type="number" min="25" step="1" name="amount" placeholder="Total bid (M)" aria-label="Custom bid in millions" required><button class="btn primary" type="submit">BID ↗</button></form><p class="floating-auction-hint" data-floating-hint></p></section>`;
+  cancelFloatingDrag();el.dataset.lot=lot.id;
+  el.innerHTML=`<section class="floating-auction-card" aria-label="Live auction"><div class="floating-auction-head"><button type="button" class="floating-auction-drag" data-floating-drag aria-label="Move auction card. Drag or use arrow keys" title="Drag to move · arrow keys to adjust"><span class="floating-auction-grip" aria-hidden="true">⠿</span><span class="floating-auction-kicker"><i></i><span data-floating-kicker>LIVE AUCTION</span></span></button><button type="button" class="floating-auction-close" data-floating-close aria-label="Close auction card for this player">×</button></div><div class="floating-auction-player"><span class="floating-auction-face">${img(p.face,'floating-auction-portrait',p.face_fallback)}</span><div class="floating-auction-identity"><strong data-floating-name></strong><span data-floating-player-meta></span></div><span class="floating-auction-rating" data-floating-ovr></span></div><div class="floating-auction-info"><div><span>CURRENT BID</span><strong data-floating-price aria-live="polite"></strong></div><div class="floating-auction-leader"><span>LEADING BIDDER</span><div class="floating-leader-line"><img data-floating-crest alt="" hidden><strong data-floating-leader aria-live="polite"></strong></div><small data-floating-club></small></div><div class="floating-auction-clock"><span data-floating-clock-label>TIME LEFT</span><strong data-floating-timer>—</strong></div></div><div class="floating-auction-quick"><button type="button" class="btn small" data-floating-quick="0"></button><button type="button" class="btn small" data-floating-quick="1"></button><button type="button" class="btn small" data-floating-quick="2"></button></div><form id="floating-bid-form" class="floating-auction-custom"><input class="input" type="number" min="25" step="1" name="amount" placeholder="Total bid (M)" aria-label="Custom bid in millions" required><button class="btn primary" type="submit">BID ↗</button></form><p class="floating-auction-hint" data-floating-hint></p></section>`;
  }
  const text=(sel,value)=>{const node=el.querySelector(sel);if(node&&node.textContent!==String(value))node.textContent=String(value)};
  text('[data-floating-name]',p.name);el.querySelector('[data-floating-name]').title=p.name;text('[data-floating-player-meta]',`${p.position||'—'} · ${p.era==='icon'?'ICON':p.country||'PLAYER'}`);text('[data-floating-ovr]',p.ovr??'—');
