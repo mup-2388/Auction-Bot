@@ -1,6 +1,7 @@
 """Web API and real-time event server. Run exactly one web worker."""
 import asyncio
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -17,6 +18,8 @@ from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconn
 from fastapi.responses import FileResponse, RedirectResponse, JSONResponse, Response, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.websockets import WebSocketState
+from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 from app import domain as d, simulation as sim, store
 from app.catalog import CATALOG, public_player, logo, face_url
@@ -44,6 +47,13 @@ CLIENT_ID = os.getenv('DISCORD_CLIENT_ID','')
 CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET','')
 REDIRECT_URI = os.getenv('DISCORD_REDIRECT_URI','')
 connections: set[WebSocket] = set()
+# Ephemeral and process-local; the app deliberately runs a single web worker.
+presence_sockets: dict[WebSocket, str] = {}
+presence_capable: set[WebSocket] = set()
+presence_verified_at: dict[WebSocket, float] = {}
+presence_lock = asyncio.Lock()
+PRESENCE_TIMEOUT = 75
+PRESENCE_SIGNER = URLSafeTimedSerializer(SECRET, salt='auction-presence-v1')
 quick_sim_tasks: set[asyncio.Task] = set()
 membership_cache: dict[str,float] = {}
 storage_failed_at = None
@@ -81,6 +91,68 @@ def snapshot(s):
     result['managers'] = {k: {key: value for key,value in m.items() if key != 'watchlist' and not (locked and key == 'tactics' and (not s['match'].get('home') or k in (s['match'].get('home'), s['match'].get('away'))))} for k,m in s['managers'].items()}
     return result
 
+async def presence_payloads():
+    online=sorted(set(presence_sockets.values()))
+    compact={'type':'presence','online':online}
+    legacy=None
+    if connections - presence_capable:
+        try:
+            # An older open tab treats unknown message types as full snapshots.
+            # Include a valid snapshot until the client advertises presence-v1.
+            legacy=snapshot(store.read());legacy.update(compact)
+        except SQLAlchemyError: pass
+    return compact,legacy
+
+async def broadcast_presence():
+    # Only registered, verified manager IDs are exposed; anonymous sockets are
+    # neither identified nor counted. Multiple sockets for one manager collapse.
+    async with presence_lock:
+        while connections:
+            compact,legacy=await presence_payloads()
+            failed=[]
+            async def send(ws):
+                payload=compact if ws in presence_capable else legacy
+                if payload is None: return
+                try: await asyncio.wait_for(ws.send_json(payload), timeout=2)
+                except Exception: failed.append(ws)
+            await asyncio.gather(*(send(ws) for ws in list(connections)))
+            changed=False
+            for ws in failed:
+                connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+                changed = presence_sockets.pop(ws, None) is not None or changed
+            if not changed: break
+
+
+async def refresh_presence(ws, ticket):
+    previous=presence_sockets.get(ws)
+    uid=None
+    try:
+        payload=PRESENCE_SIGNER.loads(ticket, max_age=60)
+        user=await current_user(ws)
+        candidate=str(user['id'])
+        if (payload.get('uid')==candidate and payload.get('csrf')==ws.session.get('csrf')
+                and candidate in store.read().get('managers',{})):
+            uid=candidate
+    except (BadSignature, HTTPException, httpx.HTTPError, SQLAlchemyError, KeyError, TypeError, AttributeError):
+        pass
+    if ws not in connections: return
+    if uid:
+        presence_sockets[ws]=uid;presence_verified_at[ws]=time.monotonic()
+    else:
+        presence_sockets.pop(ws,None);presence_verified_at.pop(ws,None)
+    if previous!=uid: await broadcast_presence()
+
+async def revoke_presence_session(csrf):
+    if not csrf: return
+    affected=[ws for ws in list(connections) if ws.session.get('csrf')==csrf]
+    changed=False
+    for ws in affected:
+        changed=presence_sockets.pop(ws,None) is not None or changed
+        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        try: await ws.close(code=4001)
+        except Exception: pass
+    if changed: await broadcast_presence()
+
 async def broadcast(match_only=False):
     if not connections: return
     try:
@@ -92,10 +164,16 @@ async def broadcast(match_only=False):
     except SQLAlchemyError as exc:
         print('Broadcast snapshot unavailable:', exc, flush=True)
         return
+    failed=[]
     async def send(ws):
         try: await asyncio.wait_for(ws.send_json(state), timeout=2)
-        except Exception: connections.discard(ws)
+        except Exception: failed.append(ws)
     await asyncio.gather(*(send(ws) for ws in list(connections)))
+    changed=False
+    for ws in failed:
+        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        changed=presence_sockets.pop(ws,None) is not None or changed
+    if changed: await broadcast_presence()
 
 async def scheduler():
     global storage_failed_at
@@ -151,6 +229,8 @@ async def scheduler():
 
 @asynccontextmanager
 async def lifespan(app):
+    global presence_lock
+    presence_lock = asyncio.Lock()
     store.setup()
     # A restart must not silently fast-forward a live match.
     state = store.read()
@@ -225,6 +305,21 @@ async def me(request: Request):
         request.session.setdefault('csrf', secrets.token_urlsafe(24))
     return {'user':user, 'is_admin': bool(user and str(user['id']) in ADMIN_IDS), 'csrf':request.session.get('csrf'), 'demo':DEMO}
 
+@app.get('/api/presence/heartbeat')
+async def presence_heartbeat(request: Request):
+    # Each short-lived ticket comes from the current signed browser session,
+    # not from a manager ID supplied by a WebSocket client.
+    user=request.session.get('user');uid=str(user['id']) if user else None
+    csrf=request.session.get('csrf')
+    ticket=None
+    if user and csrf:
+        try:
+            await current_user(request)
+            if uid in store.read().get('managers',{}):
+                ticket=PRESENCE_SIGNER.dumps({'uid':uid,'csrf':csrf})
+        except (HTTPException,httpx.HTTPError,SQLAlchemyError): pass
+    return JSONResponse({'user_id':uid,'csrf':csrf,'ticket':ticket},headers={'Cache-Control':'no-store'})
+
 @app.get('/auth/login')
 async def login(request: Request):
     if not CLIENT_ID or not CLIENT_SECRET or not REDIRECT_URI or not GUILD_ID: raise HTTPException(503,'Discord login is not configured.')
@@ -243,18 +338,18 @@ async def callback(request: Request, code: str = '', state: str = ''):
         u=await client.get('https://discord.com/api/users/@me',headers=headers)
         guilds=await client.get('https://discord.com/api/users/@me/guilds',headers=headers)
         if u.status_code != 200 or guilds.status_code != 200 or not any(g['id']==GUILD_ID for g in guilds.json()): raise HTTPException(403,'Join the event Discord server before logging in.')
-        user=u.json(); membership_cache[user['id']]=time.time()+300; request.session.clear(); request.session['user']={'id':user['id'],'name':user.get('global_name') or user['username']}; request.session['csrf']=secrets.token_urlsafe(24)
+        user=u.json(); membership_cache[user['id']]=time.time()+300; await revoke_presence_session(request.session.get('csrf')); request.session.clear(); request.session['user']={'id':user['id'],'name':user.get('global_name') or user['username']}; request.session['csrf']=secrets.token_urlsafe(24)
     return RedirectResponse('/')
 
 @app.post('/auth/logout')
 async def logout(request: Request):
-    verify_csrf(request); request.session.clear(); return {'ok':True}
+    verify_csrf(request); await revoke_presence_session(request.session.get('csrf')); request.session.clear(); return {'ok':True}
 
 @app.post('/auth/demo/{uid}')
 async def demo_login(uid: str, request: Request):
     if not DEMO: raise HTTPException(404)
     if not uid.isalnum() or len(uid)>30: raise HTTPException(400)
-    request.session.clear(); request.session['user']={'id':uid,'name':'Demo '+uid}; request.session['csrf']=secrets.token_urlsafe(24)
+    await revoke_presence_session(request.session.get('csrf')); request.session.clear(); request.session['user']={'id':uid,'name':'Demo '+uid}; request.session['csrf']=secrets.token_urlsafe(24)
     return {'ok':True}
 
 
@@ -783,6 +878,38 @@ async def websocket(ws: WebSocket):
     await ws.accept(); connections.add(ws)
     try:
         await ws.send_json(snapshot(store.read()))
-        while True: await ws.receive_text()
+        # Send a legacy-compatible initial list before client negotiation.
+        async with presence_lock:
+            compact,legacy=await presence_payloads()
+            if legacy is not None: await ws.send_json(legacy)
+        while True:
+            remaining=PRESENCE_TIMEOUT
+            if ws in presence_sockets:
+                remaining=min(remaining,max(.01,presence_verified_at[ws]+PRESENCE_TIMEOUT-time.monotonic()))
+            try: message=await asyncio.wait_for(ws.receive_text(),timeout=remaining)
+            except asyncio.TimeoutError:
+                if ws in presence_sockets and time.monotonic()-presence_verified_at.get(ws,0)>=PRESENCE_TIMEOUT:
+                    presence_sockets.pop(ws,None);presence_verified_at.pop(ws,None);await broadcast_presence()
+                    continue
+                break
+            if message=='presence-v1':
+                presence_capable.add(ws)
+            elif len(message)<=4096 and message.startswith('{'):
+                try:
+                    payload=json.loads(message)
+                    if isinstance(payload,dict) and payload.get('type')=='presence-v1':
+                        await refresh_presence(ws,payload.get('ticket'))
+                except (ValueError,TypeError): pass
+            if ws in presence_sockets and time.monotonic()-presence_verified_at.get(ws,0)>=PRESENCE_TIMEOUT:
+                presence_sockets.pop(ws,None);presence_verified_at.pop(ws,None);await broadcast_presence()
     except WebSocketDisconnect: pass
-    finally: connections.discard(ws)
+    except RuntimeError:
+        # A concurrent logout or failed send can close the ASGI socket before
+        # receive_text resumes (Starlette versions differ in the exception).
+        if ws.application_state!=WebSocketState.DISCONNECTED and ws.client_state!=WebSocketState.DISCONNECTED: raise
+    finally:
+        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        removed=presence_sockets.pop(ws,None)
+        if removed is not None: await broadcast_presence()
+        try: await ws.close()
+        except Exception: pass

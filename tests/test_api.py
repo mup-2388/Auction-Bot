@@ -194,3 +194,122 @@ def test_watchlist_explicit_selection_is_private_idempotent_and_validated():
         # Existing Discord clients may still use the original toggle form.
         assert c.post('/api/action/watch',headers=headers,json={'player_id':'current-0'}).status_code==200
         assert c.get('/api/my-watchlist').json()==['current-0']
+
+
+def test_presence_tickets_are_session_bound_and_distinct_tabs_are_deduplicated(monkeypatch):
+    import time
+    from itsdangerous.timed import TimestampSigner
+    from app import main, store, domain
+    from fastapi import HTTPException
+    with TestClient(app) as c:
+        with store.transaction() as s:
+            s.clear();s.update(store.initial());domain.register(s,'1','One');domain.register(s,'2','Two')
+        guest=c.get('/api/presence/heartbeat')
+        assert guest.status_code==200 and guest.json()['ticket'] is None
+        assert guest.headers['cache-control']=='no-store'
+        c.post('/auth/demo/99');assert c.get('/api/presence/heartbeat').json()['ticket'] is None
+        c.post('/auth/demo/1');heartbeat=c.get('/api/presence/heartbeat').json()
+        ticket=heartbeat['ticket'];csrf=heartbeat['csrf'];assert ticket and heartbeat['user_id']=='1'
+        with monkeypatch.context() as patch:
+            patch.setattr(TimestampSigner,'get_timestamp',lambda self:int(time.time())-120)
+            expired=main.PRESENCE_SIGNER.dumps({'uid':'1','csrf':csrf})
+        class Socket:
+            def __init__(self,uid,token):
+                self.session={'user':{'id':uid},'csrf':token};self.messages=[];self.closed=False
+            async def send_json(self,data): self.messages.append(data)
+            async def close(self,code=1000): self.closed=True
+        async def exercise():
+            a=Socket('1',csrf);another=Socket('1',csrf);other_session=Socket('1','other-csrf');spoof=Socket('2','other-csrf')
+            sockets=[a,another,other_session,spoof]
+            main.connections.update(sockets);main.presence_capable.update(sockets)
+            try:
+                await main.refresh_presence(spoof,ticket);await main.refresh_presence(other_session,ticket)
+                assert not main.presence_sockets
+                await main.refresh_presence(a,expired);assert a not in main.presence_sockets
+                await main.refresh_presence(a,ticket);await main.refresh_presence(another,ticket)
+                assert sorted(set(main.presence_sockets.values()))==['1']
+                assert spoof.messages[-1]=={'type':'presence','online':['1']}
+                second_ticket=main.PRESENCE_SIGNER.dumps({'uid':'1','csrf':'other-csrf'})
+                await main.refresh_presence(other_session,second_ticket)
+                # Logout only removes the matching browser session, not a separate login.
+                await main.revoke_presence_session(csrf)
+                assert a.closed and another.closed and not other_session.closed
+                assert list(main.presence_sockets.values())==['1']
+                async def no_membership(_): raise HTTPException(403)
+                monkeypatch.setattr(main,'current_user',no_membership)
+                await main.refresh_presence(other_session,second_ticket)
+                assert not main.presence_sockets
+                assert spoof.messages[-1]=={'type':'presence','online':[]}
+            finally:
+                for ws in sockets:
+                    main.connections.discard(ws);main.presence_capable.discard(ws);main.presence_sockets.pop(ws,None);main.presence_verified_at.pop(ws,None)
+        c.portal.call(exercise)
+
+
+def test_presence_websocket_is_compatible_with_older_open_tabs():
+    from app import main
+    with TestClient(app) as c:
+        with c.websocket_connect('/ws') as ws:
+            first=ws.receive_json();presence=ws.receive_json()
+            assert 'version' in first and 'managers' in first
+            assert presence['type']=='presence' and 'version' in presence and 'managers' in presence
+            assert presence['online']==[]
+            ws.send_text('ping')  # A pre-presence client remains supported.
+        assert not main.presence_sockets
+
+
+def test_presence_concurrent_updates_are_broadcast_in_order():
+    import asyncio
+    from app import main, store, domain
+    with TestClient(app) as c:
+        with store.transaction() as s:
+            s.clear();s.update(store.initial());domain.register(s,'1','One');domain.register(s,'2','Two')
+        class Socket:
+            def __init__(self,uid): self.session={'user':{'id':uid},'csrf':'token-'+uid};self.messages=[]
+            async def send_json(self,data):
+                await asyncio.sleep(.01 if data['online']==['1'] else 0)
+                self.messages.append(data)
+        async def exercise():
+            a,b=Socket('1'),Socket('2');sockets=[a,b]
+            main.connections.update(sockets);main.presence_capable.update(sockets)
+            try:
+                t1=main.PRESENCE_SIGNER.dumps({'uid':'1','csrf':'token-1'})
+                t2=main.PRESENCE_SIGNER.dumps({'uid':'2','csrf':'token-2'})
+                await asyncio.gather(main.refresh_presence(a,t1),main.refresh_presence(b,t2))
+                assert a.messages[-1]['online']==['1','2'] and b.messages[-1]['online']==['1','2']
+            finally:
+                for ws in sockets:
+                    main.connections.discard(ws);main.presence_capable.discard(ws);main.presence_sockets.pop(ws,None);main.presence_verified_at.pop(ws,None)
+        c.portal.call(exercise)
+
+
+def test_presence_expires_even_if_socket_only_sends_pings(monkeypatch):
+    import asyncio, json
+    from app import main, store, domain
+    with TestClient(app) as c:
+        with store.transaction() as s:
+            s.clear();s.update(store.initial());domain.register(s,'1','One')
+        monkeypatch.setattr(main,'PRESENCE_TIMEOUT',.15)
+        class Socket:
+            def __init__(self):
+                self.session={'user':{'id':'1'},'csrf':'valid-session'};self.inbox=asyncio.Queue();self.messages=[]
+            async def accept(self): pass
+            async def receive_text(self): return await self.inbox.get()
+            async def send_json(self,data): self.messages.append(data)
+            async def close(self,code=1000): pass
+        async def exercise():
+            ws=Socket();task=asyncio.create_task(main.websocket(ws))
+            try:
+                await ws.inbox.put('presence-v1')
+                token=main.PRESENCE_SIGNER.dumps({'uid':'1','csrf':'valid-session'})
+                await ws.inbox.put(json.dumps({'type':'presence-v1','ticket':token}))
+                async def wait_online():
+                    while ws not in main.presence_sockets: await asyncio.sleep(.005)
+                await asyncio.wait_for(wait_online(),1)
+                for _ in range(8):
+                    await asyncio.sleep(.03);await ws.inbox.put('ping')
+                assert ws not in main.presence_sockets
+                assert any(x.get('type')=='presence' and x.get('online')==[] for x in ws.messages)
+            finally:
+                task.cancel();await asyncio.gather(task,return_exceptions=True)
+        c.portal.call(exercise)
