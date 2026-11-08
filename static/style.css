@@ -861,3 +861,28 @@ button.bk-match:hover{border-color:#c69d51;background:#1c1c24}button.bk-match:fo
 @media(max-width:400px){.club-squad .formation-pitch{--lineup-face-size:min(50px,clamp(30px,calc((100dvh - 312px)*.16 - 26px),60px))}}
 /* Keep pitch players easy to tap when shorter screens shrink the portraits. */
 .club-squad .formation-node .formation-player{width:max(44px,var(--lineup-face-size));min-height:44px}
+
+/* My Squad: the fixed-slot editor gets the same compact, full-XI view. */
+.my-squad-editor .squad-heading{margin:0 0 14px}
+.my-squad-editor .squad-heading p{margin:0}
+.my-squad-editor .squad-title{margin:4px 0}
+.my-squad-editor .lineup-toolbar{margin-bottom:10px}
+.my-squad-editor .formation-label{margin-bottom:8px}
+.my-squad-editor .formation-pitch{--lineup-face-size:clamp(30px,calc((100dvh - 325px)*.16 - 26px),60px);height:clamp(350px,calc(100dvh - 325px),560px);aspect-ratio:auto}
+.my-squad-editor .formation-node .formation-player{width:max(44px,var(--lineup-face-size));min-height:44px}
+.my-squad-editor .formation-node .formation-face{width:var(--lineup-face-size);height:var(--lineup-face-size)}
+.my-squad-editor .formation-node .formation-empty{width:max(44px,var(--lineup-face-size));height:max(44px,var(--lineup-face-size));min-width:44px}
+.my-squad-editor .formation-node .formation-name{line-height:11px;margin-top:1px}
+.my-squad-editor .formation-node .formation-position{line-height:10px}
+@media(max-width:760px){
+ .my-squad-editor .squad-heading{margin-bottom:6px}
+ .my-squad-editor .lineup-toolbar{margin-bottom:5px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:end}
+ .my-squad-editor .lineup-toolbar label{min-width:0;gap:3px}
+ .my-squad-editor .lineup-toolbar select{width:100%}
+ .my-squad-editor .lineup-toolbar .btn{padding-left:9px;padding-right:9px;font-size:11px;white-space:nowrap}
+ .my-squad-editor .lineup-hint{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .my-squad-editor .formation-wrap{max-width:440px}
+ .my-squad-editor .formation-pitch{height:clamp(350px,calc(100dvh - 320px),560px);--lineup-face-size:clamp(30px,calc((100dvh - 320px)*.16 - 26px),60px)}
+}
+@media(max-width:430px){.my-squad-editor .formation-pitch{--lineup-face-size:min(55px,clamp(30px,calc((100dvh - 320px)*.16 - 26px),60px))}}
+@media(max-width:400px){.my-squad-editor .formation-pitch{--lineup-face-size:min(50px,clamp(30px,calc((100dvh - 320px)*.16 - 26px),60px))}}
