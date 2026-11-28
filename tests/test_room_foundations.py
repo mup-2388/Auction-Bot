@@ -210,3 +210,43 @@ def test_ucl_selection_identity_coverage_and_auction_paths():
     assert len(plan) == 2 and all(pid in ids for row in plan for pid in row['players'])
     with pytest.raises(domain.RuleError):
         domain.nominate(state, 'current-243')
+
+
+def test_league_squad_identity_coverage_and_auction_paths():
+    from app import domain, store, player_pools
+    from app.catalog import CATALOG
+    all_ids = []
+    for league, data in player_pools.LEAGUE_SQUADS['leagues'].items():
+        sel = {'kind': 'league_squad', 'league': league}
+        ids = player_pools.pool_players(sel)
+        coverage = player_pools.squad_coverage(sel)
+        assert len(ids) == len(set(ids)) == len(data['players'])
+        assert all(CATALOG[r['id']]['name'] == r['catalog_name'] and CATALOG[r['id']]['era'] == 'current' for r in data['players'])
+        assert coverage['listed'] == coverage['matched'] + coverage['unmatched']
+        assert coverage['matched'] == len(ids)
+        assert sum(c['matched'] for c in coverage['clubs']) == len(ids)
+        assert sum(c['listed'] for c in coverage['clubs']) == coverage['listed']
+        assert player_pools.readiness(sel, 2)['goalkeepers'] > 0
+        all_ids.extend(ids)
+    assert len(all_ids) == len(set(all_ids))  # conflicting club listings are excluded
+    sel = {'kind':'league_squad','league':'La Liga'}
+    assert player_pools.roster_club(sel,'current-54') == 'Real Madrid'  # Bernardo Silva transfer
+    assert CATALOG['current-54']['club'] == 'Manchester City'  # snapshot is not overwritten
+    assert player_pools.roster_club(sel,'current-168') == 'Real Madrid'  # Dumfries
+    assert player_pools.roster_club(sel,'current-0') == 'Real Madrid'
+    assert not player_pools.contains({'room_pool':sel},'current-243')
+    assert player_pools.readiness(sel, 21)['enough_goalkeepers'] is False
+    for bad in [{'kind':'league_squad','league':[]}, {'kind':'league_squad','league':'bad'}, {'kind':'league_squad','league':'La Liga','extra':1}]:
+        with pytest.raises(PoolError): player_pools.pool_players(bad)
+    state=store.initial(); state['room_pool']=sel
+    ids=player_pools.pool_players(sel)
+    for n in range(2):
+        state['managers'][str(n)]={'id':str(n),'name':f'Manager {n}','club':f'Club {n}','budget':1000,'players':[]}
+    assert domain.eligible_auto_player(state) in ids
+    keepers=[pid for pid in ids if CATALOG[pid]['position']=='GK'][:4]
+    outfield=[pid for pid in ids if CATALOG[pid]['position']!='GK' and CATALOG[pid]['ovr']>70][:26]
+    for n,m in enumerate(state['managers'].values()):
+        m['players']=keepers[n*2:n*2+2]+outfield[n*13:n*13+13]
+    state['sold']=[{'player_id':pid} for m in state['managers'].values() for pid in m['players']]
+    assert all(pid in ids for row in domain.fill_plan(state) for pid in row['players'])
+    with pytest.raises(domain.RuleError): domain.nominate(state,'current-243')

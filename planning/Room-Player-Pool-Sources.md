@@ -11,7 +11,7 @@ The following leads do **not** establish a usable comprehensive current UCL appe
 - [FPL Core Insights](https://github.com/olbauday/FPL-Core-Insights) contains dated English FPL and competition match files, but it covers an FPL subset, contains zero-minute entries and combines external providers; reuse of a repository does not automatically establish underlying provider rights. Name-only matching to the catalog would be unreliable.
 - [open-matchday](https://github.com/oladeeayo/open-matchday) explicitly limits its compilation to informational, non-commercial use and says underlying provider terms still apply. It does not provide comprehensive player appearances.
 
-A limited UCL selection is now available as described below; complete UCL appearance data and current league rosters are not. No performance-based rating changes were made.
+A limited UCL selection and dated domestic squad snapshots are available as described below; neither is a comprehensive verified feed. No performance-based rating changes were made.
 
 ## UCL selection added (research cutoff 1 November 2026)
 
@@ -19,4 +19,36 @@ A limited UCL selection is now available as described below; complete UCL appear
 
 This is **not** an exhaustive season appearances dataset, full player roster, ranking, or independently verified minutes. It excludes non-starters except selected goalscorers, many unmatched names, and players absent that matchday, including notable UCL participants. Published starters could differ from actual minutes. Matchday evidence, not just employment at a qualifying club, is the basis for selection. Matches use names, club context, and research on transfers; identity remains approximate, especially across transfers and common names. Ambiguous names were omitted rather than force-matched. All ratings, faces, and displayed clubs still come from the existing FL26 snapshot and may be old; no current performance rating is claimed. There are 299 matched players, including 27 keepers, so at most 13 complete 16-player/two-keeper squads are possible even before auction losses, manager budgets or the force-fill rating cap. Pool readiness displays counts; it does not guarantee successful squad completion. Source coverage is static and does not update live. The previously mentioned UEFA leaderboard is a rolling article now updated beyond the research cutoff; later information was not used.
 
-Current domestic league rosters remain unavailable. Historical league options above remain explicitly labelled and are not 2026/27 squad membership. The FBref-derived five-league dataset investigated was used only as a research cross-check; no upstream statistics or dataset were redistributed, and its redistribution rights were not established.
+Historical league options above remain explicitly labelled and are not 2026/27 squad membership; the separate dated squad pools are described below. The FBref-derived five-league dataset investigated was used only as a research cross-check; no upstream statistics or dataset were redistributed, and its redistribution rights were not established.
+
+
+## Domestic squad pools — 2026/27
+
+The available league-squad pools are explicit player identity matches, **not** inferred from FL26 clubs or the historical club draw. The dated source is FootballSquads squad pages, captured 25 October 2026 at 12:49 UTC in [last-whistle commit 25e2cd2f54d77652a463da5a4ad38d028257afbc](https://github.com/GeKa121111/last-whistle/tree/25e2cd2f54d77652a463da5a4ad38d028257afbc). This third-party snapshot is not an official registration list, not live, and can contain stale transfers, loans, reserve/youth players or other errors. For official comparison see [LaLiga clubs](https://www.laliga.com/en-GB/laliga-easports/clubs), [Real Madrid squad](https://www.laliga.com/en-GB/clubs/real-madrid/squad), [LaLiga transfer news](https://www.laliga.com/en-GB/news/repasa-el-mercado-de-fichajes-de-laliga-ea-sports-2026-27), and the [Premier League 2026/27 squad numbers](https://www.premierleague.com/en/news/4725682/all-20-premier-league-clubs-squad-numbers-for-202627-season). These references are checks, not the dataset's roster source.
+
+Source of Material is http://www.footballsquads.com/. Material: © FootballSquads.com, 1999 -, All Rights Reserved. [FootballSquads terms](https://www.footballsquads.co.uk/tou.htm) permit non-commercial use with this credit; commercial use requires express permission. The downstream repository's license does not override these terms. Do not deploy commercially without permission or replace the data with a suitably licensed alternative.
+
+`data/league_squads_2026_27.json` holds each source club/page, listed counts, matched IDs, and excluded names/reasons; the organizer's pool setup exposes the coverage and goalkeeper counts. Matches require an exact normalized multiword name, matching nationality, compatible goalkeeper status, an age within two years, and a unique catalog candidate; a small explicit alias list is separately reviewed. Nationality/age can change or be inaccurate, names may collide, and even these matches can be wrong. Duplicate identity matches across different source squad listings are excluded from all pools because the current destination is uncertain. Short names, youngsters missing from FL26, mismatches and loans are not silently guessed. Some may be legitimate players; report and review them before refreshing. The original club is retained as catalog metadata while the snapshot's club is separate and used for league-pool search/display. Existing FL26 ages, ratings, positions and portraits are not refreshed. A pool's capacity counts do not guarantee that the fill algorithm can complete every roster under its budget and rating rules.
+
+To reproduce the matching, obtain `football-world-rosters.js` from the pinned commit into a local file, install `pycountry==26.2.16` in a maintenance environment, and run `python scripts/build_league_squads.py path/to/football-world-rosters.js`. The pinned source SHA-256 is `d006981a588e2ff6c319f850ce8897b0439169bf0d4ea3c2a65fc97f39436e56`. Review source, conflicts, transfers, aliases and rights before using an updated snapshot; update the pinned metadata and tests. Do not assume a new scrape has the same season or license.
+
+Coverage at the pinned snapshot (matched / listed, including goalkeepers):
+
+| League | Clubs | Matched | GKs | Excluded |
+| --- | ---: | ---: | ---: | ---: |
+| Premier League | 20 | 477 / 1057 | 63 | 580 |
+| Championship | 24 | 435 / 730 | 45 | 295 |
+| La Liga | 20 | 402 / 641 | 40 | 239 |
+| Segunda División | 22 | 297 / 673 | 27 | 376 |
+| Bundesliga | 18 | 287 / 528 | 31 | 241 |
+| 2. Bundesliga | 18 | 75 / 521 | 6 | 446 |
+| Serie A | 20 | 429 / 626 | 45 | 197 |
+| Serie B | 20 | 290 / 642 | 30 | 352 |
+| Ligue 1 | 18 | 292 / 504 | 31 | 212 |
+| Ligue 2 | 18 | 185 / 521 | 25 | 336 |
+| Primeira Liga | 18 | 241 / 526 | 29 | 285 |
+| Süper Lig | 18 | 250 / 504 | 20 | 254 |
+| Eredivisie | 18 | 249 / 539 | 29 | 290 |
+| Belgian Pro League | 18 | 210 / 523 | 21 | 313 |
+| Super League Greece | 14 | 126 / 452 | 11 | 326 |
+| Scottish Premiership | 12 | 166 / 363 | 16 | 197 |

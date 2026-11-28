@@ -395,7 +395,8 @@ async def room_pools(request: Request):
     if not store.room_context.get(): raise HTTPException(404)
     await current_user(request)
     s=store.read()
-    return {'countries':player_pools.available_countries(), 'historical_leagues':list(player_pools.LEAGUE_CLUBS), 'selection':s['room_pool'],
+    return {'countries':player_pools.available_countries(), 'historical_leagues':list(player_pools.LEAGUE_CLUBS), 'league_squads':list(player_pools.SQUAD_PLAYERS), 'selection':s['room_pool'],
+            'coverage':player_pools.squad_coverage(s['room_pool']),
             'readiness':player_pools.readiness(s['room_pool'],len(s['managers']))}
 
 @app.post('/api/room/pool')
@@ -568,6 +569,12 @@ async def manager_avatar(uid: str):
     manager_avatar_cache[uid]=(time.time()+60,None)
     return FileResponse('static/assets/silhouette.png', media_type='image/png', headers={'Cache-Control':'public, max-age=60'})
 
+def room_public_player(pid, selection):
+    result = public_player(pid)
+    if result:
+        result['roster_club'] = player_pools.roster_club(selection, pid)
+    return result
+
 @app.get('/api/players')
 async def players(q: str = '', era: str = '', position: str = '', nation: str = '', status: str = '', min_ovr: int = 0, max_age: int = 0, club: str = '', offset: int = 0, limit: int = 30):
     q=q.strip().casefold(); club=club.strip().casefold(); offset=max(0,offset); limit=min(60,max(1,limit))
@@ -576,7 +583,7 @@ async def players(q: str = '', era: str = '', position: str = '', nation: str = 
     if status not in ('','available','sold','skipped'): raise HTTPException(400,'Unknown player status.')
     event=store.read();sold={x['player_id'] for x in event['sold']};skipped=set(event['unsold'])-sold
     def matches(p):
-        pid=p['id']; name=str(p.get('name') or '').casefold(); pc=str(p.get('club') or '').casefold()
+        pid=p['id']; name=str(p.get('name') or '').casefold(); pc=str(player_pools.roster_club(event.get('room_pool'), pid) or p.get('club') or '').casefold()
         if event.get('room_pool') and not player_pools.contains(event,pid): return False
         if q and q not in name and q not in pc: return False
         if club and club not in pc: return False
@@ -594,18 +601,19 @@ async def players(q: str = '', era: str = '', position: str = '', nation: str = 
         return True
     items=[p for p in CATALOG.values() if matches(p)]
     items.sort(key=lambda p: (-int(p.get('ovr') or 0),p['name']))
-    return {'total':len(items),'players':[public_player(p['id']) for p in items[offset:offset+limit]],'nations':sorted({p.get('country') for p in CATALOG.values() if p.get('country')})}
+    return {'total':len(items),'players':[room_public_player(p['id'],event.get('room_pool')) for p in items[offset:offset+limit]],'nations':sorted({p.get('country') for p in CATALOG.values() if p.get('country')})}
 
 @app.get('/api/players/batch')
 async def player_batch(ids: str = ''):
     requested = ids.split(',') if ids else []
     if len(requested)>100: raise HTTPException(400,'At most 100 players per request.')
-    fields=('id','name','position','club','country','ovr','face','face_fallback','era','club_logo')
-    return [{k:p.get(k) for k in fields} for pid in requested if (p:=public_player(pid))]
+    fields=('id','name','position','club','country','ovr','face','face_fallback','era','club_logo','roster_club')
+    selection=store.read().get('room_pool')
+    return [{k:p.get(k) for k in fields} for pid in requested if (p:=room_public_player(pid,selection))]
 
 @app.get('/api/players/{pid}')
 async def player(pid: str):
-    p=public_player(pid)
+    p=room_public_player(pid,store.read().get('room_pool'))
     if not p: raise HTTPException(404,'Player not found.')
     return p
 
