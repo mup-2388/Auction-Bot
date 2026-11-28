@@ -1,0 +1,1813 @@
+{
+  "description": "Selected 2026/27 Champions League matchday 3 starters and reported goal leaders, matched to the historical FL26 catalog; not a complete appearance list.",
+  "as_of": "2026-10-25",
+  "matchday": "2026-10-20/21",
+  "sources": {
+    "lineups": "https://www.uefa.com/uefachampionsleague/news/02aa-21dd60778d8f-1ea14fd92256-1000--champions-league-starting-and-predicted-line-ups-matchday-3-/",
+    "scorers": "https://sportsdigest.in/uefa-champions-league-2026-27-top-scorers-and-most-assists/227354/"
+  },
+  "players": [
+    {
+      "id": "current-480",
+      "lineup_name": "Butez",
+      "ucl_club": "Como",
+      "catalog_name": "Jean Butez"
+    },
+    {
+      "id": "current-1006",
+      "lineup_name": "Yan Couto",
+      "ucl_club": "Como",
+      "catalog_name": "Yan Couto"
+    },
+    {
+      "id": "current-2408",
+      "lineup_name": "Ramón",
+      "ucl_club": "Como",
+      "catalog_name": "Jacobo Ramón"
+    },
+    {
+      "id": "current-1491",
+      "lineup_name": "Kempf",
+      "ucl_club": "Como",
+      "catalog_name": "Marc-Oliver Kempf"
+    },
+    {
+      "id": "current-7525",
+      "lineup_name": "Valle",
+      "ucl_club": "Como",
+      "catalog_name": "Álex Valle"
+    },
+    {
+      "id": "current-857",
+      "lineup_name": "Milla",
+      "ucl_club": "Como",
+      "catalog_name": "Luis Milla"
+    },
+    {
+      "id": "current-1486",
+      "lineup_name": "Perrone",
+      "ucl_club": "Como",
+      "catalog_name": "Máximo Perrone"
+    },
+    {
+      "id": "current-3208",
+      "lineup_name": "Da Cunha",
+      "ucl_club": "Como",
+      "catalog_name": "Lucas Da Cunha"
+    },
+    {
+      "id": "current-1070",
+      "lineup_name": "Paz",
+      "ucl_club": "Como",
+      "catalog_name": "Nico Paz"
+    },
+    {
+      "id": "current-2251",
+      "lineup_name": "Baturina",
+      "ucl_club": "Como",
+      "catalog_name": "Martin Baturina"
+    },
+    {
+      "id": "current-2302",
+      "lineup_name": "Douvikas",
+      "ucl_club": "Como",
+      "catalog_name": "Tasos Douvikas"
+    },
+    {
+      "id": "current-1448",
+      "lineup_name": "Lammens",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Senne Lammens"
+    },
+    {
+      "id": "current-567",
+      "lineup_name": "Dalot",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Diogo Dalot"
+    },
+    {
+      "id": "current-506",
+      "lineup_name": "Maguire",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Harry Maguire"
+    },
+    {
+      "id": "current-344",
+      "lineup_name": "De Ligt",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Matthijs de Ligt"
+    },
+    {
+      "id": "current-572",
+      "lineup_name": "Mazraoui",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Noussair Mazraoui"
+    },
+    {
+      "id": "current-1048",
+      "lineup_name": "Andrey Santos",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Andrey Santos"
+    },
+    {
+      "id": "current-281",
+      "lineup_name": "Tielemans",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Youri Tielemans"
+    },
+    {
+      "id": "current-191",
+      "lineup_name": "Matheus Cunha",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Matheus Cunha"
+    },
+    {
+      "id": "current-26",
+      "lineup_name": "Bruno Fernandes",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Bruno Fernandes"
+    },
+    {
+      "id": "current-566",
+      "lineup_name": "Mount",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Mason Mount"
+    },
+    {
+      "id": "current-104",
+      "lineup_name": "Mbeumo",
+      "ucl_club": "Manchester United",
+      "catalog_name": "Bryan Mbeumo"
+    },
+    {
+      "id": "current-1369",
+      "lineup_name": "Berke Özer",
+      "ucl_club": "Lille",
+      "catalog_name": "Berke Özer"
+    },
+    {
+      "id": "current-4533",
+      "lineup_name": "Ngoy",
+      "ucl_club": "Lille",
+      "catalog_name": "Nathan Ngoy"
+    },
+    {
+      "id": "current-1552",
+      "lineup_name": "Alexsandro",
+      "ucl_club": "Lille",
+      "catalog_name": "Alexsandro Ribeiro"
+    },
+    {
+      "id": "current-3858",
+      "lineup_name": "Verdonk",
+      "ucl_club": "Lille",
+      "catalog_name": "Calvin Verdonk"
+    },
+    {
+      "id": "current-4703",
+      "lineup_name": "Mukau",
+      "ucl_club": "Lille",
+      "catalog_name": "Ngal'ayel Mukau"
+    },
+    {
+      "id": "current-1181",
+      "lineup_name": "Bentaleb",
+      "ucl_club": "Lille",
+      "catalog_name": "Nabil Bentaleb"
+    },
+    {
+      "id": "current-440",
+      "lineup_name": "André",
+      "ucl_club": "Lille",
+      "catalog_name": "Benjamin André"
+    },
+    {
+      "id": "current-1435",
+      "lineup_name": "Bakwa",
+      "ucl_club": "Lille",
+      "catalog_name": "Dilane Bakwa"
+    },
+    {
+      "id": "current-1513",
+      "lineup_name": "Haraldsson",
+      "ucl_club": "Lille",
+      "catalog_name": "Hákon Haraldsson"
+    },
+    {
+      "id": "current-1280",
+      "lineup_name": "Sallai",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Roland Sallai"
+    },
+    {
+      "id": "current-300",
+      "lineup_name": "Sánchez",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Davinson Sánchez"
+    },
+    {
+      "id": "current-2257",
+      "lineup_name": "Jakobs",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Ismail Jakobs"
+    },
+    {
+      "id": "current-11247",
+      "lineup_name": "Batrakov",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Aleksey Batrakov"
+    },
+    {
+      "id": "current-315",
+      "lineup_name": "Torreira",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Lucas Torreira"
+    },
+    {
+      "id": "current-1327",
+      "lineup_name": "Gabriel Sara",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Gabriel Sara"
+    },
+    {
+      "id": "current-2081",
+      "lineup_name": "Yunus Akgün",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Yunus Akgün"
+    },
+    {
+      "id": "current-63",
+      "lineup_name": "Osimhen",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Victor Osimhen"
+    },
+    {
+      "id": "current-647",
+      "lineup_name": "Barış Alper Yılmaz",
+      "ucl_club": "Galatasaray",
+      "catalog_name": "Barış Alper Yılmaz"
+    },
+    {
+      "id": "current-1451",
+      "lineup_name": "Suzuki",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Zion Suzuki"
+    },
+    {
+      "id": "current-392",
+      "lineup_name": "João Gomes",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "João Gomes"
+    },
+    {
+      "id": "current-819",
+      "lineup_name": "Lindelöf",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Victor Lindelöf"
+    },
+    {
+      "id": "current-350",
+      "lineup_name": "Pau Torres",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Pau Torres"
+    },
+    {
+      "id": "current-752",
+      "lineup_name": "Mings",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Tyrone Mings"
+    },
+    {
+      "id": "current-336",
+      "lineup_name": "McGinn",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "John McGinn"
+    },
+    {
+      "id": "current-1133",
+      "lineup_name": "Barkley",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Ross Barkley"
+    },
+    {
+      "id": "current-7723",
+      "lineup_name": "Alysson",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Alysson Edward"
+    },
+    {
+      "id": "current-810",
+      "lineup_name": "Buendía",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Emiliano Buendía"
+    },
+    {
+      "id": "current-6265",
+      "lineup_name": "Mbaye",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Ibrahim Mbaye"
+    },
+    {
+      "id": "current-225",
+      "lineup_name": "Jackson",
+      "ucl_club": "Aston Villa",
+      "catalog_name": "Nicolas Jackson"
+    },
+    {
+      "id": "current-45",
+      "lineup_name": "Sommer",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Yann Sommer"
+    },
+    {
+      "id": "current-7577",
+      "lineup_name": "Sabbe",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Kyriani Sabbe"
+    },
+    {
+      "id": "current-4694",
+      "lineup_name": "Spileers",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Jorne Spileers"
+    },
+    {
+      "id": "current-848",
+      "lineup_name": "Mechele",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Brandon Mechele"
+    },
+    {
+      "id": "current-9942",
+      "lineup_name": "Seys",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Joaquin Seys"
+    },
+    {
+      "id": "current-4575",
+      "lineup_name": "Lemaréchal",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Félix Lemaréchal"
+    },
+    {
+      "id": "current-849",
+      "lineup_name": "Vanaken",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Hans Vanaken"
+    },
+    {
+      "id": "current-6191",
+      "lineup_name": "Carlos Forbs",
+      "ucl_club": "Club Brugge",
+      "catalog_name": "Carlos Forbs"
+    },
+    {
+      "id": "current-3487",
+      "lineup_name": "Risser",
+      "ucl_club": "Lens",
+      "catalog_name": "Robin Risser"
+    },
+    {
+      "id": "current-1207",
+      "lineup_name": "Aguilar",
+      "ucl_club": "Lens",
+      "catalog_name": "Ruben Aguilar"
+    },
+    {
+      "id": "current-3570",
+      "lineup_name": "Baidoo",
+      "ucl_club": "Lens",
+      "catalog_name": "Samson Baidoo"
+    },
+    {
+      "id": "current-1817",
+      "lineup_name": "Udol",
+      "ucl_club": "Lens",
+      "catalog_name": "Matthieu Udol"
+    },
+    {
+      "id": "current-3151",
+      "lineup_name": "Abdulhamid",
+      "ucl_club": "Lens",
+      "catalog_name": "Saud Abdulhamid"
+    },
+    {
+      "id": "current-941",
+      "lineup_name": "Haidara",
+      "ucl_club": "Lens",
+      "catalog_name": "Amadou Haïdara"
+    },
+    {
+      "id": "current-3499",
+      "lineup_name": "Skóraś",
+      "ucl_club": "Lens",
+      "catalog_name": "Michal Skóraś"
+    },
+    {
+      "id": "current-3563",
+      "lineup_name": "Ivanović",
+      "ucl_club": "Lens",
+      "catalog_name": "Franjo Ivanović"
+    },
+    {
+      "id": "current-22",
+      "lineup_name": "Neuer",
+      "ucl_club": "Bayern",
+      "catalog_name": "Manuel Neuer"
+    },
+    {
+      "id": "current-185",
+      "lineup_name": "Laimer",
+      "ucl_club": "Bayern",
+      "catalog_name": "Konrad Laimer"
+    },
+    {
+      "id": "current-100",
+      "lineup_name": "Upamecano",
+      "ucl_club": "Bayern",
+      "catalog_name": "Dayot Upamecano"
+    },
+    {
+      "id": "current-105",
+      "lineup_name": "Minjae Kim",
+      "ucl_club": "Bayern",
+      "catalog_name": "Kim Min-Jae"
+    },
+    {
+      "id": "current-1050",
+      "lineup_name": "Stanišić",
+      "ucl_club": "Bayern",
+      "catalog_name": "Josip Stanišić"
+    },
+    {
+      "id": "current-424",
+      "lineup_name": "Pavlović",
+      "ucl_club": "Bayern",
+      "catalog_name": "Aleksandar Pavlović"
+    },
+    {
+      "id": "current-76",
+      "lineup_name": "Gnabry",
+      "ucl_club": "Bayern",
+      "catalog_name": "Serge Gnabry"
+    },
+    {
+      "id": "current-3329",
+      "lineup_name": "Saibari",
+      "ucl_club": "Bayern",
+      "catalog_name": "Ismael Saibari"
+    },
+    {
+      "id": "current-112",
+      "lineup_name": "Davies",
+      "ucl_club": "Bayern",
+      "catalog_name": "Alphonso Davies"
+    },
+    {
+      "id": "current-4",
+      "lineup_name": "Kane",
+      "ucl_club": "Bayern",
+      "catalog_name": "Harry Kane"
+    },
+    {
+      "id": "current-27",
+      "lineup_name": "Raya",
+      "ucl_club": "Arsenal",
+      "catalog_name": "David Raya"
+    },
+    {
+      "id": "current-64",
+      "lineup_name": "Timber",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Jurriën Timber"
+    },
+    {
+      "id": "current-329",
+      "lineup_name": "Konsa",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Ezri Konsa"
+    },
+    {
+      "id": "current-15",
+      "lineup_name": "Gabriel",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Gabriel Magalhães"
+    },
+    {
+      "id": "current-391",
+      "lineup_name": "Calafiori",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Riccardo Calafiori"
+    },
+    {
+      "id": "current-182",
+      "lineup_name": "Bruno Guimarães",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Bruno Guimarães"
+    },
+    {
+      "id": "current-13",
+      "lineup_name": "Rice",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Declan Rice"
+    },
+    {
+      "id": "current-29",
+      "lineup_name": "Ødegaard",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Martin Ødegaard"
+    },
+    {
+      "id": "current-219",
+      "lineup_name": "Madueke",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Noni Madueke"
+    },
+    {
+      "id": "current-17",
+      "lineup_name": "Saka",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Bukayo Saka"
+    },
+    {
+      "id": "current-95",
+      "lineup_name": "Havertz",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Kai Havertz"
+    },
+    {
+      "id": "current-1275",
+      "lineup_name": "J Martínez",
+      "ucl_club": "Inter",
+      "catalog_name": "Josep Martínez"
+    },
+    {
+      "id": "current-585",
+      "lineup_name": "Carlos Augusto",
+      "ucl_club": "Inter",
+      "catalog_name": "Carlos Augusto"
+    },
+    {
+      "id": "current-89",
+      "lineup_name": "Akanji",
+      "ucl_club": "Inter",
+      "catalog_name": "Manuel Akanji"
+    },
+    {
+      "id": "current-96",
+      "lineup_name": "Bastoni",
+      "ucl_club": "Inter",
+      "catalog_name": "Alessandro Bastoni"
+    },
+    {
+      "id": "current-210",
+      "lineup_name": "Spence",
+      "ucl_club": "Inter",
+      "catalog_name": "Djed Spence"
+    },
+    {
+      "id": "current-53",
+      "lineup_name": "Barella",
+      "ucl_club": "Inter",
+      "catalog_name": "Nicolò Barella"
+    },
+    {
+      "id": "current-51",
+      "lineup_name": "Hakan Çalhanoğlu",
+      "ucl_club": "Inter",
+      "catalog_name": "Hakan Çalhanoğlu"
+    },
+    {
+      "id": "current-2398",
+      "lineup_name": "Sučić",
+      "ucl_club": "Inter",
+      "catalog_name": "Petar Sučić"
+    },
+    {
+      "id": "current-87",
+      "lineup_name": "Dimarco",
+      "ucl_club": "Inter",
+      "catalog_name": "Federico Dimarco"
+    },
+    {
+      "id": "current-1484",
+      "lineup_name": "Bonny",
+      "ucl_club": "Inter",
+      "catalog_name": "Ange-Yoan Bonny"
+    },
+    {
+      "id": "current-88",
+      "lineup_name": "Thuram",
+      "ucl_club": "Inter",
+      "catalog_name": "Marcus Thuram"
+    },
+    {
+      "id": "current-4536",
+      "lineup_name": "Riznyk",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Dmytro Riznyk"
+    },
+    {
+      "id": "current-5835",
+      "lineup_name": "Vinícius Tobías",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Vinícius Tobías"
+    },
+    {
+      "id": "current-3141",
+      "lineup_name": "Bondar",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Valeriy Bondar"
+    },
+    {
+      "id": "current-8798",
+      "lineup_name": "Alisson Santana",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Alisson Santana"
+    },
+    {
+      "id": "current-4508",
+      "lineup_name": "Marlon Gomes",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Marlon Gomes"
+    },
+    {
+      "id": "current-10873",
+      "lineup_name": "Kauã Elias",
+      "ucl_club": "Shakhtar",
+      "catalog_name": "Kauã Elias"
+    },
+    {
+      "id": "current-2",
+      "lineup_name": "Courtois",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Thibaut Courtois"
+    },
+    {
+      "id": "current-34",
+      "lineup_name": "Valverde",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Federico Valverde"
+    },
+    {
+      "id": "current-240",
+      "lineup_name": "Huijsen",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Dean Huijsen"
+    },
+    {
+      "id": "current-30",
+      "lineup_name": "Rüdiger",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Antonio Rüdiger"
+    },
+    {
+      "id": "current-420",
+      "lineup_name": "Carreras",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Álvaro Carreras"
+    },
+    {
+      "id": "current-54",
+      "lineup_name": "Bernardo Silva",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Bernardo Silva"
+    },
+    {
+      "id": "current-214",
+      "lineup_name": "Camavinga",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Eduardo Camavinga"
+    },
+    {
+      "id": "current-8",
+      "lineup_name": "Bellingham",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Jude Bellingham"
+    },
+    {
+      "id": "current-227",
+      "lineup_name": "Arda Güler",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Arda Güler"
+    },
+    {
+      "id": "current-1",
+      "lineup_name": "Vinícius Júnior",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Vinícius Júnior"
+    },
+    {
+      "id": "current-0",
+      "lineup_name": "Mbappé",
+      "ucl_club": "Real Madrid",
+      "catalog_name": "Kylian Mbappé"
+    },
+    {
+      "id": "current-2098",
+      "lineup_name": "Vandevoordt",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Maarten Vandevoordt"
+    },
+    {
+      "id": "current-1494",
+      "lineup_name": "Baku",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Ridle Baku"
+    },
+    {
+      "id": "current-99",
+      "lineup_name": "Orbán",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Willi Orbán"
+    },
+    {
+      "id": "current-1510",
+      "lineup_name": "Lukeba",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Castello Lukeba"
+    },
+    {
+      "id": "current-411",
+      "lineup_name": "Raum",
+      "ucl_club": "Leipzig",
+      "catalog_name": "David Raum"
+    },
+    {
+      "id": "current-2298",
+      "lineup_name": "Seiwald",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Nicolas Seiwald"
+    },
+    {
+      "id": "current-2319",
+      "lineup_name": "El Aynaoui",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Neil El Aynaoui"
+    },
+    {
+      "id": "current-1592",
+      "lineup_name": "Gruda",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Brajan Gruda"
+    },
+    {
+      "id": "current-319",
+      "lineup_name": "Nkunku",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Christopher Nkunku"
+    },
+    {
+      "id": "current-1533",
+      "lineup_name": "Nusa",
+      "ucl_club": "Leipzig",
+      "catalog_name": "Antonio Nusa"
+    },
+    {
+      "id": "current-202",
+      "lineup_name": "Vallés",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Álvaro Vallés"
+    },
+    {
+      "id": "current-2617",
+      "lineup_name": "Bellerín",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Héctor Bellerín"
+    },
+    {
+      "id": "current-1122",
+      "lineup_name": "Bartra",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Marc Bartra"
+    },
+    {
+      "id": "current-1449",
+      "lineup_name": "Natan",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Natan"
+    },
+    {
+      "id": "current-830",
+      "lineup_name": "Fornals",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Pablo Fornals"
+    },
+    {
+      "id": "current-129",
+      "lineup_name": "Isco",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Isco"
+    },
+    {
+      "id": "current-1282",
+      "lineup_name": "Roca",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Marc Roca"
+    },
+    {
+      "id": "current-3200",
+      "lineup_name": "Parrott",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Troy Parrott"
+    },
+    {
+      "id": "current-1534",
+      "lineup_name": "Ezzalzouli",
+      "ucl_club": "Real Betis",
+      "catalog_name": "Abde Ezzalzouli"
+    },
+    {
+      "id": "current-6116",
+      "lineup_name": "Read",
+      "ucl_club": "Feyenoord",
+      "catalog_name": "Givairo Read"
+    },
+    {
+      "id": "current-1220",
+      "lineup_name": "St. Juste",
+      "ucl_club": "Feyenoord",
+      "catalog_name": "Jerry St. Juste"
+    },
+    {
+      "id": "current-8496",
+      "lineup_name": "Targhalline",
+      "ucl_club": "Feyenoord",
+      "catalog_name": "Oussama Targhalline"
+    },
+    {
+      "id": "current-3550",
+      "lineup_name": "Moussa",
+      "ucl_club": "Feyenoord",
+      "catalog_name": "Anis Hadj-Moussa"
+    },
+    {
+      "id": "current-7327",
+      "lineup_name": "Valente",
+      "ucl_club": "Feyenoord",
+      "catalog_name": "Luciano Valente"
+    },
+    {
+      "id": "current-8616",
+      "lineup_name": "Kaique Pereira",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Kaique Pereira"
+    },
+    {
+      "id": "current-3451",
+      "lineup_name": "Fresneda",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Iván Fresneda"
+    },
+    {
+      "id": "current-991",
+      "lineup_name": "Eduardo Quaresma",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Eduardo Quaresma"
+    },
+    {
+      "id": "current-628",
+      "lineup_name": "Gonçalo Inácio",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Gonçalo Inácio"
+    },
+    {
+      "id": "current-1058",
+      "lineup_name": "Araújo",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Maximiliano Araújo"
+    },
+    {
+      "id": "current-2361",
+      "lineup_name": "Sergi Altimira",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Sergi Altimira"
+    },
+    {
+      "id": "current-11781",
+      "lineup_name": "João Simões",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "João Simões"
+    },
+    {
+      "id": "current-1529",
+      "lineup_name": "Catamo",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Geny Catamo"
+    },
+    {
+      "id": "current-1367",
+      "lineup_name": "Suárez",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Luis Suárez"
+    },
+    {
+      "id": "current-8922",
+      "lineup_name": "Irankunda",
+      "ucl_club": "Sporting CP",
+      "catalog_name": "Nestory Irankunda"
+    },
+    {
+      "id": "current-11217",
+      "lineup_name": "Jungwirth",
+      "ucl_club": "LASK",
+      "catalog_name": "Lukas Jungwirth"
+    },
+    {
+      "id": "current-8266",
+      "lineup_name": "Jørgensen",
+      "ucl_club": "LASK",
+      "catalog_name": "Kasper Jørgensen"
+    },
+    {
+      "id": "current-5799",
+      "lineup_name": "Mbuyamba",
+      "ucl_club": "LASK",
+      "catalog_name": "Xavier Mbuyamba"
+    },
+    {
+      "id": "current-4541",
+      "lineup_name": "Andrade",
+      "ucl_club": "LASK",
+      "catalog_name": "Andrés Andrade"
+    },
+    {
+      "id": "current-10316",
+      "lineup_name": "Horvath",
+      "ucl_club": "LASK",
+      "catalog_name": "Sascha Horvath"
+    },
+    {
+      "id": "current-1492",
+      "lineup_name": "Kalajdzic",
+      "ucl_club": "LASK",
+      "catalog_name": "Saša Kalajdžić"
+    },
+    {
+      "id": "current-47",
+      "lineup_name": "Ederson",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Ederson Moraes"
+    },
+    {
+      "id": "current-815",
+      "lineup_name": "Nélson Semedo",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Nélson Semedo"
+    },
+    {
+      "id": "current-332",
+      "lineup_name": "Škriniar",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Milan Škriniar"
+    },
+    {
+      "id": "current-143",
+      "lineup_name": "Aké",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Nathan Aké"
+    },
+    {
+      "id": "current-3414",
+      "lineup_name": "Brown",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Archie Brown"
+    },
+    {
+      "id": "current-349",
+      "lineup_name": "Guendouzi",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Mattéo Guendouzi"
+    },
+    {
+      "id": "current-78",
+      "lineup_name": "Kanté",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "N'Golo Kanté"
+    },
+    {
+      "id": "current-631",
+      "lineup_name": "Kerem Aktürkoğlu",
+      "ucl_club": "Fenerbahçe",
+      "catalog_name": "Kerem Aktürkoğlu"
+    },
+    {
+      "id": "current-66",
+      "lineup_name": "Kobel",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Gregor Kobel"
+    },
+    {
+      "id": "current-120",
+      "lineup_name": "Schlotterbeck",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Nico Schlotterbeck"
+    },
+    {
+      "id": "current-405",
+      "lineup_name": "Anton",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Waldemar Anton"
+    },
+    {
+      "id": "current-501",
+      "lineup_name": "Bensebaini",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Ramy Bensebaini"
+    },
+    {
+      "id": "current-409",
+      "lineup_name": "Ryerson",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Julian Ryerson"
+    },
+    {
+      "id": "current-2281",
+      "lineup_name": "Chukwuemeka",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Carney Chukwuemeka"
+    },
+    {
+      "id": "current-1466",
+      "lineup_name": "Svensson",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Daniel Svensson"
+    },
+    {
+      "id": "current-1438",
+      "lineup_name": "Fábio Silva",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Fábio Silva"
+    },
+    {
+      "id": "current-601",
+      "lineup_name": "Nmecha",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Felix Nmecha"
+    },
+    {
+      "id": "current-28",
+      "lineup_name": "Guirassy",
+      "ucl_club": "Dortmund",
+      "catalog_name": "Serhou Guirassy"
+    },
+    {
+      "id": "current-1204",
+      "lineup_name": "Gollini",
+      "ucl_club": "Roma",
+      "catalog_name": "Pierluigi Gollini"
+    },
+    {
+      "id": "current-3536",
+      "lineup_name": "Ghilardi",
+      "ucl_club": "Roma",
+      "catalog_name": "Daniele Ghilardi"
+    },
+    {
+      "id": "current-322",
+      "lineup_name": "Hermoso",
+      "ucl_club": "Roma",
+      "catalog_name": "Mario Hermoso"
+    },
+    {
+      "id": "current-7619",
+      "lineup_name": "Pisilli",
+      "ucl_club": "Roma",
+      "catalog_name": "Niccolò Pisilli"
+    },
+    {
+      "id": "current-1062",
+      "lineup_name": "Wesley França",
+      "ucl_club": "Roma",
+      "catalog_name": "Wesley França"
+    },
+    {
+      "id": "current-895",
+      "lineup_name": "Malen",
+      "ucl_club": "Roma",
+      "catalog_name": "Donyell Malen"
+    },
+    {
+      "id": "current-314",
+      "lineup_name": "Pellegrini",
+      "ucl_club": "Roma",
+      "catalog_name": "Lorenzo Pellegrini"
+    },
+    {
+      "id": "current-213",
+      "lineup_name": "Diogo Costa",
+      "ucl_club": "Porto",
+      "catalog_name": "Diogo Costa"
+    },
+    {
+      "id": "current-7549",
+      "lineup_name": "Alberto Costa",
+      "ucl_club": "Porto",
+      "catalog_name": "Alberto Costa"
+    },
+    {
+      "id": "current-1961",
+      "lineup_name": "Bednarek",
+      "ucl_club": "Porto",
+      "catalog_name": "Jan Bednarek"
+    },
+    {
+      "id": "current-416",
+      "lineup_name": "Kiwior",
+      "ucl_club": "Porto",
+      "catalog_name": "Jakub Kiwior"
+    },
+    {
+      "id": "current-5492",
+      "lineup_name": "Sanusi",
+      "ucl_club": "Porto",
+      "catalog_name": "Zaidu Sanusi"
+    },
+    {
+      "id": "current-6203",
+      "lineup_name": "Froholdt",
+      "ucl_club": "Porto",
+      "catalog_name": "Victor Froholdt"
+    },
+    {
+      "id": "current-2876",
+      "lineup_name": "Rosario",
+      "ucl_club": "Porto",
+      "catalog_name": "Pablo Rosario"
+    },
+    {
+      "id": "current-919",
+      "lineup_name": "Pepê",
+      "ucl_club": "Porto",
+      "catalog_name": "Pepê"
+    },
+    {
+      "id": "current-2092",
+      "lineup_name": "Kovář",
+      "ucl_club": "PSV",
+      "catalog_name": "Matěj Kovář"
+    },
+    {
+      "id": "current-1424",
+      "lineup_name": "Dest",
+      "ucl_club": "PSV",
+      "catalog_name": "Sergiño Dest"
+    },
+    {
+      "id": "current-568",
+      "lineup_name": "Geertruida",
+      "ucl_club": "PSV",
+      "catalog_name": "Lutsharel Geertruida"
+    },
+    {
+      "id": "current-3543",
+      "lineup_name": "Gasiorowski",
+      "ucl_club": "PSV",
+      "catalog_name": "Yarek Gasiorowski"
+    },
+    {
+      "id": "current-865",
+      "lineup_name": "Til",
+      "ucl_club": "PSV",
+      "catalog_name": "Guus Til"
+    },
+    {
+      "id": "current-2954",
+      "lineup_name": "Mauro Júnior",
+      "ucl_club": "PSV",
+      "catalog_name": "Mauro Júnior"
+    },
+    {
+      "id": "current-4672",
+      "lineup_name": "Bajraktarević",
+      "ucl_club": "PSV",
+      "catalog_name": "Esmir Bajraktarević"
+    },
+    {
+      "id": "current-1093",
+      "lineup_name": "Perišić",
+      "ucl_club": "PSV",
+      "catalog_name": "Ivan Perišić"
+    },
+    {
+      "id": "current-3",
+      "lineup_name": "Van Dijk",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Virgil van Dijk"
+    },
+    {
+      "id": "current-61",
+      "lineup_name": "Mac Allister",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Alexis Mac Allister"
+    },
+    {
+      "id": "current-10964",
+      "lineup_name": "Nyoni",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Trey Nyoni"
+    },
+    {
+      "id": "current-109",
+      "lineup_name": "Gravenberch",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Ryan Gravenberch"
+    },
+    {
+      "id": "current-198",
+      "lineup_name": "Gakpo",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Cody Gakpo"
+    },
+    {
+      "id": "current-6277",
+      "lineup_name": "Ngumoha",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Rio Ngumoha"
+    },
+    {
+      "id": "current-124",
+      "lineup_name": "Gulácsi",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Péter Gulácsi"
+    },
+    {
+      "id": "current-2399",
+      "lineup_name": "Mouriño",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Santiago Mouriño"
+    },
+    {
+      "id": "current-6195",
+      "lineup_name": "Pau Navarro",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Pau Navarro"
+    },
+    {
+      "id": "current-1554",
+      "lineup_name": "Renato Veiga",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Renato Veiga"
+    },
+    {
+      "id": "current-645",
+      "lineup_name": "Sergi Cardona",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Sergi Cardona"
+    },
+    {
+      "id": "current-867",
+      "lineup_name": "Santi Comesaña",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Santi Comesaña"
+    },
+    {
+      "id": "current-887",
+      "lineup_name": "Gueye",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Pape Gueye"
+    },
+    {
+      "id": "current-5892",
+      "lineup_name": "Saliba",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Nathan Saliba"
+    },
+    {
+      "id": "current-1045",
+      "lineup_name": "Buchanan",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Tajon Buchanan"
+    },
+    {
+      "id": "current-1446",
+      "lineup_name": "Mikautadze",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Georges Mikautadze"
+    },
+    {
+      "id": "current-1028",
+      "lineup_name": "Alberto Moleiro",
+      "ucl_club": "Villarreal",
+      "catalog_name": "Alberto Moleiro"
+    },
+    {
+      "id": "current-12",
+      "lineup_name": "Donnarumma",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Gianluigi Donnarumma"
+    },
+    {
+      "id": "current-1072",
+      "lineup_name": "Lewis",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Rico Lewis"
+    },
+    {
+      "id": "current-1078",
+      "lineup_name": "Khusanov",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Abdukodir Khusanov"
+    },
+    {
+      "id": "current-32",
+      "lineup_name": "Rúben Dias",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Rúben Dias"
+    },
+    {
+      "id": "current-217",
+      "lineup_name": "Gvardiol",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Joško Gvardiol"
+    },
+    {
+      "id": "current-401",
+      "lineup_name": "Anderson",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Elliot Anderson"
+    },
+    {
+      "id": "current-111",
+      "lineup_name": "Fernández",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Enzo Fernández"
+    },
+    {
+      "id": "current-390",
+      "lineup_name": "Cherki",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Rayan Cherki"
+    },
+    {
+      "id": "current-60",
+      "lineup_name": "Foden",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Phil Foden"
+    },
+    {
+      "id": "current-6457",
+      "lineup_name": "Brignoli",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Alberto Brignoli"
+    },
+    {
+      "id": "current-5760",
+      "lineup_name": "Rota",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Lazaros Rota"
+    },
+    {
+      "id": "current-2729",
+      "lineup_name": "Moukoudi",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Harold Moukoudi"
+    },
+    {
+      "id": "current-2223",
+      "lineup_name": "Relvas",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Filipe Relvas"
+    },
+    {
+      "id": "current-9083",
+      "lineup_name": "Pilios",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Stavros Pilios"
+    },
+    {
+      "id": "current-1938",
+      "lineup_name": "Marin",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Răzvan Marin"
+    },
+    {
+      "id": "current-713",
+      "lineup_name": "João Mário",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "João Mário"
+    },
+    {
+      "id": "current-7627",
+      "lineup_name": "Varga",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Barnabás Varga"
+    },
+    {
+      "id": "current-840",
+      "lineup_name": "Jović",
+      "ucl_club": "AEK Athens",
+      "catalog_name": "Luka Jović"
+    },
+    {
+      "id": "current-579",
+      "lineup_name": "Safonov",
+      "ucl_club": "Paris",
+      "catalog_name": "Matvey Safonov"
+    },
+    {
+      "id": "current-35",
+      "lineup_name": "Hakimi",
+      "ucl_club": "Paris",
+      "catalog_name": "Achraf Hakimi"
+    },
+    {
+      "id": "current-25",
+      "lineup_name": "Marquinhos",
+      "ucl_club": "Paris",
+      "catalog_name": "Marquinhos"
+    },
+    {
+      "id": "current-69",
+      "lineup_name": "Pacho",
+      "ucl_club": "Paris",
+      "catalog_name": "Willian Pacho"
+    },
+    {
+      "id": "current-153",
+      "lineup_name": "Hernández",
+      "ucl_club": "Paris",
+      "catalog_name": "Lucas Hernandez"
+    },
+    {
+      "id": "current-123",
+      "lineup_name": "João Neves",
+      "ucl_club": "Paris",
+      "catalog_name": "João Neves"
+    },
+    {
+      "id": "current-19",
+      "lineup_name": "Vitinha",
+      "ucl_club": "Paris",
+      "catalog_name": "Vitinha"
+    },
+    {
+      "id": "current-55",
+      "lineup_name": "Fabián Ruiz",
+      "ucl_club": "Paris",
+      "catalog_name": "Fabián Ruiz"
+    },
+    {
+      "id": "current-122",
+      "lineup_name": "Doué",
+      "ucl_club": "Paris",
+      "catalog_name": "Désiré Doué"
+    },
+    {
+      "id": "current-5",
+      "lineup_name": "Dembélé",
+      "ucl_club": "Paris",
+      "catalog_name": "Ousmane Dembélé"
+    },
+    {
+      "id": "current-39",
+      "lineup_name": "Kvaratskhelia",
+      "ucl_club": "Paris",
+      "catalog_name": "K. Kvaratskhelia"
+    },
+    {
+      "id": "current-226",
+      "lineup_name": "Joan García",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Joan García"
+    },
+    {
+      "id": "current-11902",
+      "lineup_name": "Espart",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Xavi Espart"
+    },
+    {
+      "id": "current-241",
+      "lineup_name": "Cubarsí",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Pau Cubarsí"
+    },
+    {
+      "id": "current-1460",
+      "lineup_name": "Gerard Martín",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Gerard Martín"
+    },
+    {
+      "id": "current-141",
+      "lineup_name": "João Cancelo",
+      "ucl_club": "Barcelona",
+      "catalog_name": "João Cancelo"
+    },
+    {
+      "id": "current-2413",
+      "lineup_name": "Bernal",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Marc Bernal"
+    },
+    {
+      "id": "current-18",
+      "lineup_name": "Pedri",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Pedri"
+    },
+    {
+      "id": "current-21",
+      "lineup_name": "Yamal",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Lamine Yamal"
+    },
+    {
+      "id": "current-165",
+      "lineup_name": "Olmo",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Dani Olmo"
+    },
+    {
+      "id": "current-196",
+      "lineup_name": "Gordon",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Anthony Gordon"
+    },
+    {
+      "id": "current-6",
+      "lineup_name": "Raphinha",
+      "ucl_club": "Barcelona",
+      "catalog_name": "Raphinha"
+    },
+    {
+      "id": "current-299",
+      "lineup_name": "Meret",
+      "ucl_club": "Napoli",
+      "catalog_name": "Alex Meret"
+    },
+    {
+      "id": "current-181",
+      "lineup_name": "Di Lorenzo",
+      "ucl_club": "Napoli",
+      "catalog_name": "Giovanni Di Lorenzo"
+    },
+    {
+      "id": "current-328",
+      "lineup_name": "Rrahmani",
+      "ucl_club": "Napoli",
+      "catalog_name": "Amir Rrahmani"
+    },
+    {
+      "id": "current-2340",
+      "lineup_name": "Rafa Marin",
+      "ucl_club": "Napoli",
+      "catalog_name": "Rafa Marín"
+    },
+    {
+      "id": "current-475",
+      "lineup_name": "Spinazzola",
+      "ucl_club": "Napoli",
+      "catalog_name": "Leonardo Spinazzola"
+    },
+    {
+      "id": "current-157",
+      "lineup_name": "Anguissa",
+      "ucl_club": "Napoli",
+      "catalog_name": "Frank Anguissa"
+    },
+    {
+      "id": "current-46",
+      "lineup_name": "De Bruyne",
+      "ucl_club": "Napoli",
+      "catalog_name": "Kevin De Bruyne"
+    },
+    {
+      "id": "current-98",
+      "lineup_name": "McTominay",
+      "ucl_club": "Napoli",
+      "catalog_name": "Scott McTominay"
+    },
+    {
+      "id": "current-149",
+      "lineup_name": "Politano",
+      "ucl_club": "Napoli",
+      "catalog_name": "Matteo Politano"
+    },
+    {
+      "id": "current-1036",
+      "lineup_name": "Højlund",
+      "ucl_club": "Napoli",
+      "catalog_name": "Rasmus Højlund"
+    },
+    {
+      "id": "current-939",
+      "lineup_name": "Lang",
+      "ucl_club": "Napoli",
+      "catalog_name": "Noa Lang"
+    },
+    {
+      "id": "current-9125",
+      "lineup_name": "Gundersen",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Jostein Gundersen"
+    },
+    {
+      "id": "current-11208",
+      "lineup_name": "Bjørtuft",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Odin Bjørtuft"
+    },
+    {
+      "id": "current-5962",
+      "lineup_name": "Bjørkan",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Fredrik Bjørkan"
+    },
+    {
+      "id": "current-3394",
+      "lineup_name": "Berg",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Patrick Berg"
+    },
+    {
+      "id": "current-10328",
+      "lineup_name": "Blomberg",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Ole Blomberg"
+    },
+    {
+      "id": "current-4449",
+      "lineup_name": "Hauge",
+      "ucl_club": "Bodø/Glimt",
+      "catalog_name": "Jens Hauge"
+    },
+    {
+      "id": "current-4970",
+      "lineup_name": "Vagnoman",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Josha Vagnoman"
+    },
+    {
+      "id": "current-5322",
+      "lineup_name": "Chabot",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Julian Chabot"
+    },
+    {
+      "id": "current-5665",
+      "lineup_name": "Hendriks",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Ramon Hendriks"
+    },
+    {
+      "id": "current-636",
+      "lineup_name": "Mittelstädt",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Maximilian Mittelstadt"
+    },
+    {
+      "id": "current-4912",
+      "lineup_name": "Prömel",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Grischa Prömel"
+    },
+    {
+      "id": "current-383",
+      "lineup_name": "Stiller",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Angelo Stiller"
+    },
+    {
+      "id": "current-660",
+      "lineup_name": "Führich",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Chris Führich"
+    },
+    {
+      "id": "current-3460",
+      "lineup_name": "El Khannouss",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Bilal El Khannouss"
+    },
+    {
+      "id": "current-1517",
+      "lineup_name": "Leweling",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Jamie Leweling"
+    },
+    {
+      "id": "current-234",
+      "lineup_name": "Undav",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Deniz Undav"
+    },
+    {
+      "id": "current-24",
+      "lineup_name": "Oblak",
+      "ucl_club": "Atleti",
+      "catalog_name": "Jan Oblak"
+    },
+    {
+      "id": "current-82",
+      "lineup_name": "Llorente",
+      "ucl_club": "Atleti",
+      "catalog_name": "Marcos Llorente"
+    },
+    {
+      "id": "current-1544",
+      "lineup_name": "Marc Pubill",
+      "ucl_club": "Atleti",
+      "catalog_name": "Marc Pubill"
+    },
+    {
+      "id": "current-951",
+      "lineup_name": "Hancko",
+      "ucl_club": "Atleti",
+      "catalog_name": "Dávid Hancko"
+    },
+    {
+      "id": "current-151",
+      "lineup_name": "Grimaldo",
+      "ucl_club": "Atleti",
+      "catalog_name": "Alejandro Grimaldo"
+    },
+    {
+      "id": "current-237",
+      "lineup_name": "Simeone",
+      "ucl_club": "Atleti",
+      "catalog_name": "Giuliano Simeone"
+    },
+    {
+      "id": "current-239",
+      "lineup_name": "Barrios",
+      "ucl_club": "Atleti",
+      "catalog_name": "Pablo Barrios"
+    },
+    {
+      "id": "current-230",
+      "lineup_name": "Hjulmand",
+      "ucl_club": "Atleti",
+      "catalog_name": "Morten Hjulmand"
+    },
+    {
+      "id": "current-117",
+      "lineup_name": "Álex Baena",
+      "ucl_club": "Atleti",
+      "catalog_name": "Álex Baena"
+    },
+    {
+      "id": "current-38",
+      "lineup_name": "Alvarez",
+      "ucl_club": "Atleti",
+      "catalog_name": "Julián Álvarez"
+    },
+    {
+      "id": "current-9",
+      "lineup_name": "Erling Haaland",
+      "ucl_club": "Manchester City",
+      "catalog_name": "Erling Haaland",
+      "source": "scorers"
+    },
+    {
+      "id": "current-6789",
+      "lineup_name": "Ermedin Demirović",
+      "ucl_club": "Stuttgart",
+      "catalog_name": "Ermedin Demirović",
+      "source": "scorers"
+    },
+    {
+      "id": "current-121",
+      "lineup_name": "Bradley Barcola",
+      "ucl_club": "Liverpool",
+      "catalog_name": "Bradley Barcola",
+      "source": "scorers"
+    },
+    {
+      "id": "current-180",
+      "lineup_name": "Ferran Torres",
+      "ucl_club": "Paris",
+      "catalog_name": "Ferran Torres",
+      "source": "scorers"
+    },
+    {
+      "id": "current-97",
+      "lineup_name": "Eberechi Eze",
+      "ucl_club": "Arsenal",
+      "catalog_name": "Eberechi Eze",
+      "source": "scorers"
+    },
+    {
+      "id": "current-40",
+      "lineup_name": "Michael Olise",
+      "ucl_club": "Bayern",
+      "catalog_name": "Michael Olise",
+      "source": "scorers"
+    },
+    {
+      "id": "current-31",
+      "lineup_name": "Lautaro Martínez",
+      "ucl_club": "Inter",
+      "catalog_name": "Lautaro Martínez",
+      "source": "scorers"
+    },
+    {
+      "id": "current-1586",
+      "lineup_name": "Assane Diao",
+      "ucl_club": "Como",
+      "catalog_name": "Assane Diao",
+      "source": "scorers"
+    }
+  ]
+}

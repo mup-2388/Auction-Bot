@@ -93,7 +93,7 @@ def test_pools_are_explicit_and_not_fabricated():
     assert pool_players({'kind': 'all_time'}, CATALOG) == list(CATALOG)
     assert pool_players({'kind': 'country', 'country': 'France'}, CATALOG) == ['current-1', 'icon-1']
     assert available_countries(CATALOG) == [{'name': 'Brazil', 'players': 1}, {'name': 'France', 'players': 2}]
-    for selection in ({'kind': 'ucl'}, {'kind': 'league', 'league': 'Premier League'}, {'kind': 'country', 'country': 'Atlantis'}):
+    for selection in ({'kind': 'ucl', 'extra': True}, {'kind': 'league', 'league': 'Premier League'}, {'kind': 'country', 'country': 'Atlantis'}):
         with pytest.raises(PoolError):
             pool_players(selection, CATALOG)
 
@@ -180,3 +180,33 @@ def test_auto_and_force_fill_respect_selected_country_pool():
     assert candidate and catalog[candidate]['country']=='France'
     plan=domain.fill_plan(state)
     assert len(plan)==2 and all(catalog[pid]['country']=='France' for row in plan for pid in row['players'])
+
+
+def test_ucl_selection_identity_coverage_and_auction_paths():
+    from app import domain, store, player_pools
+    from app.catalog import CATALOG as catalog
+    selection = {'kind': 'ucl'}
+    rows = player_pools.UCL_SELECTION['players']
+    ids = player_pools.pool_players(selection)
+    assert len(ids) == len(rows) == len(set(ids))
+    assert all(r['id'] in catalog and catalog[r['id']]['name'] == r['catalog_name'] for r in rows)
+    assert 'current-0' in ids and 'current-9' in ids  # Mbappé and Haaland
+    assert 'current-243' not in ids  # different Luis Suárez
+    ready = player_pools.readiness(selection, 14)
+    assert ready['goalkeepers'] == 27 and not ready['enough_goalkeepers']
+    assert 'Incomplete' in ready['source']
+    state = store.initial(); state['room_pool'] = selection
+    for n in range(2):
+        state['managers'][str(n)] = {'id': str(n), 'name': f'Manager {n}', 'club': f'Club {n}', 'budget': 1000, 'players': []}
+    assert domain.eligible_auto_player(state) in ids
+    # Leave one non-keeper slot per manager; the low-OVR policy cannot
+    # necessarily fill two empty squads from this deliberately small pool.
+    keepers = [pid for pid in ids if catalog[pid]['position'] == 'GK'][:4]
+    outfield = [pid for pid in ids if catalog[pid]['position'] != 'GK' and catalog[pid]['ovr'] > 70][:26]
+    for n, m in enumerate(state['managers'].values()):
+        m['players'] = keepers[n*2:n*2+2] + outfield[n*13:n*13+13]
+    state['sold'] = [{'player_id': pid} for m in state['managers'].values() for pid in m['players']]
+    plan = domain.fill_plan(state)
+    assert len(plan) == 2 and all(pid in ids for row in plan for pid in row['players'])
+    with pytest.raises(domain.RuleError):
+        domain.nominate(state, 'current-243')

@@ -43,7 +43,7 @@ def test_complete_room_auction_flow_and_isolation(client):
     assert client.post('/api/action/draw', headers=gh, json={}).status_code == 403
     assert client.post('/api/room/pool', headers=gh, json={'kind':'country','country':'France'}).status_code == 403
     assert client.post('/api/room/pool', headers=oh, json={'kind':'country','country':'France'}).status_code == 200
-    assert client.post('/api/room/pool', headers=oh, json={'kind':'ucl'}).status_code == 400
+    assert client.post('/api/room/pool', headers=oh, json={'kind':'ucl','extra':True}).status_code == 400
     assert client.post('/api/action/draw', headers=oh, json={'all':True}).status_code == 200
     assert client.post('/api/action/queue_add', headers=oh, json={'player_id':'current-1'}).status_code == 400
     assert client.post('/api/action/nominate', headers=oh, json={'player_id':'current-1'}).status_code == 400
@@ -104,3 +104,23 @@ def test_historical_league_pool_is_enforced_and_honestly_named(client):
     assert search['total'] > 100
     assert client.post('/api/action/nominate', headers=oh, json={'player_id':'current-0'}).status_code == 200
     assert client.get('/api/state',headers=oh).json()['lot']['player_id'] == 'current-0'
+
+
+def test_ucl_pool_enforced_through_room_search_queue_and_nomination(client):
+    from app.player_pools import UCL_IDS
+    owner, csrf = create(client, 'Owner')
+    oh = headers(owner, csrf)
+    client.post(f"/api/rooms/{owner['code']}/join", headers={'x-csrf-token': csrf}, json={'name': 'Guest'})
+    assert client.post('/api/room/pool', headers=oh, json={'kind': 'ucl'}).status_code == 200
+    info = client.get('/api/room/pools', headers=oh).json()
+    assert info['readiness']['players'] == len(UCL_IDS)
+    assert info['readiness']['goalkeepers'] == 27
+    assert 'Incomplete' in info['readiness']['source']
+    result = client.get('/api/players', headers=oh).json()
+    assert result['total'] == len(UCL_IDS)
+    assert client.post('/api/action/draw', headers=oh, json={'all': True}).status_code == 200
+    for action in ('queue_add', 'nominate'):
+        assert client.post('/api/action/' + action, headers=oh, json={'player_id': 'current-243'}).status_code == 400
+    assert client.post('/api/action/queue_add', headers=oh, json={'player_id': 'current-9'}).status_code == 200
+    assert client.post('/api/action/queue_next', headers=oh, json={}).status_code == 200
+    assert client.get('/api/state', headers=oh).json()['lot']['player_id'] == 'current-9'

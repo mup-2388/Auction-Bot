@@ -410,7 +410,7 @@ async def select_room_pool(request: Request):
     with store.transaction() as s:
         d.need(not s['lot'] and not s['sold'] and not s['unsold'] and not s['queue'] and not s.get('fixtures'), 'Pool cannot change after auction activity or fixtures.')
         s['room_pool']=selection
-        d.note(s, 'Organizer selected the '+(selection.get('country') or selection.get('league') or 'all-time')+' player pool.')
+        d.note(s, 'Organizer selected the '+(selection.get('country') or selection.get('league') or ('UCL 2026/27 selection' if selection.get('kind') == 'ucl' else 'all-time'))+' player pool.')
     await broadcast()
     return {'ok':True}
 
