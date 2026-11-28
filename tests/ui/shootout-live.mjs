@@ -7,7 +7,7 @@ try{
  const pages=[];
  for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(baseURL,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>state?.demo_seed==='shootout-preview-artificial-120-v1'&&ws?.readyState===WebSocket.OPEN);
+  await page.goto(new URL('/?legacy=1',baseURL).href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>state?.demo_seed==='shootout-preview-artificial-120-v1'&&ws?.readyState===WebSocket.OPEN);
   await page.evaluate(()=>document.querySelector('[data-page="match"]').click());assert.equal(await page.locator('.shootout-panel').count(),1);pages.push({page,errors});
  }
  const response=await admin.post('/api/action/resume_match',{data:{},headers:{'x-csrf-token':me.csrf}});assert(response.ok(),await response.text());

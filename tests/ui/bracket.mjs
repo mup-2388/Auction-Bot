@@ -73,7 +73,7 @@ try{
   // An inconsistent imported fixture order must not get a fake route.
   await p.evaluate(()=>{state.fixtures.find(f=>f.id==='q0').away='31';render()});assert.equal(await p.locator('.bracket-svg').count(),0);assert.equal(await p.locator('.bracket-fallback button.bk-match').count(),12);assert.match(await p.locator('.bracket-hint').innerText(),/unavailable/);
   // Pure knockout, playoffs and different supported draw sizes.
-  for(const size of [1,2,4,8,16]){
+  for(const size of [1,2,4,8,16,32]){
    const info=await p.evaluate(n=>{state.format='knockout';state.fixtures=makeRound(n,1);competitionView=null;render();return {valid:knockoutTree(state.fixtures).valid,buttons:document.querySelectorAll('button.bk-match').length,placeholders:document.querySelectorAll('.bk-placeholder').length,paths:document.querySelectorAll('.bracket-svg path').length}},size);
    assert.deepEqual(info,{valid:true,buttons:size,placeholders:size-1,paths:2*(size-1)});
   }

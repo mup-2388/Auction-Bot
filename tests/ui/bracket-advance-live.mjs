@@ -8,7 +8,7 @@ const admin=await request.newContext({baseURL});const browser=await chromium.lau
 try{
  assert((await admin.post('/auth/demo/1')).ok());const me=await (await admin.get('/api/me')).json();assert(me.demo&&me.is_admin);
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(baseURL,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.format==='knockout'&&ws?.readyState===WebSocket.OPEN);
+ await p.goto(new URL('/?legacy=1',baseURL).href,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.format==='knockout'&&ws?.readyState===WebSocket.OPEN);
  await p.evaluate(()=>document.querySelector('[data-page="standings"]').click());
  const ids=await p.evaluate(()=>state.fixtures.filter(f=>f.stage==='Knockout').map(f=>f.id));assert.equal(ids.length,8);
  for(let i=0;i<2;i++){

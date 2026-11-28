@@ -8,7 +8,7 @@ try{
   const context=await browser.newContext({viewport:{width,height:width<=390?844:900},hasTouch:width<=390});
   assert((await context.request.post(`${base}/auth/demo/1`)).ok());
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(base);await page.waitForFunction(()=>state?.lot&&ws?.readyState===1);
+  await page.goto(new URL('/?legacy=1',base).href);await page.waitForFunction(()=>state?.lot&&ws?.readyState===1);
   for(const price of [25,85]){
    await page.evaluate(price=>{state.lot.price=price;state.lot.status='live';state.lot.leader=null;render()},price);
    const geometry=await page.locator('.bid-controls').evaluate(row=>{

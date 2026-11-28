@@ -4,7 +4,7 @@ const base=process.env.BASE_URL||'http://127.0.0.1:8000';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 try{for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]){
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});const errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(base,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.demo_seed==='shootout-report-preview-artificial-120-v1');
+ await p.goto(new URL('/?legacy=1',base).href,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.demo_seed==='shootout-report-preview-artificial-120-v1');
  const result=await p.evaluate(()=>({fixture:state.fixtures.find(f=>f.status==='finished'),score:state.match.shootout.score,kicks:state.match.shootout.kicks}));
  await p.evaluate(()=>document.querySelector('[data-page="fixtures"]').click());await p.locator(`[data-fixture="${result.fixture.id}"]`).click();
  await p.locator('#fulltime-notice.visible').waitFor();assert.equal(await p.locator('.penalty-kick').count(),result.kicks.length);

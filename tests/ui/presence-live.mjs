@@ -2,7 +2,7 @@
 import {chromium} from 'playwright-core';import assert from 'node:assert/strict';
 const base=process.env.BASE_URL||'http://127.0.0.1:8001';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});const contexts=[];const pages=[];
-async function make(uid,width=1440){const c=await browser.newContext({viewport:{width,height:width<500?844:900}});contexts.push(c);if(uid)assert((await c.request.post(base+'/auth/demo/'+uid)).ok());const p=await c.newPage();pages.push(p);p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>state&&onlineManagers!==null&&ws?.readyState===1);return [c,p]}
+async function make(uid,width=1440){const c=await browser.newContext({viewport:{width,height:width<500?844:900}});contexts.push(c);if(uid)assert((await c.request.post(base+'/auth/demo/'+uid)).ok());const p=await c.newPage();pages.push(p);p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(new URL('/?legacy=1',base).href);await p.waitForFunction(()=>state&&onlineManagers!==null&&ws?.readyState===1);return [c,p]}
 async function waitOnline(p,ids){await p.waitForFunction(ids=>JSON.stringify([...onlineManagers].sort())===JSON.stringify([...ids].sort()),ids)}
 try{
  const [guest,g]=await make(null,390);await waitOnline(g,[]);assert.match(await g.locator('.presence-count').innerText(),/0 online/i);
@@ -11,7 +11,7 @@ try{
  const example=g.locator('.presence-card.is-example[data-view-squad="2"]');await example.focus();await g.locator('.presence-example-rail').evaluate(el=>el.scrollLeft=80);
  const [one,a]=await make('1');await waitOnline(g,['1']);assert(await g.locator('.presence-card.is-example[data-view-squad="2"]').evaluate(el=>document.activeElement===el));
  assert((await g.locator('.presence-example-rail').evaluate(el=>el.scrollLeft))>0,'live updates preserve rail scroll');await waitOnline(a,['1']);assert.equal(await g.locator('.presence-card:not(.is-example)').count(),1);assert.match(await g.locator('.presence-card:not(.is-example)').innerText(),/Demo Manager 01/);
- const tab=await one.newPage();pages.push(tab);tab.errors=[];tab.on('pageerror',e=>tab.errors.push(e.message));await tab.goto(base);await tab.waitForFunction(()=>onlineManagers!==null&&ws?.readyState===1);await waitOnline(tab,['1']);assert.equal(await g.locator('.presence-card:not(.is-example)').count(),1);
+ const tab=await one.newPage();pages.push(tab);tab.errors=[];tab.on('pageerror',e=>tab.errors.push(e.message));await tab.goto(new URL('/?legacy=1',base).href);await tab.waitForFunction(()=>onlineManagers!==null&&ws?.readyState===1);await waitOnline(tab,['1']);assert.equal(await g.locator('.presence-card:not(.is-example)').count(),1);
  await a.close();await waitOnline(g,['1']);
  const [two,b]=await make('2');await waitOnline(g,['1','2']);assert.equal(await g.locator('.presence-card:not(.is-example)').count(),2);
  const [unknown,u]=await make('99');await waitOnline(u,['1','2']);assert.equal((await (await unknown.request.get(base+'/api/presence/heartbeat')).json()).ticket,null);assert.equal(await g.locator('.presence-card:not(.is-example)').count(),2);
@@ -25,6 +25,7 @@ try{
  assert.match(await g.locator('.presence-card:not(.is-example)[data-view-squad="2"]').innerText(),/LEADING BID/);
  // Main auction controls still accept custom bids and update quick increments.
  await tab.locator('#bid-form input').fill('85');await tab.locator('#bid-form button').click();await g.waitForFunction(()=>state.lot?.leader==='1'&&state.lot.price===85);
+ await b.waitForFunction(()=>state.lot?.price===85);
  assert.deepEqual(await b.locator('.bid-controls [data-quick]').allTextContents(),['+5M','+10M','+20M']);await b.locator('[data-quick="5"]').click();await g.waitForFunction(()=>state.lot?.leader==='2'&&state.lot.price===90);
 
  // Logging out removes every socket with that session, while another manager stays online.

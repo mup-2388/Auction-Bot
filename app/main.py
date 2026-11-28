@@ -8,7 +8,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, parse_qs
 
 import httpx
 from sqlalchemy.exc import SQLAlchemyError
@@ -22,6 +22,8 @@ from starlette.websockets import WebSocketState
 from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 from app import domain as d, simulation as sim, store
+from app.rooms import RoomError, RoomNotFound, RoomUnauthorized
+from app import player_pools, room_rules
 from app.catalog import CATALOG, public_player, logo, face_url
 from app.formations import FORMATIONS
 from app.report_recovery import recover_report
@@ -34,9 +36,7 @@ if os.getenv('ENVIRONMENT') == 'production':
     if DEMO: raise RuntimeError('DEMO_MODE must never be enabled in production.')
     if store.URL.startswith('sqlite'): raise RuntimeError('Production requires a durable PostgreSQL DATABASE_URL, not local SQLite.')
     if len(SECRET) < 32 or SECRET.startswith('replace-'): raise RuntimeError('Production SESSION_SECRET must be a long random value.')
-    for key in ('DISCORD_CLIENT_ID','DISCORD_CLIENT_SECRET','DISCORD_REDIRECT_URI','DISCORD_GUILD_ID','DISCORD_TOKEN','ADMIN_IDS','INTERNAL_SECRET'):
-        if not os.getenv(key): raise RuntimeError(f'Production requires {key}.')
-    if len(os.getenv('INTERNAL_SECRET','')) < 32: raise RuntimeError('Production INTERNAL_SECRET must be a long random value.')
+    if os.getenv('INTERNAL_SECRET') and len(os.getenv('INTERNAL_SECRET','')) < 32: raise RuntimeError('Production INTERNAL_SECRET must be a long random value.')
     if os.getenv('COOKIE_SECURE','true').lower() != 'true': raise RuntimeError('Production requires secure cookies.')
 SECRET = SECRET or 'local-demo-only-not-a-production-secret'
 ADMIN_IDS = {x.strip() for x in os.getenv('ADMIN_IDS','').split(',') if x.strip()}
@@ -47,6 +47,8 @@ CLIENT_ID = os.getenv('DISCORD_CLIENT_ID','')
 CLIENT_SECRET = os.getenv('DISCORD_CLIENT_SECRET','')
 REDIRECT_URI = os.getenv('DISCORD_REDIRECT_URI','')
 connections: set[WebSocket] = set()
+socket_rooms = {}
+room_scheduler_tasks = {}
 # Ephemeral and process-local; the app deliberately runs a single web worker.
 presence_sockets: dict[WebSocket, str] = {}
 presence_capable: set[WebSocket] = set()
@@ -56,7 +58,22 @@ PRESENCE_TIMEOUT = 75
 PRESENCE_SIGNER = URLSafeTimedSerializer(SECRET, salt='auction-presence-v1')
 quick_sim_tasks: set[asyncio.Task] = set()
 membership_cache: dict[str,float] = {}
-storage_failed_at = None
+storage_failed_at = None  # Legacy event compatibility.
+storage_failures = {}
+
+def storage_failure():
+    return storage_failures.get(store.room_context.get()) if store.room_context.get() else storage_failed_at
+def set_storage_failure(value):
+    global storage_failed_at
+    key=store.room_context.get()
+    if key is None:
+        storage_failed_at=value
+        return
+    if value is None: storage_failures.pop(key, None)
+    else: storage_failures[key]=value
+
+def scoped_connections():
+    return {ws for ws in connections if socket_rooms.get(ws) == store.room_context.get()}
 
 
 def public_match(match):
@@ -92,10 +109,11 @@ def snapshot(s):
     return result
 
 async def presence_payloads():
-    online=sorted(set(presence_sockets.values()))
+    targets=scoped_connections()
+    online=sorted({uid for ws,uid in presence_sockets.items() if ws in targets})
     compact={'type':'presence','online':online}
     legacy=None
-    if connections - presence_capable:
+    if targets - presence_capable:
         try:
             # An older open tab treats unknown message types as full snapshots.
             # Include a valid snapshot until the client advertises presence-v1.
@@ -107,7 +125,7 @@ async def broadcast_presence():
     # Only registered, verified manager IDs are exposed; anonymous sockets are
     # neither identified nor counted. Multiple sockets for one manager collapse.
     async with presence_lock:
-        while connections:
+        while scoped_connections():
             compact,legacy=await presence_payloads()
             failed=[]
             async def send(ws):
@@ -115,10 +133,10 @@ async def broadcast_presence():
                 if payload is None: return
                 try: await asyncio.wait_for(ws.send_json(payload), timeout=2)
                 except Exception: failed.append(ws)
-            await asyncio.gather(*(send(ws) for ws in list(connections)))
+            await asyncio.gather(*(send(ws) for ws in list(scoped_connections())))
             changed=False
             for ws in failed:
-                connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+                connections.discard(ws);socket_rooms.pop(ws,None);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
                 changed = presence_sockets.pop(ws, None) is not None or changed
             if not changed: break
 
@@ -128,12 +146,16 @@ async def refresh_presence(ws, ticket):
     uid=None
     try:
         payload=PRESENCE_SIGNER.loads(ticket, max_age=60)
-        user=await current_user(ws)
-        candidate=str(user['id'])
+        if store.room_context.get():
+            if payload.get('room') != store.room_context.get(): raise ValueError('Wrong room')
+            candidate=str(payload.get('uid',''))
+        else:
+            user=await current_user(ws)
+            candidate=str(user['id'])
         if (payload.get('uid')==candidate and payload.get('csrf')==ws.session.get('csrf')
                 and candidate in store.read().get('managers',{})):
             uid=candidate
-    except (BadSignature, HTTPException, httpx.HTTPError, SQLAlchemyError, KeyError, TypeError, AttributeError):
+    except (BadSignature, HTTPException, httpx.HTTPError, SQLAlchemyError, KeyError, TypeError, AttributeError, ValueError):
         pass
     if ws not in connections: return
     if uid:
@@ -144,17 +166,17 @@ async def refresh_presence(ws, ticket):
 
 async def revoke_presence_session(csrf):
     if not csrf: return
-    affected=[ws for ws in list(connections) if ws.session.get('csrf')==csrf]
+    affected=[ws for ws in scoped_connections() if ws.session.get('csrf')==csrf]
     changed=False
     for ws in affected:
         changed=presence_sockets.pop(ws,None) is not None or changed
-        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        connections.discard(ws);socket_rooms.pop(ws,None);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
         try: await ws.close(code=4001)
         except Exception: pass
     if changed: await broadcast_presence()
 
 async def broadcast(match_only=False):
-    if not connections: return
+    if not scoped_connections(): return
     try:
         raw = store.read()
         if match_only and raw['match'] and raw['match']['status'] != 'finished':
@@ -168,35 +190,34 @@ async def broadcast(match_only=False):
     async def send(ws):
         try: await asyncio.wait_for(ws.send_json(state), timeout=2)
         except Exception: failed.append(ws)
-    await asyncio.gather(*(send(ws) for ws in list(connections)))
+    await asyncio.gather(*(send(ws) for ws in list(scoped_connections())))
     changed=False
     for ws in failed:
-        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        connections.discard(ws);socket_rooms.pop(ws,None);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
         changed=presence_sockets.pop(ws,None) is not None or changed
     if changed: await broadcast_presence()
 
 async def scheduler():
-    global storage_failed_at
     while True:
         await asyncio.sleep(1)
         try:
             state = store.read()
-            if storage_failed_at is not None:
+            if storage_failure() is not None:
                 with store.transaction() as recovered:
                     lot = recovered['lot']; match = recovered['match']
                     if lot and lot['status'] == 'live':
-                        if lot['deadline'] <= storage_failed_at: d.settle(recovered)
+                        if lot['deadline'] <= storage_failure(): d.settle(recovered)
                         else:
-                            lot['remaining'] = lot['deadline'] - storage_failed_at; lot['deadline'] = None; lot['status'] = 'paused'
+                            lot['remaining'] = lot['deadline'] - storage_failure(); lot['deadline'] = None; lot['status'] = 'paused'
                             d.note(recovered, 'Auction paused after a storage interruption. Organizer can resume.', 'pause')
                     if recovered.get('next_at'):
-                        recovered['queue_remaining'] = max(0, recovered['next_at'] - storage_failed_at); recovered['next_at'] = None; recovered['queue_paused'] = True
+                        recovered['queue_remaining'] = max(0, recovered['next_at'] - storage_failure()); recovered['next_at'] = None; recovered['queue_paused'] = True
                         d.note(recovered, 'Queued auction paused after a storage interruption.', 'pause')
                     if match and match['status'] == 'live':
                         match['status'] = 'paused'
                         if match.get('quick_sim',{}).get('status')=='running':match['quick_sim']['status']='interrupted'
                         d.note(recovered, 'Match paused after a storage interruption.', 'pause')
-                storage_failed_at = None
+                set_storage_failure(None)
                 await broadcast(); continue
             lot = state['lot']; match = state['match']; t = time.time()
             expire = lot and lot['status'] == 'live' and lot['deadline'] <= t
@@ -224,14 +245,10 @@ async def scheduler():
             await broadcast(match_only=bool(playing and not expire and not advance))
         except asyncio.CancelledError: raise
         except Exception as exc:
-            if storage_failed_at is None: storage_failed_at = time.time()
+            if storage_failure() is None: set_storage_failure(time.time())
             print('Scheduler failed; authoritative state was not committed:', exc, flush=True)
 
-@asynccontextmanager
-async def lifespan(app):
-    global presence_lock
-    presence_lock = asyncio.Lock()
-    store.setup()
+def recover_scope():
     # A restart must not silently fast-forward a live match.
     state = store.read()
     if (state.get('match') and state['match']['status'] == 'live') or (state.get('lot') and state['lot']['status'] == 'live') or state.get('next_at'):
@@ -251,15 +268,60 @@ async def lifespan(app):
     if d.knockout_advance_plan(store.read()):
         with store.transaction() as s:
             d.auto_advance_knockout(s)
+
+
+def launch_room_scheduler(code):
+    if code not in room_scheduler_tasks or room_scheduler_tasks[code].done():
+        token=store.room_context.set(code)
+        try: room_scheduler_tasks[code]=asyncio.create_task(scheduler())
+        finally: store.room_context.reset(token)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    global presence_lock
+    presence_lock = asyncio.Lock()
+    store.setup()
+    store.room_store().setup()
+    recover_scope()
+    for code in store.room_store().codes():
+        token=store.room_context.set(code)
+        try:
+            recover_scope()
+            launch_room_scheduler(code)
+        finally:
+            store.room_context.reset(token)
     task = asyncio.create_task(scheduler())
     yield
     task.cancel()
+    for room_task in list(room_scheduler_tasks.values()): room_task.cancel()
+    await asyncio.gather(*list(room_scheduler_tasks.values()), return_exceptions=True)
+    room_scheduler_tasks.clear()
     for quick_task in list(quick_sim_tasks):quick_task.cancel()
     await asyncio.gather(*list(quick_sim_tasks),return_exceptions=True)
     try: await task
     except asyncio.CancelledError: pass
 
 app = FastAPI(lifespan=lifespan)
+class RoomScopeMiddleware:
+    def __init__(self, app): self.app=app
+    async def __call__(self, scope, receive, send):
+        if scope['type'] not in ('http', 'websocket'):
+            return await self.app(scope,receive,send)
+        path=scope.get('path','')
+        headers=dict(scope.get('headers',[]))
+        code = (headers.get(b'x-room-code',b'').decode('ascii','ignore') if path.startswith('/api/') else '')
+        if scope['type']=='websocket' and path=='/ws':
+            code=parse_qs(scope.get('query_string',b'').decode('ascii','ignore')).get('room',[''])[0]
+        if code and not re.fullmatch(r'[0-9a-f]{20}',code):
+            if scope['type']=='websocket':
+                return await send({'type':'websocket.close','code':1008})
+            return await JSONResponse({'error':'Invalid room code.'},status_code=400)(scope,receive,send)
+        token=store.room_context.set(code or None)
+        try: await self.app(scope,receive,send)
+        finally: store.room_context.reset(token)
+
+app.add_middleware(RoomScopeMiddleware)
 app.add_middleware(SessionMiddleware, secret_key=SECRET, https_only=os.getenv('COOKIE_SECURE','true').lower() == 'true', same_site='lax', max_age=86400)
 app.mount('/assets', StaticFiles(directory='static/assets'), name='assets')
 class RevalidatedStaticFiles(StaticFiles):
@@ -274,6 +336,11 @@ app.mount('/static', RevalidatedStaticFiles(directory='static'), name='static')
 
 @app.exception_handler(d.RuleError)
 async def rules_error(request, exc): return JSONResponse({'error':str(exc)}, status_code=400)
+
+@app.exception_handler(RoomError)
+async def room_error(request, exc):
+    status=404 if isinstance(exc,RoomNotFound) else 403 if isinstance(exc,RoomUnauthorized) else 400
+    return JSONResponse({'error':str(exc)},status_code=status)
 
 @app.get('/')
 async def index():
@@ -295,6 +362,58 @@ async def notification_worker():
     return FileResponse(path, media_type='application/javascript', headers={'Cache-Control':'no-cache', 'Service-Worker-Allowed':'/'})
 
 
+
+@app.get('/api/rooms/bootstrap')
+async def room_bootstrap(request: Request):
+    request.session.setdefault('csrf', secrets.token_urlsafe(24))
+    return {'csrf':request.session['csrf']}
+
+@app.post('/api/rooms')
+async def create_room(request: Request):
+    verify_csrf(request)
+    try: data=await request.json()
+    except Exception: raise HTTPException(400, 'Invalid JSON.')
+    if not isinstance(data,dict): raise HTTPException(400, 'Invalid request.')
+    room=store.room_store().create(data.get('name'))
+    launch_room_scheduler(room['code'])
+    return JSONResponse(room, headers={'Cache-Control':'no-store'})
+
+@app.post('/api/rooms/{code}/join')
+async def join_room(code: str, request: Request):
+    verify_csrf(request)
+    try: data=await request.json()
+    except Exception: raise HTTPException(400, 'Invalid JSON.')
+    if not isinstance(data,dict): raise HTTPException(400, 'Invalid request.')
+    room=store.room_store().join(code,data.get('name'))
+    token=store.room_context.set(code)
+    try: await broadcast()
+    finally: store.room_context.reset(token)
+    return JSONResponse(room, headers={'Cache-Control':'no-store'})
+
+@app.get('/api/room/pools')
+async def room_pools(request: Request):
+    if not store.room_context.get(): raise HTTPException(404)
+    await current_user(request)
+    s=store.read()
+    return {'countries':player_pools.available_countries(), 'historical_leagues':list(player_pools.LEAGUE_CLUBS), 'selection':s['room_pool'],
+            'readiness':player_pools.readiness(s['room_pool'],len(s['managers']))}
+
+@app.post('/api/room/pool')
+async def select_room_pool(request: Request):
+    verify_csrf(request)
+    user=await current_user(request)
+    if not store.room_context.get() or not is_organizer(user): raise HTTPException(403,'Organizer access required.')
+    try: selection=await request.json()
+    except Exception: raise HTTPException(400,'Invalid JSON.')
+    try: player_pools.pool_players(selection)
+    except player_pools.PoolError as exc: raise HTTPException(400,str(exc))
+    with store.transaction() as s:
+        d.need(not s['lot'] and not s['sold'] and not s['unsold'] and not s['queue'] and not s.get('fixtures'), 'Pool cannot change after auction activity or fixtures.')
+        s['room_pool']=selection
+        d.note(s, 'Organizer selected the '+(selection.get('country') or selection.get('league') or 'all-time')+' player pool.')
+    await broadcast()
+    return {'ok':True}
+
 @app.get('/api/state')
 async def state(): return snapshot(store.read())
 
@@ -305,6 +424,12 @@ async def activity():
 
 @app.get('/api/me')
 async def me(request: Request):
+    if store.room_context.get():
+        request.session.setdefault('csrf', secrets.token_urlsafe(24))
+        try:
+            user=await current_user(request)
+        except (HTTPException,RoomUnauthorized): user=None
+        return {'user':user, 'is_admin':bool(user and user.get('is_owner')), 'csrf':request.session['csrf'], 'demo':False, 'room':store.room_context.get()}
     user = request.session.get('user')
     if user:
         request.session.setdefault('csrf', secrets.token_urlsafe(24))
@@ -314,14 +439,18 @@ async def me(request: Request):
 async def presence_heartbeat(request: Request):
     # Each short-lived ticket comes from the current signed browser session,
     # not from a manager ID supplied by a WebSocket client.
-    user=request.session.get('user');uid=str(user['id']) if user else None
+    user=request.session.get('user')
+    if store.room_context.get():
+        try: user=await current_user(request)
+        except (HTTPException,RoomUnauthorized): user=None
+    uid=str(user['id']) if user else None
     csrf=request.session.get('csrf')
     ticket=None
     if user and csrf:
         try:
             await current_user(request)
             if uid in store.read().get('managers',{}):
-                ticket=PRESENCE_SIGNER.dumps({'uid':uid,'csrf':csrf})
+                ticket=PRESENCE_SIGNER.dumps({'uid':uid,'csrf':csrf,'room':store.room_context.get()})
         except (HTTPException,httpx.HTTPError,SQLAlchemyError): pass
     return JSONResponse({'user_id':uid,'csrf':csrf,'ticket':ticket},headers={'Cache-Control':'no-store'})
 
@@ -344,7 +473,7 @@ async def callback(request: Request, code: str = '', state: str = ''):
         guilds=await client.get('https://discord.com/api/users/@me/guilds',headers=headers)
         if u.status_code != 200 or guilds.status_code != 200 or not any(g['id']==GUILD_ID for g in guilds.json()): raise HTTPException(403,'Join the event Discord server before logging in.')
         user=u.json(); membership_cache[user['id']]=time.time()+300; await revoke_presence_session(request.session.get('csrf')); request.session.clear(); request.session['user']={'id':user['id'],'name':user.get('global_name') or user['username']}; request.session['csrf']=secrets.token_urlsafe(24)
-    return RedirectResponse('/')
+    return RedirectResponse('/?legacy=1')
 
 @app.post('/auth/logout')
 async def logout(request: Request):
@@ -378,6 +507,13 @@ async def verify_guild_member(uid):
     membership_cache[uid]=time.time()+300
 
 async def current_user(request):
+    code=store.room_context.get()
+    if code:
+        credential=request.headers.get('x-room-token','')
+        state, identity=store.room_store().read(code,credential)
+        m=state['managers'].get(identity['member_id'])
+        if not m: raise HTTPException(401,'Room membership required.')
+        return {'id':identity['member_id'], 'name':m['name'], 'is_owner':identity['is_owner']}
     user=request.session.get('user')
     if not user: raise HTTPException(401,'Log in with Discord first.')
     # Local demo identities can be alphanumeric; real Discord IDs are numeric.
@@ -441,6 +577,7 @@ async def players(q: str = '', era: str = '', position: str = '', nation: str = 
     event=store.read();sold={x['player_id'] for x in event['sold']};skipped=set(event['unsold'])-sold
     def matches(p):
         pid=p['id']; name=str(p.get('name') or '').casefold(); pc=str(p.get('club') or '').casefold()
+        if event.get('room_pool') and not player_pools.contains(event,pid): return False
         if q and q not in name and q not in pc: return False
         if club and club not in pc: return False
         if era and p['era']!=era: return False
@@ -686,17 +823,26 @@ async def formations(): return FORMATIONS
 async def club_logo(club: str): return {'url':logo(club)}
 
 
+def is_organizer(user):
+    return bool(user.get('is_owner')) if store.room_context.get() else str(user['id']) in ADMIN_IDS
+
+
 def perform(s, action, payload, actor, is_admin):
     uid = str(actor['id'])
     admin_actions={'register','draw','nominate','pause_auction','resume_auction','unsold','undo_sale','create_fixtures','advance','start_match','quick_sim','pause_match','resume_match','speed','trades_enabled','queue_add','queue_remove','queue_next','fill_apply','fill_undo'}
     if action in admin_actions and not is_admin: raise HTTPException(403,'Organizer access required.')
+    if s.get('room_pool') and action == 'fill_apply': room_rules.require_auction_participants(s)
     if action in ('start_match','quick_sim','pause_match','resume_match','speed','substitute','match_lineup'):
         d.need(not (s.get('match') and s['match'].get('quick_sim',{}).get('status')=='running'), 'Quick sim is already running; match controls are unavailable.')
+    if s.get('room_pool') and action in ('join','register'):
+        raise HTTPException(400,'Use the room invitation to join.')
     if action == 'join':
         d.register(s,uid,actor.get('name',''))
     elif action == 'register':
         target=str(payload.get('user_id','')); d.need(target.isdigit() and 1 <= len(target) <= 20, 'Enter a valid Discord user ID.'); d.register(s,target,payload.get('name',''))
-    elif action == 'draw': d.draw(s, bool(payload.get('all',True)))
+    elif action == 'draw':
+        if s.get('room_pool'): room_rules.draw_expanded(s, bool(payload.get('all',True)))
+        else: d.draw(s, bool(payload.get('all',True)))
     elif action == 'nominate': d.nominate(s,payload.get('player_id'))
     elif action == 'bid': return d.bid(s,uid,payload.get('amount'),payload.get('lot_id'),payload.get('key'))
     elif action == 'pause_auction': d.pause_lot(s)
@@ -745,7 +891,7 @@ def perform(s, action, payload, actor, is_admin):
     elif action == 'trade_reject': d.resolve_trade(s,uid,payload.get('trade_id'),False)
     elif action == 'trades_enabled': s['trades_enabled']=bool(payload.get('enabled')); d.note(s, 'Trading enabled.' if s['trades_enabled'] else 'Trading disabled.')
     elif action == 'queue_add':
-        pid=payload.get('player_id'); d.need(pid in CATALOG,'Player not found.'); d.need(pid not in s['queue'],'Already in queue.')
+        pid=payload.get('player_id'); d.need(pid in CATALOG,'Player not found.'); d.need(player_pools.contains(s,pid),'Player is outside the selected auction pool.'); d.need(pid not in s['queue'],'Already in queue.')
         d.need(not any(x['player_id']==pid for x in s['sold']), 'Player has already been sold.')
         d.need(not s.get('lot') or s['lot']['player_id']!=pid or s['lot']['status'] in ('sold','unsold'), 'Player is already in the active lot.')
         s['queue'].append(pid)
@@ -779,14 +925,16 @@ async def my_trades(request: Request):
 @app.get('/api/admin/export')
 async def export_event(request: Request):
     user=await current_user(request)
-    if str(user['id']) not in ADMIN_IDS: raise HTTPException(403,'Organizer access required.')
+    if not is_organizer(user): raise HTTPException(403,'Organizer access required.')
     return JSONResponse(store.read(),headers={'Cache-Control':'no-store','Content-Disposition':'attachment; filename="auction-event.json"'})
 
 @app.get('/api/admin/fill-preview')
 async def fill_preview(request: Request):
     user=await current_user(request)
-    if str(user['id']) not in ADMIN_IDS: raise HTTPException(403,'Organizer access required.')
-    s=store.read(); return {'version':s['version'], 'plan':d.fill_plan(s)}
+    if not is_organizer(user): raise HTTPException(403,'Organizer access required.')
+    s=store.read()
+    if s.get('room_pool'): room_rules.require_auction_participants(s)
+    return {'version':s['version'], 'plan':d.fill_plan(s)}
 
 def quick_sim_batch(match_id):
     """Run bounded normal engine advances in an atomic stored batch."""
@@ -836,8 +984,7 @@ async def run_quick_sim(match_id):
     except asyncio.CancelledError:
         raise
     except Exception as exc:
-        global storage_failed_at
-        if isinstance(exc,SQLAlchemyError):storage_failed_at=storage_failed_at or time.time()
+        if isinstance(exc,SQLAlchemyError):set_storage_failure(storage_failure() or time.time())
         print('Quick sim failed; last committed match state is preserved:',exc,flush=True)
         try:
             def pause_failed():
@@ -848,7 +995,7 @@ async def run_quick_sim(match_id):
             await asyncio.to_thread(pause_failed)
             await broadcast()
         except Exception as failure:
-            if isinstance(failure,SQLAlchemyError):storage_failed_at=storage_failed_at or time.time()
+            if isinstance(failure,SQLAlchemyError):set_storage_failure(storage_failure() or time.time())
             print('Could not save quick sim failure state:',failure,flush=True)
 
 
@@ -864,13 +1011,12 @@ async def action(action: str, request: Request):
     except Exception: raise HTTPException(400,'Invalid JSON.')
     if not isinstance(payload,dict): raise HTTPException(400,'Invalid request.')
     if action=='register' and str(user['id']) in ADMIN_IDS: await verify_guild_member(payload.get('user_id',''))
-    if action=='trade_offer': await verify_guild_member(payload.get('other',''))
-    global storage_failed_at
+    if action=='trade_offer' and not store.room_context.get(): await verify_guild_member(payload.get('other',''))
     try:
-        if storage_failed_at is not None: raise HTTPException(503,'Event storage is recovering. Please wait.')
-        with store.transaction() as s: result=perform(s,action,payload,user,str(user['id']) in ADMIN_IDS)
+        if storage_failure() is not None: raise HTTPException(503,'Event storage is recovering. Please wait.')
+        with store.transaction() as s: result=perform(s,action,payload,user,is_organizer(user))
     except SQLAlchemyError:
-        storage_failed_at = storage_failed_at or time.time()
+        set_storage_failure(storage_failure() or time.time())
         raise HTTPException(503,'Event storage is unavailable; no bid was accepted. Please wait.')
     if action=='quick_sim':launch_quick_sim(result['match_id'])
     await broadcast()
@@ -894,10 +1040,9 @@ async def internal_trades(uid: str, request: Request):
 
 @app.post('/internal/action/{action}')
 async def internal_action(action: str, request: Request):
-    global storage_failed_at
     require_bot_secret(request)
     if action not in BOT_ACTIONS: raise HTTPException(404,'Unsupported bot action.')
-    if storage_failed_at is not None: raise HTTPException(503,'Event storage is recovering.')
+    if storage_failure() is not None: raise HTTPException(503,'Event storage is recovering.')
     try: data=await request.json()
     except Exception: raise HTTPException(400,'Invalid JSON.')
     if not isinstance(data,dict): raise HTTPException(400,'Invalid request.')
@@ -911,7 +1056,7 @@ async def internal_action(action: str, request: Request):
     try:
         with store.transaction() as s: result=perform(s,action,payload,actor,str(actor['id']) in ADMIN_IDS)
     except SQLAlchemyError:
-        storage_failed_at = storage_failed_at or time.time()
+        set_storage_failure(storage_failure() or time.time())
         raise HTTPException(503,'Event storage is unavailable. Try again shortly.')
     if action=='quick_sim':launch_quick_sim(result['match_id'])
     await broadcast()
@@ -919,7 +1064,11 @@ async def internal_action(action: str, request: Request):
 
 @app.websocket('/ws')
 async def websocket(ws: WebSocket):
-    await ws.accept(); connections.add(ws)
+    if store.room_context.get():
+        try: store.read()
+        except RoomNotFound:
+            await ws.close(code=1008); return
+    await ws.accept(); connections.add(ws); socket_rooms[ws]=store.room_context.get()
     try:
         await ws.send_json(snapshot(store.read()))
         # Send a legacy-compatible initial list before client negotiation.
@@ -952,7 +1101,7 @@ async def websocket(ws: WebSocket):
         # receive_text resumes (Starlette versions differ in the exception).
         if ws.application_state!=WebSocketState.DISCONNECTED and ws.client_state!=WebSocketState.DISCONNECTED: raise
     finally:
-        connections.discard(ws);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
+        connections.discard(ws);socket_rooms.pop(ws,None);presence_capable.discard(ws);presence_verified_at.pop(ws,None)
         removed=presence_sockets.pop(ws,None)
         if removed is not None: await broadcast_presence()
         try: await ws.close()

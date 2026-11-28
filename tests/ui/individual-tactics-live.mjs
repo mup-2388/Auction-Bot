@@ -4,7 +4,7 @@ const baseURL=process.env.BASE_URL||'http://127.0.0.1:8001';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
 const context=await browser.newContext({viewport:{width:390,height:844}});const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 try{
- assert((await context.request.post(baseURL+'/auth/demo/1')).ok());await p.goto(baseURL,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.managers?.['1']&&ws?.readyState===WebSocket.OPEN);
+ assert((await context.request.post(baseURL+'/auth/demo/1')).ok());await p.goto(new URL('/?legacy=1',baseURL).href,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>state?.managers?.['1']&&ws?.readyState===WebSocket.OPEN);
  await p.evaluate(()=>document.querySelector('button[data-page="squad"]').click());await p.locator('#lineup-form').waitFor();
  const lineup=await p.evaluate(()=>squadDraft.slots.slice());
  for(const [slot,instruction,ids] of [['adv_attack_1','anchoring',[lineup[2]]],['adv_attack_2','centering_targets',[lineup[8],lineup[9]]],['adv_defence_1','counter_target',[lineup[10]]]]){

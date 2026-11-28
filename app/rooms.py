@@ -1,7 +1,7 @@
 """Room-scoped persistence primitives, independent of the legacy single event.
 
-This module is not wired to the website yet. Never expose member token hashes in
-API responses. A room's invitation code is not an organizer credential.
+Never expose member token hashes in API responses. A room's invitation code
+is not an organizer credential.
 """
 import hashlib
 import json
@@ -100,6 +100,7 @@ class RoomStore:
         name = _name(creator_name)
         code, uid, token = secrets.token_hex(10), uuid.uuid4().hex, secrets.token_urlsafe(32)
         state = store.initial()
+        state['room_pool'] = {'kind': 'all_time'}
         _add_manager(state, uid, name)
         with self.lock, self.engine.begin() as conn:
             try:
@@ -117,6 +118,8 @@ class RoomStore:
         with self.lock, self.engine.begin() as conn:
             row = self._row(conn, code, lock=True)
             state = json.loads(row.data)
+            if state.get('lot') or state.get('sold') or state.get('fixtures'):
+                raise RoomError('Registration is closed after the auction or competition starts.')
             _add_manager(state, uid, name)
             state['version'] += 1
             conn.execute(text('INSERT INTO room_members (room_code, member_id, token_hash) VALUES (:code, :uid, :digest)'),
@@ -146,6 +149,25 @@ class RoomStore:
                 raise RoomUnauthorized('Organizer access required.')
             state = json.loads(row.data)
             yield state, uid
+            state['version'] += 1
+            conn.execute(text('UPDATE room_states SET data=:data WHERE code=:code'),
+                         {'code': code, 'data': json.dumps(state, separators=(',', ':'))})
+
+    def codes(self):
+        with self.engine.connect() as conn:
+            return list(conn.execute(text('SELECT code FROM room_states')).scalars())
+
+    def public_read(self, code):
+        with self.engine.connect() as conn:
+            return json.loads(self._row(conn, code).data)
+
+    @contextmanager
+    def system_transaction(self, code):
+        # Only server code uses this; external writes must authenticate first.
+        with self.lock, self.engine.begin() as conn:
+            row = self._row(conn, code, lock=True)
+            state = json.loads(row.data)
+            yield state
             state['version'] += 1
             conn.execute(text('UPDATE room_states SET data=:data WHERE code=:code'),
                          {'code': code, 'data': json.dumps(state, separators=(',', ':'))})

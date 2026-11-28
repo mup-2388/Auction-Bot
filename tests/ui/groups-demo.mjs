@@ -5,7 +5,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]){
  const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
  const errors=[];p.on('pageerror',err=>errors.push(err.message));
- await p.goto(process.env.BASE_URL||'http://127.0.0.1:8000/',{waitUntil:'domcontentloaded'});
+ await p.goto(new URL('/?legacy=1',process.env.BASE_URL||'http://127.0.0.1:8000/').href,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>typeof state!=='undefined'&&state!==null&&window.tacticsConfig);
  const details=await p.evaluate(()=>({format:state.format,groups:Object.keys(state.group_tables),fixtureCount:state.fixtures.length,seed:state.demo_seed}));
  assert.equal(details.format,'groups');assert.equal(details.seed,'groups-32-tactics-v1');assert.equal(details.groups.length,8);assert.equal(details.fixtureCount,48);

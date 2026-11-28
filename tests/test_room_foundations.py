@@ -123,7 +123,7 @@ def test_expanded_club_draw_and_minimum():
     clubs = expanded_clubs()
     assert len(clubs) > 40
     assert clubs.count('Real Madrid') == 1 and 'Real Madrid CF' not in clubs
-    assert 'Bayer 04 Leverkusen' not in clubs and 'Athletic Club' not in clubs
+    assert 'Bayer 04 Leverkusen' not in clubs and 'Athletic Club' in clubs  # Brazilian club, not Athletic Bilbao
     draw_expanded(state, rng=random.Random(1))
     drawn = [m['club'] for m in state['managers'].values()]
     assert len(drawn) == len(set(drawn)) == 40
@@ -142,3 +142,41 @@ def test_draw_checks_only_one_available_club_for_draw_next():
     assert all(not m['club'] for m in state['managers'].values())
     draw_expanded(state, all_at_once=False, clubs=['One FC'], rng=random.Random(1))
     assert sum(bool(m['club']) for m in state['managers'].values()) == 1
+
+
+def test_historical_league_club_mapping_and_catalog_only():
+    from app.catalog import CATALOG as full_catalog
+    from app.player_pools import pool_players, LEAGUE_CLUBS
+    assert len(LEAGUE_CLUBS['La Liga']) == 20
+    ids = pool_players({'kind':'historical_league','league':'La Liga'})
+    assert 'current-0' in ids
+    assert all(full_catalog[pid]['era']=='current' for pid in ids)
+    assert all(full_catalog[pid]['club'] != 'Athletic Club' for pid in ids)  # Brazilian club
+    with pytest.raises(PoolError):
+        pool_players({'kind':'historical_league','league':[]})
+
+
+def test_room_knockout_has_no_32_team_ceiling():
+    from app import store, domain
+    state=store.initial();state['room_pool']={'kind':'all_time'}
+    for n in range(64):
+        state['managers'][str(n)]={'id':str(n),'name':f'Manager {n}','club':f'Club {n}'}
+    domain.league_fixtures(state,'knockout')
+    assert len(state['fixtures']) == 32
+    for fixture in state['fixtures']:
+        fixture['status']='finished';fixture['winner']=fixture['home']
+    assert len(domain.knockout_advance_plan(state)[1]) == 16
+    assert domain.auto_advance_knockout(state)
+
+
+def test_auto_and_force_fill_respect_selected_country_pool():
+    from app import store, domain
+    from app.catalog import CATALOG as catalog
+    state=store.initial();state['room_pool']={'kind':'country','country':'France'}
+    for n in range(2):
+        state['managers'][str(n)]={'id':str(n),'name':f'Manager {n}','club':f'Club {n}',
+                                   'budget':1000,'players':[]}
+    candidate=domain.eligible_auto_player(state)
+    assert candidate and catalog[candidate]['country']=='France'
+    plan=domain.fill_plan(state)
+    assert len(plan)==2 and all(catalog[pid]['country']=='France' for row in plan for pid in row['players'])

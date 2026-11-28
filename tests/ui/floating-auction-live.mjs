@@ -3,7 +3,7 @@ import {chromium} from 'playwright-core';import assert from 'node:assert/strict'
 const base=process.env.BASE_URL||'http://127.0.0.1:8001';const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});const contexts=[];
 async function make(width,uid){
  const c=await browser.newContext({viewport:{width,height:width<=400?844:900},hasTouch:width<=400});contexts.push(c);if(uid)assert((await c.request.post(`${base}/auth/demo/${uid}`)).ok());
- const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>state&&ws?.readyState===WebSocket.OPEN);p.errors=errors;return [c,p];
+ const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(new URL('/?legacy=1',base).href);await p.waitForFunction(()=>state&&ws?.readyState===WebSocket.OPEN);p.errors=errors;return [c,p];
 }
 try{
  const [admin,a]=await make(390,'1'),[c2,b]=await make(1440,'2'),[cg,g]=await make(320,null);

@@ -6,7 +6,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,ar
 try{
  for(const [width,height,mobile] of [[1440,900,false],[390,844,true]]){
   const p=await browser.newPage({viewport:{width,height},isMobile:mobile,hasTouch:mobile});const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(process.env.BASE_URL||'http://127.0.0.1:8000/',{waitUntil:'domcontentloaded'});
+  await p.goto(new URL('/?legacy=1',process.env.BASE_URL||'http://127.0.0.1:8000/').href,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>typeof state!=='undefined'&&state?.format==='knockout');
   await p.evaluate(()=>document.querySelector('[data-page="standings"]').click());
   assert.equal(await p.locator('.bk-col-wrap').count(),7);assert.equal(await p.locator('button.bk-match').count(),8);assert.equal(await p.locator('.bk-placeholder').count(),7);assert.equal(await p.locator('.bracket-svg path').count(),14);

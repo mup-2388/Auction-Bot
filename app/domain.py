@@ -63,6 +63,10 @@ def reserve_check(s, m, pid, amount):
 
 def nominate(s, pid):
     need(pid in CATALOG, 'Player not found.')
+    if s.get('room_pool'):
+        from app.player_pools import contains
+        need(len(s['managers']) >= 2, 'At least two managers are required to start an auction.')
+        need(contains(s, pid), 'Player is outside the selected auction pool.')
     need(not s['lot'] or s['lot']['status'] in ('sold', 'unsold'), 'Finish the current player first.')
     need(not any(x['player_id'] == pid for x in s['sold']), 'Player has already been sold.')
     s['unsold'] = [x for x in s['unsold'] if x != pid]
@@ -113,6 +117,9 @@ def eligible_auto_player(s):
     if not managers: return None
     for pid in CATALOG:
         if pid in excluded: continue
+        if s.get('room_pool'):
+            from app.player_pools import contains
+            if not contains(s, pid): continue
         for m in managers:
             try:
                 reserve_check(s, m, pid, s['settings']['opening'])
@@ -249,13 +256,19 @@ def league_fixtures(s, mode):
             fs += [fixture(x['away'],x['home'],x['round']+offset,'League') for x in list(fs)]
     elif mode == 'knockout':
         random.SystemRandom().shuffle(teams)
-        need(len(teams) & (len(teams)-1) == 0, 'Knockout currently requires 2, 4, 8, 16 or 32 teams.')
+        need(len(teams) & (len(teams)-1) == 0, 'Knockout requires a power-of-two number of teams (2, 4, 8, 16, ...).')
         fs = [fixture(teams[i],teams[i+1],1,'Knockout') for i in range(0,len(teams),2)]
     else:
-        need(len(teams) in (4,8,16,32), 'Groups currently require 4, 8, 16 or 32 teams.')
+        need(len(teams) >= 4 and len(teams) & (len(teams)-1) == 0, 'Groups require a power-of-two number of teams (4, 8, 16, ...).')
         random.SystemRandom().shuffle(teams)
         fs = []
-        for i in range(0,len(teams),4): fs.extend(roundrobin(teams[i:i+4], 'Group', chr(65+i//4)))
+        def group_name(index):
+            result=''
+            while True:
+                result=chr(65+index%26)+result
+                index=index//26-1
+                if index<0: return result
+        for i in range(0,len(teams),4): fs.extend(roundrobin(teams[i:i+4], 'Group', group_name(i//4)))
     s['fixtures'] = fs
     note(s, f'{mode.title()} fixtures created.')
 
@@ -303,7 +316,7 @@ def knockout_advance_plan(s):
         return None
     groups=[[f for f in knockout if f['round']==round_no] for round_no in rounds]
     count=len(groups[0])
-    if count<1 or count>16 or count & (count-1) or len(groups)>count.bit_length():
+    if count<1 or (count>16 and not s.get('room_pool')) or count & (count-1) or len(groups)>count.bit_length():
         return None
     managers=s.get('managers',{})
     for index, group in enumerate(groups):
@@ -369,7 +382,8 @@ def fill_plan(s):
     used={x['player_id'] for x in s['sold']}
     used.update(s.get('queue', []))  # queued lots must remain available for the auction
     if s['lot'] and s['lot']['status'] == 'paused': used.add(s['lot']['player_id'])
-    available=sorted((p for p in CATALOG.values() if p['id'] not in used and int(p.get('ovr') or 0) <= 70), key=lambda p:(int(p.get('ovr') or 0),p['name']))
+    from app.player_pools import contains
+    available=sorted((p for p in CATALOG.values() if p['id'] not in used and contains(s, p['id']) and int(p.get('ovr') or 0) <= 70), key=lambda p:(int(p.get('ovr') or 0),p['name']))
     plans=[]
     for m in s['managers'].values():
         need(m['club'], f"Draw a club for {m['name']} before filling squads.")

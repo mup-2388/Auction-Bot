@@ -945,3 +945,17 @@ body.tactic-picker-open{overflow:hidden}
 
 /* The quiet state uses a local icon so it does not depend on emoji fonts. */
 .no-player img.ball{width:44px;height:44px;filter:invert(1)}
+
+/* Shareable room entry */
+body.room-lobby .top-links,body.room-lobby .mobile-nav,body.room-lobby .connection {display:none}
+.room-welcome {max-width:860px;margin:6vh auto;padding:clamp(24px,5vw,56px)}
+.room-welcome h1 {font-size:clamp(2.4rem,7vw,5rem);line-height:1;margin:.3em 0}
+.room-welcome p {color:var(--muted)}
+.room-welcome-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0}
+.room-welcome form {padding:20px;border:1px solid rgba(255,255,255,.12);border-radius:14px}
+.room-welcome label {font-size:.85rem}
+.room-welcome .login {display:inline-block;margin-top:16px}
+@media(max-width:600px){.room-welcome-grid {grid-template-columns:1fr}.room-welcome{margin:20px auto}}
+.room-welcome form {display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.room-welcome form h2 {margin:0 0 12px}
+.room-welcome form .input,.room-welcome form .btn {width:100%}

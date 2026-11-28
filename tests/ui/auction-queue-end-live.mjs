@@ -5,7 +5,7 @@
 import {chromium} from 'playwright-core';import assert from 'node:assert/strict';
 const base=process.env.BASE_URL||'http://127.0.0.1:8001',mode=process.env.MODE||'queue';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});const contexts=[];
-async function make(uid,width=390){const c=await browser.newContext({viewport:{width,height:844}});contexts.push(c);if(uid)assert((await c.request.post(`${base}/auth/demo/${uid}`)).ok());const p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>state&&ws?.readyState===1);return [c,p]}
+async function make(uid,width=390){const c=await browser.newContext({viewport:{width,height:844}});contexts.push(c);if(uid)assert((await c.request.post(`${base}/auth/demo/${uid}`)).ok());const p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(new URL('/?legacy=1',base).href);await p.waitForFunction(()=>state&&ws?.readyState===1);return [c,p]}
 try{
  const [admin,a]=await make('1'),[guest,g]=await make(null,320);const csrf=(await(await admin.request.get(base+'/api/me')).json()).csrf;
  async function act(action,data={}){const r=await admin.request.post(`${base}/api/action/${action}`,{headers:{'x-csrf-token':csrf},data});assert(r.ok(),`${action}: ${await r.text()}`)}

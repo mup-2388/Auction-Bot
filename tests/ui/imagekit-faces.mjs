@@ -25,7 +25,7 @@ for(const [width,height] of [[1440,900],[390,844]]){
  const icon=await (await page.request.get(url+'/api/players/icon-0')).json();
  assert.equal(icon.face,icons+'icon-2453.png');
  assert.equal(icon.face_fallback,'');
- await page.goto(url, {waitUntil:'domcontentloaded'});
+ await page.goto(new URL('/?legacy=1',url).href, {waitUntil:'domcontentloaded'});
  const nav=width>700?'#navigation [data-page="players"]':'.mobile-nav [data-page="players"]';
  await page.waitForSelector(nav);await page.locator(nav).click();
  await page.locator('.player-card-mini').first().waitFor();

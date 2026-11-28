@@ -14,13 +14,13 @@ async function ctx(width,uid,permission='default'){
   ServiceWorkerRegistration.prototype.showNotification=async function(title,opts){window.noticeCalls.push({title,body:opts.body,tag:opts.tag})};
  },permission);
  if(uid)assert((await c.request.post(base+'/auth/demo/'+uid)).ok());
- const p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(base,{waitUntil:'domcontentloaded'});
+ const p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));await p.goto(new URL('/?legacy=1',base).href,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>state&&ws?.readyState===WebSocket.OPEN);
  if(uid)await p.waitForFunction(()=>watchlistReady);
  await p.evaluate(()=>navigator.serviceWorker.ready);return [c,p];
 }
 try{
- const [c,a]=await ctx(390,'1');const b=await c.newPage();b.errors=[];b.on('pageerror',e=>b.errors.push(e.message));await b.goto(base);await b.waitForFunction(()=>watchlistReady&&ws?.readyState===WebSocket.OPEN);await b.evaluate(()=>navigator.serviceWorker.ready);
+ const [c,a]=await ctx(390,'1');const b=await c.newPage();b.errors=[];b.on('pageerror',e=>b.errors.push(e.message));await b.goto(new URL('/?legacy=1',base).href);await b.waitForFunction(()=>watchlistReady&&ws?.readyState===WebSocket.OPEN);await b.evaluate(()=>navigator.serviceWorker.ready);
  const [other,op]=await ctx(1440,'2','denied');const [guest,gp]=await ctx(390,null);
  const current=await (await c.request.get(base+'/api/state')).json(),sold=new Set(current.sold.map(x=>x.player_id));
  const pid=['current-2000','current-2500','current-3000'].find(id=>!sold.has(id));assert(pid);

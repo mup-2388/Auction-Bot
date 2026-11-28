@@ -1,4 +1,4 @@
-"""Room-specific rules, not yet connected to the legacy event endpoints."""
+"""Room-specific registration and club-draw rules."""
 import random
 import re
 import unicodedata
@@ -22,7 +22,7 @@ CATALOG_CLUB_ALIASES = {
     'brentford fc': 'Brentford', 'everton fc': 'Everton', 'fulham fc': 'Fulham',
     'crystal palace fc': 'Crystal Palace', 'west ham united fc': 'West Ham United',
     'wolverhampton wanderers': 'Wolves', 'newcastle united fc': 'Newcastle United',
-    'bayer 04 leverkusen': 'Bayer Leverkusen', 'athletic club': 'Athletic Bilbao',
+    'bayer 04 leverkusen': 'Bayer Leverkusen',
 }
 
 

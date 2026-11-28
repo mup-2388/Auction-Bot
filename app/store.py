@@ -6,6 +6,7 @@ SQLite is for local development only. Broadcast occurs only after a successful c
 import json
 import os
 import threading
+from contextvars import ContextVar
 from contextlib import contextmanager
 from sqlalchemy import create_engine, text
 
@@ -16,6 +17,12 @@ elif URL.startswith('postgresql://'):
     URL = URL.replace('postgresql://', 'postgresql+psycopg://', 1)
 engine = create_engine(URL, pool_pre_ping=True, connect_args={'check_same_thread': False} if URL.startswith('sqlite') else {})
 lock = threading.RLock()
+room_context = ContextVar("room_context", default=None)
+
+
+def room_store():
+    from app.rooms import RoomStore
+    return RoomStore(engine)
 
 
 def initial():
@@ -29,12 +36,20 @@ def setup():
 
 
 def read():
+    code = room_context.get()
+    if code:
+        return room_store().public_read(code)
     with lock, engine.connect() as c:
         row = c.execute(text('SELECT data FROM event_state WHERE id=1')).scalar_one()
         return json.loads(row)
 
 @contextmanager
 def transaction():
+    code = room_context.get()
+    if code:
+        with room_store().system_transaction(code) as state:
+            yield state
+        return
     with lock, engine.begin() as c:
         suffix = ' FOR UPDATE' if engine.dialect.name == 'postgresql' else ''
         state = json.loads(c.execute(text('SELECT data FROM event_state WHERE id=1' + suffix)).scalar_one())
