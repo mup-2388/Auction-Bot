@@ -151,3 +151,26 @@ def test_dated_league_squad_pool_transfers_coverage_and_isolation(client):
     assert client.post('/api/action/queue_add',headers=oh,json={'player_id':'current-54'}).status_code==200
     assert client.post('/api/action/queue_next',headers=oh,json={}).status_code==200
     assert client.get('/api/state',headers=oh).json()['lot']['player_id']=='current-54'
+
+
+def test_ucl_extended_room_search_nomination_and_isolation(client):
+    from app.player_pools import UCL_EXTENDED_PLAYERS
+    owner, csrf = create(client, 'Owner')
+    oh = headers(owner, csrf)
+    other, _ = create(client, 'Other')
+    client.post(f"/api/rooms/{owner['code']}/join", headers={'x-csrf-token':csrf}, json={'name':'Guest'})
+    assert client.post('/api/room/pool', headers=oh, json={'kind':'ucl_extended','extra':1}).status_code == 400
+    assert client.post('/api/room/pool', headers=oh, json={'kind':'ucl_extended'}).status_code == 200
+    info = client.get('/api/room/pools',headers=oh).json()
+    assert info['readiness']['players'] == len(UCL_EXTENDED_PLAYERS)
+    assert info['coverage']['kind'] == 'ucl_extended'
+    assert 'not a complete' in info['readiness']['source'].lower()
+    search = client.get('/api/players',headers=oh,params={'q':'Bernardo Silva','club':'Real Madrid'}).json()
+    assert search['players'][0]['roster_club'] == 'Real Madrid'
+    assert client.get('/api/players/current-54',headers=oh).json()['club'] == 'Manchester City'
+    assert client.get('/api/players/current-54',headers=headers(other,csrf)).json()['roster_club'] is None
+    assert client.post('/api/action/draw', headers=oh, json={'all':True}).status_code == 200
+    assert client.post('/api/action/queue_add',headers=oh,json={'player_id':'current-243'}).status_code == 400
+    assert client.post('/api/action/queue_add',headers=oh,json={'player_id':'current-108'}).status_code == 200
+    assert client.post('/api/action/queue_next',headers=oh,json={}).status_code == 200
+    assert client.get('/api/state',headers=oh).json()['lot']['player_id'] == 'current-108'

@@ -250,3 +250,35 @@ def test_league_squad_identity_coverage_and_auction_paths():
     state['sold']=[{'player_id':pid} for m in state['managers'].values() for pid in m['players']]
     assert all(pid in ids for row in domain.fill_plan(state) for pid in row['players'])
     with pytest.raises(domain.RuleError): domain.nominate(state,'current-243')
+
+
+def test_ucl_extended_evidence_pool_and_auction_paths():
+    from app import domain, store, player_pools
+    from app.catalog import CATALOG
+    selection = {'kind': 'ucl_extended'}
+    rows = player_pools.UCL_EXTENDED['players']
+    ids = player_pools.pool_players(selection)
+    assert len(ids) == len(rows) == len(set(ids)) == 564
+    assert player_pools.UCL_IDS < set(ids)
+    assert all(CATALOG[r['id']]['name'] == r['catalog_name'] and r['evidence'] for r in rows)
+    assert player_pools.roster_club(selection, 'current-54') == 'Real Madrid'
+    assert player_pools.roster_club(selection, 'current-108') == 'Arsenal'  # squad list, not MD3 starter
+    assert 'current-108' not in player_pools.UCL_IDS
+    assert player_pools.readiness(selection, 2)['goalkeepers'] == 64
+    coverage = player_pools.squad_coverage(selection)
+    assert len(coverage['bench_coverage']) == 36
+    assert sum(c['listed'] for c in coverage['bench_coverage'].values()) == 403
+    assert len(coverage['published_squad_coverage']) == 7
+    assert coverage['unmatched_players']
+    with pytest.raises(PoolError): player_pools.pool_players({'kind':'ucl_extended','extra':1})
+    state = store.initial(); state['room_pool'] = selection
+    for n in range(2):
+        state['managers'][str(n)] = {'id':str(n), 'name':f'Manager {n}', 'club':f'Club {n}', 'budget':1000, 'players':[]}
+    assert domain.eligible_auto_player(state) in ids
+    keepers = [pid for pid in ids if CATALOG[pid]['position']=='GK'][:4]
+    outfield = [pid for pid in ids if CATALOG[pid]['position']!='GK' and CATALOG[pid]['ovr']>70][:26]
+    for n,m in enumerate(state['managers'].values()):
+        m['players'] = keepers[n*2:n*2+2] + outfield[n*13:n*13+13]
+    state['sold'] = [{'player_id':pid} for m in state['managers'].values() for pid in m['players']]
+    assert all(pid in ids for row in domain.fill_plan(state) for pid in row['players'])
+    with pytest.raises(domain.RuleError): domain.nominate(state, 'current-243')

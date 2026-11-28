@@ -1,0 +1,36 @@
+Como|Butez; Yan Couto, Ramón, Kempf, Valle; Milla, Perrone; Da Cunha, Paz, Baturina; Douvikas
+Manchester United|Lammens; Dalot, Maguire, De Ligt, Mazraoui; Andrey Santos, Tielemans; Matheus Cunha, Bruno Fernandes, Mount; Mbeumo
+Lille|Berke Özer; Goffi, Ngoy, Alexsandro, Verdonk; Mukau, Bentaleb, André; Bakwa, Haraldsson, Diaoune
+Galatasaray|Uğurcan Çakır; Sallai, Sánchez, Abdülkerim Bardakcı, Jakobs; Batrakov, Torreira, Gabriel Sara; Yunus Akgün, Osimhen, Barış Alper Yılmaz
+Aston Villa|Suzuki; João Gomes, Lindelöf, Pau Torres, Mings; McGinn, Barkley; Alysson, Buendía, Mbaye; Jackson
+Viking|Østbø; H Haugen, Daland, Stensness, Heggheim; Askildsen, Bell, Moi; Christiansen, Botheim, Tripić
+Club Brugge|Sommer; Sabbe, Spileers, Mechele, Seys; Lemaréchal, Potts, Vanaken; Carlos Forbs, Tresoldi, Virgili
+Lens|Risser; Aguilar, Baidoo, Udol; Abdulhamid, Cuissance, Haidara, Skóraś; Hazard, Ivanović, Kadile
+Bayern|Neuer; Laimer, Upamecano, Minjae Kim, Stanišić; Bischof, Pavlović; Gnabry, Saibari, Davies; Kane
+Arsenal|Raya; Timber, Konsa, Gabriel, Calafiori; Bruno Guimarães, Rice, Ødegaard; Madueke, Saka; Havertz
+Inter|J Martínez; Carlos Augusto, Akanji, Bastoni; Spence, Barella, Hakan Çalhanoğlu, Sučić, Dimarco; Bonny, Thuram
+Shakhtar|Riznyk; Vinícius Tobías, Bondar, Matviyenko, Pedro Henrique; Ocheretko; Alisson Santana, Pedrinho, Marlon Gomes, Mendoza; Kauã Elias
+Real Madrid|Courtois; Valverde, Huijsen, Rüdiger, Carreras; Bernardo Silva, Camavinga, Bellingham; Arda Güler, Vinícius Júnior, Mbappé
+Leipzig|Vandevoordt; Baku, Orbán, Lukeba, Raum; Seiwald, El Aynaoui; Gruda, Nkunku, Nusa; Cardoso
+Real Betis|Vallés; Bellerín, Bartra, Natan, García; Fornals, Isco, Roca; Antony, Parrott, Ezzalzouli
+Feyenoord|Ernst; Read, St. Juste, Mármol, López; Zechiël, Vanhoutte, Targhalline; Moussa, Ferri, Valente
+Sporting CP|Kaique Pereira; Fresneda, Eduardo Quaresma, Gonçalo Inácio, Araújo; Doumbia, Sergi Altimira, João Simões; Catamo, Suárez, Irankunda
+LASK|Jungwirth; Jørgensen, Mbuyamba, Alemão, Andrade, Dibango; Daněk, Ljubičić, Horvath; Kalajdzic, Lang
+Fenerbahçe|Ederson; Nélson Semedo, Škriniar, Aké, Brown; Guendouzi, Kanté; Oğuz Aydın, Greenwood, Kerem Aktürkoğlu; Muriqi
+Slavia Praha|Markovič; Vlček, Zima, N'Guessan; Suleiman, Moses, Nowak, Kubiak; Ayaosi, Provod; Šturm
+Sabah|Pokatilov; Zedadka, Solvet, McCarthy, Puchacz; Rakhmonaliev, Lepinjica; Parris, Du Queiroz; Simić; Mickels
+Dortmund|Kobel; Schlotterbeck, Anton, Bensebaini; Ryerson, Veerman, Chukwuemeka, Svensson; Fábio Silva, Nmecha; Guirassy
+Roma|Gollini; Ghilardi, Balerdi, Hermoso; Molina, De Roon, Pisilli, Wesley França; Rodrigo Mora, Malen, Pellegrini
+Slovan Bratislava|Takáč; Blackman, Bajrić, Marković, Sandro Cruz; Pokorny; Gajdoš, Ibrahim; Barseghyan, Marcelli, Camara
+Porto|Diogo Costa; Alberto Costa, Bednarek, Kiwior, Sanusi; Froholdt, Rosario, Gabriel Veiga; Pepê, Samu, Pietuszewski
+PSV|Kovář; Dest, Geertruida, Gasiorowski, Kostić; Sano, Til, Mauro Júnior; Bajraktarević, Mijnans, Perišić
+Liverpool|Alisson Becker; Araújo, Jacquet, Van Dijk, Tsimikas; Mac Allister, Nyoni, Gravenberch; Gakpo, Koumas, Ngumoha
+Villarreal|Gulácsi; Mouriño, Pau Navarro, Renato Veiga, Sergi Cardona; Santi Comesaña, Gueye; Saliba; Buchanan, Mikautadze, Alberto Moleiro
+Manchester City|Donnarumma; Lewis, Khusanov, Rúben Dias, Gvardiol; Anderson, Fernández; Allan Elias, Cherki, Foden; Samba
+AEK Athens|Brignoli; Rota, Moukoudi, Relvas, Pilios; Majer, Arriaga, Marin, João Mário; Varga, Jović
+Paris|Safonov; Hakimi, Marquinhos, Pacho, Hernández; João Neves, Vitinha, Fabián Ruiz; Doué, Dembélé, Kvaratskhelia
+Barcelona|Joan García; Espart, Cubarsí, Gerard Martín, João Cancelo; Bernal, Pedri; Yamal, Olmo, Gordon; Raphinha
+Napoli|Meret; Di Lorenzo, Rrahmani, Rafa Marin, Spinazzola; Anguissa, De Bruyne, McTominay; Politano, Højlund, Lang
+Bodø/Glimt|Haikin; Sjøvold, Gundersen, Bjørtuft, Bjørkan; Auklend, Berg, Brunstad Fet; Blomberg, Helmersen, Hauge
+Stuttgart|Seimen; Vagnoman, Chabot, Hendriks, Mittelstädt; Prömel, Stiller; Führich, El Khannouss, Leweling; Undav
+Atleti|Oblak; Llorente, Marc Pubill, Hancko, Grimaldo; Simeone, Barrios, Hjulmand, Álex Baena; Alvarez, David

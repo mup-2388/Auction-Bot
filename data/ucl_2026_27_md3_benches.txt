@@ -1,0 +1,37 @@
+# UEFA matchday 3 named substitutes: club | match-id | goalkeepers | outfield
+Como|2049606|Lorenzo Ginelli, Robert Sánchez|Maxence Caqueret, Alberto Dossena, Kaiki Bruno, Samuele Ricci, Ivan Smolčić, Mattia Liberali
+Manchester United|2049606|Karl Darlow, Tom Heaton|Joshua Zirkzee, Amad Diallo, Carlos Baleba, Tynan Thompson, Shea Lacey, Jack Fletcher, Tyler Fletcher, Harry Amass, Jaydan Kamason, Daniel Armer
+Lille|2049605|Orlando Gill, Thomas Sajous|Loun Srdanović, Olivier Giroud, Maurits Kjærgaard, Romain Perraud, Başar Önal, Tanguy Nianzou, Isaac Cossier, Gaëtan Perrin
+Galatasaray|2049605|Günay Güvenç, Jankat Yılmaz|El Chadaille Bitshiabu, Leroy Sané, Eren Elmalı, Lesley Ugochukwu, İlkay Gündoğan, Deniz Gül, Berat Luş, Renato Nhaga, Wilfried Singo, Mario Lemina
+Aston Villa|2049602|Marco Bizot, James Wright|Matty Cash, Taylor Harwood-Bellis, Boubacar Kamara, Alejandro Garnacho, Tammy Abraham, Ian Maatsen, Lamare Bogarde, Leon Goretzka, George Hemmings
+Viking|2049602|Ľubomír Belko|Viljar Vevatne, Romano Postema, Henrik Bjørdal, Essiën Bassey, Amin Cosic, Niklas Fuglestad, Vetle Auklend, Henrik Falchener, Simen Kvia-Egeskog, Kristoffer Haugen, Jakob Hansen
+Club Brugge|2049603|Nordin Jackers, Argus Vanden Driessche|Han-beom Lee, Hugo Vetlesen, Cheveyo Tsawa, Romeo Vermant, Matteo Dams, Milan Robberechts, Hugo Siquet, Mamadou Diakhon, Andrej Vasović, Tian Koren
+Lens|2049603|Régis Gurtner, Mathieu Gorgelin|Nidal Čelik, Andrija Bulatović, Florian Sotoca, Yacine Titraoui, Florian Thauvin, Odsonne Édouard, Jean-Clair Todibo, Souleymane Sagnan, Kyllian Antonio, Mezian Mesloub Soares
+Bayern|2049598|Sven Ulreich, Jonas Urbig|Jonathan Tah, Nathaniel Brown, Luis Díaz, Hiroki Ito, Sacha Boey, Bara Sapoko Ndiaye, Lennart Karl, Tim Binder
+Arsenal|2049598|Kepa Arrizabalaga, Illan Meslier|Cristhian Mosquera, Ben White, Eberechi Eze, Viktor Gyökeres, Mikel Merino, Martín Zubimendi, Myles Lewis-Skelly, Max Dowman
+Inter|2049600|Raffaele Di Gennaro, Ivan Provedel|Aleksandar Stanković, Piotr Zieliński, Luis Henrique, Andy Diouf, Henrikh Mkhitaryan, Yann Bisseck, Francesco Stante, Leonardo Bovio, Mattia Mosconi, Pio Esposito
+Shakhtar|2049600|Kiril Fesiun|Lassina Traoré, Dmytro Kryskiv, Newertton, Isaque, Alaa Ghram, Oleksandr Karavaiev, Gabriel Carvalho, Yehor Nazaryna, Lucas Ferreira, Luca Meirelles, Bruninho
+Real Madrid|2049599|Andriy Lunin|Éder Militão, Endrick, Trent Alexander-Arnold, Aurélien Tchouaméni, Ibrahima Konaté, Marc Cucurella, Carlos Espí, Brahim Díaz, Denzel Dumfries, Yan Diomande, Thiago Pitarch
+Leipzig|2049599|Ørjan Nyland|Abdoul Kone, Maxime Estève, Ezechiel Banzuzi, Johan Bakayoko, Christoph Baumgartner, Lukas Klostermann, Rocco Reitz, Tidiam Gomis, Andrija Maksimović, Max Finkgräfe, Benjamin Henrichs
+Real Betis|2049604|Diego Conde|Diego Llorente, Facundo Bernal, Ángel Ortiz, Álvaro Fidalgo, Valentín Gómez, Rodrigo Riquelme, Nelson Deossa, Giovani Lo Celso, Aitor Ruibal, Dani Ceballos, José Antonio Morante
+Feyenoord|2049604|Florian Kastenmeier, Liam Bossin|Tsuyoshi Watanabe, Gonçalo Borges, Sem Steijn, Mats Deijl, Tobias van den Elshout, Thijs Kraaijeveld, Gaoussou Diarra, Tijme Wessels, Jerayno Schaken
+Sporting CP|2049601|Rui Silva|Silas Andersen, Fotis Ioannidis, Rafael Nel, Giorgos Vagiannidis, Pedro Lima, Jesse Derry, Luis Guilherme, Rodrigo Dias, Ibrahima Ba, Flávio Gonçalves, Eduardo Felicíssimo
+LASK|2049601|Tobias Schützenauer, Christof Katzmayr|Miguel Freckleton, Melayro Bogarde, Samuel Adeniran, Moses Usor, Alessandro Schöpf, Manoël Verhaeghe, Daniel Elfadli, Florian Flecker, Nael Kane
+Fenerbahçe|2049595|Tarık Çetin, Mert Günok|İsmail Yüksek, Romelu Lukaku, Yiğit Efe Demir, İrfan Can Kahveci, Kojo Peprah Oppong, Levent Mercan, Bartuğ Elmaz, Dorgeles Nene, Ognjen Mimović
+Slavia Praha|2049595|Nazar Domchak, Adam Rezek|Tomáš Holeš, Mojmír Chytil, Samuel Isife, Toumani Diakité, Michal Sadílek, Pavel Kačor, Mikuláš Konečný, David Barčot, Matěj Kotrba, Petr Potměšil
+Sabah|2049597|Amin Ramazanov, Ravan Mirzammadov|Rahman Dashdamirov, Abdulakh Khaibulaev, Christian Nwachukwu, Khayal Aliyev, Aleksey Isaev, Tellur Mutallimov, Erivaldo Almeida, Xander Severina, Rodrigo Fernandes, Orphé Mbina
+Dortmund|2049597|Patrick Drewes, Alexander Meyer|Jobe Bellingham, Maximilian Beier, Ethan Nwaneri, Marcel Sabitzer, Joane Gadou, Filippo Mane, Samuele Inácio, Mathis Albert, Enzo Dos Santos, Luca Reggiani
+Roma|2049592|Devis Vasquez, Giorgio De Marzi|Devyne Rensch, Konstantinos Koulierakis, Bryan Cristante, Evan N'Dicka, Santiago Castro, Matías Soulé, Gianluca Mancini, Alessandro Di Nunzio, Emanuele Lulli
+Slovan Bratislava|2049592|Aleksandar Popović|Samuel Kozlovský, Kevin Wimmer, Leo Hofstädter, Alasana Yirajang, Alen Mustafić, Robert Tománek, Alexej Maroš, Sahmkou Camara, Cristian Martínez, Danylo Ihnatenko, Daiki Matsuoka
+Porto|2049593|Cláudio Ramos, João Costa|Inbeom Hwang, Borja Sainz, Nehuén Pérez, André Silva, Alan Varela, Santiago Giménez, Souza, Seko Fofana, Martim Fernandes, Francisco Moura
+PSV|2049593|Nick Olij, Tijn Smolenaars|Armando Obispo, Ryan Flamingo, Mikkel Bro Hansen, Dennis Man, Noah Fernandez, Ayoni Santos, Amir Bouhamdi, Shuryjano Cornecion
+Liverpool|2049590|Giorgi Mamardashvili, Freddie Woodman|Joe Gomez, Milos Kerkez, Florian Wirtz, Alexander Isak, Bradley Barcola, Luke Chambers, James McConnell, Jayden Danns, Michael Laffey
+Villarreal|2049590|Luiz Júnior|Logan Costa, Alex Freeman, Diatta Alassane, Gerard Moreno, Juan Foyth, Ilias Akhomach, Carlos Macià, Tani Oluwaseyi, Ayoze Pérez, Nizar El Jmili, Joselillo Gaitán
+Manchester City|2049591|Marcus Bettinelli, Gerónimo Rulli|Marc Guéhi, Iliman Ndiaye, Erling Haaland, Jeremy Doku, Rayan Aït-Nouri, Vitor Reis, Ayyoub Bouaddi, Ryan McAidoo, Kaden Braithwaite
+AEK Athens|2049591|Marios Balamotis|Kaan Kairinen, Mijat Gaćinović, Oleksandr Zubkov, Aboubakary Koita, Petros Mantalos, Domagoj Vida, Charalampos Lykogiannis, Milán Vitális, Zini
+Paris|2049589|Lucas Chevalier, Adam Mouak|Lucas Beraldo, Illia Zabarnyi, Ferran Torres, Maghnes Akliouche, Lucas Digne, Mika Godts, Senny Mayulu, Dro Fernández, Warren Zaïre-Emery, Quentin Ndjantou
+Barcelona|2049589|Wojciech Szczęsny, Dominik Livaković|Alejandro Balde, Brian Fariñas, Gavi, Fermín López, Gabriel Jesus, Karim Adeyemi, Rodri, Frenkie de Jong, Hamza Abdelkarim, Alex Campos
+Napoli|2049594|Nikita Contini, Vanja Milinković-Savić|Benoît Badiashile, Billy Gilmour, Mathías Olivera, Lorenzo Lucca, Giovane, Sam Beukema, Stanislav Lobotka
+Bodø/Glimt|2049594|Julian Faye Lund|Villads Nielsen, Haitam Aleesami, Ulrik Saltnes, Joshua Kitolano, Ola Brynhildsen, Joel Mvuka, Isak Määttä
+Stuttgart|2049596|Fabian Bredlow, Marius Funk|Ameen Al-Dakhil, Ermedin Demirović, Luca Jaquez, Atakan Karazor, Dženan Pejčinović, Lorenz Assignon, Nikolas Nartey, Finn Jeltsch, Leo Sauer
+Atleti|2049596|Juan Musso|Obed Vargas, Rodrigo Mendoza, Johnny Cardoso, Kang-in Lee, Alexander Sørloth, Ademola Lookman, Arnau Ortiz, Robin Le Normand, Jorge Domínguez, Dani Martínez, Jorge Castillo

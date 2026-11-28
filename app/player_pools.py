@@ -15,12 +15,15 @@ HISTORICAL_LEAGUES = json.loads((Path(__file__).resolve().parent.parent / 'data/
 LEAGUE_CLUBS = {name: frozenset(clubs.values()) for name, clubs in HISTORICAL_LEAGUES['leagues'].items()}
 UCL_SELECTION = json.loads((Path(__file__).resolve().parent.parent / 'data/ucl_2026_27_selection.json').read_text(encoding='utf8'))
 UCL_IDS = frozenset(row['id'] for row in UCL_SELECTION['players'])
+UCL_EXTENDED = json.loads((Path(__file__).resolve().parent.parent / 'data/ucl_2026_27_extended.json').read_text(encoding='utf8'))
+UCL_EXTENDED_PLAYERS = {row['id']: row for row in UCL_EXTENDED['players']}
 LEAGUE_SQUADS = json.loads((Path(__file__).resolve().parent.parent / 'data/league_squads_2026_27.json').read_text(encoding='utf8'))
 SQUAD_PLAYERS = {name: {row['id']: row for row in league['players']}
                  for name, league in LEAGUE_SQUADS['leagues'].items()}
 SQUAD_SOURCE = ('FootballSquads 2026/27 squad snapshot, 25 Oct 2026; third-party, not live or official registrations. '
                 'Identity matches are approximate, unmatched and conflicting entries excluded; transfers and loans may be stale. '
                 'FL26 ratings are historical. Non-commercial use only without FootballSquads permission.')
+UCL_EXTENDED_SOURCE = ('Partial UCL 2026/27 evidence through 25 Oct: matchday 3 starters and substitutes, selected scorers and seven published squad lists. Not a complete registration list; selection or registration does not prove an appearance. Catalog matches are approximate; FL26 ratings are historical. Matching uses FootballSquads, non-commercial only without permission; UEFA and publisher rights require review.')
 UCL_SOURCE = ('UCL 2026/27 selection: 20–21 Oct matchday 3 published starters plus selected scorers through 25 Oct. '
                'Incomplete; catalog matches are approximate and FL26 clubs/ratings may be outdated.')
 
@@ -55,6 +58,10 @@ def pool_players(selection, catalog=CATALOG):
         if set(selection) != {'kind'}:
             raise PoolError('Invalid UCL pool.')
         return [pid for pid in catalog if pid in UCL_IDS]
+    if kind == 'ucl_extended':
+        if set(selection) != {'kind'}:
+            raise PoolError('Invalid UCL pool.')
+        return [pid for pid in catalog if pid in UCL_EXTENDED_PLAYERS]
     if kind == 'league_squad':
         league = selection.get('league')
         if set(selection) != {'kind', 'league'} or not isinstance(league, str) or league not in SQUAD_PLAYERS:
@@ -79,7 +86,7 @@ def readiness(selection, manager_count, catalog=CATALOG, squad_size=16, goalkeep
             'minimum_managers_met': manager_count >= 2,
             'enough_players': len(ids) >= manager_count * squad_size,
             'enough_goalkeepers': keepers >= manager_count * goalkeepers_per_squad,
-            'source': UCL_SOURCE if selection.get('kind') == 'ucl' else SQUAD_SOURCE if selection.get('kind') == 'league_squad' else 'Bundled FL26 historical reference snapshot; clubs and ratings may be out of date.'}
+            'source': UCL_SOURCE if selection.get('kind') == 'ucl' else UCL_EXTENDED_SOURCE if selection.get('kind') == 'ucl_extended' else SQUAD_SOURCE if selection.get('kind') == 'league_squad' else 'Bundled FL26 historical reference snapshot; clubs and ratings may be out of date.'}
 
 
 def contains(state, player_id):
@@ -90,6 +97,8 @@ def contains(state, player_id):
         return player_id in CATALOG and CATALOG[player_id].get('country') == selection.get('country')
     if selection.get('kind') == 'ucl':
         return player_id in CATALOG and player_id in UCL_IDS
+    if selection.get('kind') == 'ucl_extended':
+        return player_id in CATALOG and player_id in UCL_EXTENDED_PLAYERS
     if selection.get('kind') == 'league_squad':
         league = selection.get('league')
         return isinstance(league, str) and player_id in CATALOG and player_id in SQUAD_PLAYERS.get(league, {})
@@ -101,6 +110,10 @@ def contains(state, player_id):
 
 
 def squad_coverage(selection):
+    if isinstance(selection, dict) and selection.get('kind') == 'ucl_extended':
+        return {'kind': 'ucl_extended', 'bench_coverage': UCL_EXTENDED['bench_coverage'],
+                'published_squad_coverage': UCL_EXTENDED['published_squad_coverage'],
+                'unmatched_players': UCL_EXTENDED['unmatched']}
     if not isinstance(selection, dict) or selection.get('kind') != 'league_squad':
         return None
     league = selection.get('league')
@@ -115,6 +128,9 @@ def squad_coverage(selection):
 
 
 def roster_club(selection, pid):
+    if isinstance(selection, dict) and selection.get('kind') == 'ucl_extended':
+        row = UCL_EXTENDED_PLAYERS.get(pid)
+        return row['club'] if row else None
     if not isinstance(selection, dict) or selection.get('kind') != 'league_squad': return None
     league = selection.get('league')
     if not isinstance(league, str): return None
