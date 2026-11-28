@@ -1,0 +1,144 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from sqlalchemy import create_engine, text
+
+from app.player_pools import PoolError, available_countries, pool_players, readiness
+from app.rooms import RoomError, RoomNotFound, RoomStore, RoomUnauthorized
+
+
+@pytest.fixture
+def rooms(tmp_path):
+    engine = create_engine(f'sqlite:///{tmp_path / "rooms.db"}', connect_args={'check_same_thread': False})
+    rooms = RoomStore(engine)
+    rooms.setup()
+    yield rooms
+    engine.dispose()
+
+
+def test_room_creation_and_isolation(rooms):
+    first = rooms.create('Alice')
+    second = rooms.create('Bob')
+    joined = rooms.join(first['code'], 'Charlie')
+    state, identity = rooms.read(first['code'], first['token'])
+    assert identity == {'member_id': first['member_id'], 'is_owner': True}
+    assert set(state['managers']) == {first['member_id'], joined['member_id']}
+    other, _ = rooms.read(second['code'], second['token'])
+    assert set(other['managers']) == {second['member_id']}
+    with pytest.raises(RoomUnauthorized):
+        rooms.read(first['code'], second['token'])
+    with pytest.raises(RoomUnauthorized):
+        rooms.read(first['code'], first['code'])
+    with pytest.raises(RoomNotFound):
+        rooms.join('missing', 'No one')
+
+
+def test_room_permissions_and_rollback(rooms):
+    owner = rooms.create('Owner')
+    member = rooms.join(owner['code'], 'Guest')
+    with pytest.raises(RoomUnauthorized):
+        with rooms.transaction(owner['code'], member['token'], owner_only=True):
+            pass
+    with pytest.raises(RuntimeError):
+        with rooms.transaction(owner['code'], owner['token'], owner_only=True) as (state, uid):
+            state['settings']['budget'] = 123
+            raise RuntimeError('cancel')
+    state, _ = rooms.read(owner['code'], owner['token'])
+    assert state['settings']['budget'] == 1000
+    with rooms.transaction(owner['code'], owner['token'], owner_only=True) as (state, uid):
+        state['settings']['budget'] = 500
+    state, _ = rooms.read(owner['code'], member['token'])
+    assert state['settings']['budget'] == 500
+    assert state['version'] == 2
+
+
+def test_no_fixed_32_manager_limit_and_concurrent_joins(rooms):
+    owner = rooms.create('Host')
+    other_store = RoomStore(rooms.engine)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        members = list(pool.map(lambda n: (rooms if n % 2 else other_store).join(owner['code'], f'Player {n}'), range(40)))
+    state, _ = rooms.read(owner['code'], owner['token'])
+    assert len(state['managers']) == 41
+    assert len({m['member_id'] for m in members}) == 40
+    assert state['version'] == 40
+
+
+def test_member_secrets_are_not_in_room_state(rooms):
+    owner = rooms.create('Host')
+    guest = rooms.join(owner['code'], 'Guest')
+    state, _ = rooms.read(owner['code'], guest['token'])
+    assert owner['token'] not in str(state)
+    assert guest['token'] not in str(state)
+    with rooms.engine.connect() as c:
+        hashes = c.execute(text('SELECT token_hash FROM room_members')).scalars().all()
+    assert len(hashes) == 2 and all(len(h) == 64 for h in hashes)
+    assert owner['token'] not in hashes and guest['token'] not in hashes
+
+
+def test_names_are_validated(rooms):
+    for value in ['', '  ', None, 'x' * 81, 'evil\nname']:
+        with pytest.raises(RoomError):
+            rooms.create(value)
+
+
+CATALOG = {
+    'current-1': {'country': 'France', 'position': 'GK'},
+    'icon-1': {'country': 'France', 'position': 'ST'},
+    'current-2': {'country': 'Brazil', 'position': 'GK'},
+    'current-3': {'country': '', 'position': 'CM'},
+}
+
+
+def test_pools_are_explicit_and_not_fabricated():
+    assert pool_players({'kind': 'all_time'}, CATALOG) == list(CATALOG)
+    assert pool_players({'kind': 'country', 'country': 'France'}, CATALOG) == ['current-1', 'icon-1']
+    assert available_countries(CATALOG) == [{'name': 'Brazil', 'players': 1}, {'name': 'France', 'players': 2}]
+    for selection in ({'kind': 'ucl'}, {'kind': 'league', 'league': 'Premier League'}, {'kind': 'country', 'country': 'Atlantis'}):
+        with pytest.raises(PoolError):
+            pool_players(selection, CATALOG)
+
+
+def test_pool_readiness_reports_squad_and_keeper_shortages():
+    one = readiness({'kind': 'all_time'}, 1, CATALOG)
+    assert not one['minimum_managers_met']
+    two = readiness({'kind': 'country', 'country': 'France'}, 2, CATALOG)
+    assert two['minimum_managers_met'] and not two['enough_players'] and not two['enough_goalkeepers']
+    assert two['required_players'] == 32 and two['required_goalkeepers'] == 4
+    with pytest.raises(PoolError):
+        readiness({'kind': 'all_time'}, True, CATALOG)
+
+
+def test_expanded_club_draw_and_minimum():
+    import random
+    from app import store
+    from app.domain import RuleError
+    from app.room_rules import draw_expanded, expanded_clubs, require_auction_participants
+
+    state = store.initial()
+    with pytest.raises(RuleError, match='two managers'):
+        require_auction_participants(state)
+    for n in range(40):
+        state['managers'][str(n)] = {'id': str(n), 'name': f'Manager {n}', 'club': ''}
+    require_auction_participants(state)
+    clubs = expanded_clubs()
+    assert len(clubs) > 40
+    assert clubs.count('Real Madrid') == 1 and 'Real Madrid CF' not in clubs
+    assert 'Bayer 04 Leverkusen' not in clubs and 'Athletic Club' not in clubs
+    draw_expanded(state, rng=random.Random(1))
+    drawn = [m['club'] for m in state['managers'].values()]
+    assert len(drawn) == len(set(drawn)) == 40
+
+
+def test_draw_checks_only_one_available_club_for_draw_next():
+    import random
+    from app import store
+    from app.domain import RuleError
+    from app.room_rules import draw_expanded
+
+    state = store.initial()
+    state['managers'] = {'1': {'name': 'One', 'club': ''}, '2': {'name': 'Two', 'club': ''}}
+    with pytest.raises(RuleError, match='Not enough'):
+        draw_expanded(state, all_at_once=True, clubs=['One FC'], rng=random.Random(1))
+    assert all(not m['club'] for m in state['managers'].values())
+    draw_expanded(state, all_at_once=False, clubs=['One FC'], rng=random.Random(1))
+    assert sum(bool(m['club']) for m in state['managers'].values()) == 1
